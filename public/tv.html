@@ -1504,6 +1504,7 @@
       <div class="hud-group">
         <button class="hud-btn" id="muteBtn">🔊 Sound On</button>
         <button class="hud-btn" id="fullscreenBtn">⛶ Fullscreen</button>
+        <button class="hud-btn" id="remakeLobbyBtn" title="Create a fresh Lobby with a new Room Code &amp; Host PIN">🔄 Remake Lobby</button>
         <button class="hud-btn accent" id="openHostDrawerBtn">⚙️ Options</button>
       </div>
     </div>
@@ -2006,18 +2007,24 @@
         return out;
       }
 
-      function connectWS() {
+      let reconnectTid = null;
+
+      function connectWS(overrideCode = '') {
+        if (reconnectTid) { clearTimeout(reconnectTid); reconnectTid = null; }
         const qp = new URLSearchParams(location.search);
-        const rawCode = (qp.get('room') || sessionStorage.getItem('tvRoomCode') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+        const cleanOverride = String(overrideCode || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+        const rawCode = cleanOverride || (qp.get('room') || sessionStorage.getItem('tvRoomCode') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
         const reqCode = rawCode.length === 4 ? rawCode : genLocalRoomCode();
-        const reqPin = qp.get('pin') || '';
+        const reqPin = cleanOverride ? '' : (qp.get('pin') || '');
         sessionStorage.setItem('tvRoomCode', reqCode);
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${proto}//${location.host}/ws/${reqCode}`);
-        ws.onopen = () => {
-          ws.send(JSON.stringify({ type: 'create_room', roomCode: reqCode, hostPin: reqPin }));
+        const sock = new WebSocket(`${proto}//${location.host}/ws/${reqCode}`);
+        ws = sock;
+        sock.onopen = () => {
+          sock.send(JSON.stringify({ type: 'create_room', roomCode: reqCode, hostPin: reqPin }));
         };
-        ws.onmessage = ev => {
+        sock.onmessage = ev => {
+          if (ws !== sock) return;
           const msg = JSON.parse(ev.data);
           if (msg.type === 'room_created') {
             sessionStorage.setItem('tvRoomCode', msg.roomCode);
@@ -2031,7 +2038,38 @@
             handleFX(msg.kind, msg.payload || {});
           }
         };
-        ws.onclose = () => setTimeout(connectWS, 1500);
+        sock.onclose = () => {
+          if (ws !== sock) return;
+          reconnectTid = setTimeout(() => connectWS(), 1500);
+        };
+      }
+
+      function remakeLobby() {
+        const hasPlayers = !!(state && Array.isArray(state.players) && state.players.length > 0);
+        if (hasPlayers && !confirm('Remake the Lobby with a brand-new Room Code & Host PIN? Current players will need to rejoin using the new code.')) {
+          return;
+        }
+        const prevCode = state?.code || sessionStorage.getItem('tvRoomCode') || '';
+        let nextCode = genLocalRoomCode();
+        for (let i = 0; i < 6 && nextCode === prevCode; i++) nextCode = genLocalRoomCode();
+        try {
+          const u = new URL(location.href);
+          u.searchParams.delete('room');
+          u.searchParams.delete('pin');
+          history.replaceState(null, '', u.pathname + u.search);
+        } catch {}
+        sessionStorage.setItem('tvRoomCode', nextCode);
+        if (ws) {
+          const old = ws;
+          ws = null;
+          old.onclose = null;
+          try { old.close(); } catch {}
+        }
+        showPinOnTv = false;
+        $('lobbyRoomCode').textContent = '----';
+        $('topRoomCode').textContent = '----';
+        $('qrContainer').textContent = 'Loading QR...';
+        connectWS(nextCode);
       }
 
       function handleFX(kind, payload) {
@@ -2639,8 +2677,9 @@
         $('fastMoneyView').classList.toggle('active', isFM);
         $('gameOverView').classList.toggle('active', isOver);
 
-        // Show Options button ONLY on the starting Lobby screen; auto-close drawer once show starts
+        // Show Options & Remake Lobby buttons ONLY on the starting Lobby screen; auto-close drawer once show starts
         $('openHostDrawerBtn').style.display = isLobby ? 'inline-flex' : 'none';
+        $('remakeLobbyBtn').style.display = isLobby ? 'inline-flex' : 'none';
         if (!isLobby) $('hostDrawerBackdrop').classList.remove('open');
         if ($('deckCountNote')) $('deckCountNote').textContent = `Loaded deck: ${state.deckSize || 0} questions`;
 
@@ -2674,6 +2713,7 @@
         syncHostDrawer();
       }
 
+      $('remakeLobbyBtn').onclick = () => remakeLobby();
       $('lobbyStartBtn').onclick = () => { audio.unlock().then(refreshAudioBtn); sendHost('start_game'); };
       $('skipIntroTvBtn').onclick = () => sendHost('skip_intro');
       $('lobbyRoundsSelect').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
