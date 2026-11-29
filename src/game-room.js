@@ -294,9 +294,11 @@ export class GameRoom extends DurableObject {
       if (isPlay) {
         activePromptIndex = Math.min(f.currentIndex || 0, Math.max(0, n - 1));
         activePromptText = f.prompts[activePromptIndex]?.prompt || null;
-      } else if (isReveal && step >= 1 && step <= n * 4) {
-        activeSlot = step <= n * 2 ? 1 : 2;
-        activePromptIndex = step <= n * 2 ? Math.floor((step - 1) / 2) : Math.floor((step - n * 2 - 1) / 2);
+      } else if (isReveal && step >= 1 && step <= n * 6) {
+        const colSteps = n * 3;
+        activeSlot = step <= colSteps ? 1 : 2;
+        const localStep = step <= colSteps ? step : step - colSteps;
+        activePromptIndex = Math.floor((localStep - 1) / 3);
         activePromptText = f.prompts[activePromptIndex]?.prompt || null;
       }
       let runningTotal = 0;
@@ -307,9 +309,10 @@ export class GameRoom extends DurableObject {
         runningP2Total = f.p2Total || 0;
         runningTotal = f.totalPoints || 0;
       } else if (isReveal) {
+        const colSteps = n * 3;
         for (let i = 0; i < n; i++) {
-          if (step >= 2 * i + 2) runningP1Total += f.p1Answers[i]?.points || 0;
-          if (step >= n * 2 + 2 * i + 2) runningP2Total += f.p2Answers[i]?.points || 0;
+          if (step >= i * 3 + 3) runningP1Total += f.p1Answers[i]?.points || 0;
+          if (step >= colSteps + i * 3 + 3) runningP2Total += f.p2Answers[i]?.points || 0;
         }
         runningTotal = runningP1Total + runningP2Total;
       }
@@ -319,6 +322,7 @@ export class GameRoom extends DurableObject {
       const activeP2Id = activePromptIndex !== null ? p2Sched[activePromptIndex] : f.players[1];
       const p1Locked = isPlay && activePromptIndex !== null ? Boolean(f.p1Answers[activePromptIndex]) : false;
       const p2Locked = isPlay && activePromptIndex !== null ? Boolean(f.p2Answers[activePromptIndex]) : false;
+      const colSteps = n * 3;
       fm = {
         mode: f.mode || 'comeback',
         bonusPoints: f.bonusPoints || 150,
@@ -332,7 +336,7 @@ export class GameRoom extends DurableObject {
         activeP2Id,
         promptCount: n,
         revealStep: step,
-        maxRevealSteps: n * 4,
+        maxRevealSteps: n * 6,
         activeSlot,
         activePromptIndex,
         activePromptText,
@@ -343,15 +347,17 @@ export class GameRoom extends DurableObject {
         runningTotal,
         runningP1Total,
         runningP2Total,
-        p1Total: isHost || isOver || (isReveal && step >= n * 2) ? (f.p1Total || 0) : runningP1Total,
-        p2Total: isHost || isOver || (isReveal && step >= n * 4) ? (f.p2Total || 0) : runningP2Total,
+        p1Total: isHost || isOver || (isReveal && step >= colSteps) ? (f.p1Total || 0) : runningP1Total,
+        p2Total: isHost || isOver || (isReveal && step >= n * 6) ? (f.p2Total || 0) : runningP2Total,
         prompts: f.prompts.map((p, i) => {
-          const p1AnsShown = isHost || isOver || (isReveal && step >= 2 * i + 1);
-          const p1PtsShown = isHost || isOver || (isReveal && step >= 2 * i + 2);
-          const p1Pending = isReveal && step === 2 * i + 1;
-          const p2AnsShown = isHost || isOver || (isReveal && step >= n * 2 + 2 * i + 1);
-          const p2PtsShown = isHost || isOver || (isReveal && step >= n * 2 + 2 * i + 2);
-          const p2Pending = isReveal && step === n * 2 + 2 * i + 1;
+          const b1 = i * 3;
+          const b2 = colSteps + i * 3;
+          const p1AnsShown = isHost || isOver || (isReveal && step >= b1 + 2);
+          const p1PtsShown = isHost || isOver || (isReveal && step >= b1 + 3);
+          const p1Pending = isReveal && step === b1 + 2;
+          const p2AnsShown = isHost || isOver || (isReveal && step >= b2 + 2);
+          const p2PtsShown = isHost || isOver || (isReveal && step >= b2 + 3);
+          const p2Pending = isReveal && step === b2 + 2;
           return {
             prompt: isHost ? p.prompt : ((isPlay || isReveal) && activePromptIndex === i ? p.prompt : null),
             topAnswers: isHost ? p.answers : undefined,
@@ -368,7 +374,7 @@ export class GameRoom extends DurableObject {
           };
         }),
         revealedCount: f.revealedCount || 0,
-        totalPoints: isHost || isOver || (isReveal && step >= n * 4) ? (f.totalPoints || 0) : runningTotal,
+        totalPoints: isHost || isOver || (isReveal && step >= n * 6) ? (f.totalPoints || 0) : runningTotal,
         currentIndex: f.currentIndex || 0,
         duplicateWarning: f.duplicateWarning || null
       };
@@ -919,14 +925,14 @@ export class GameRoom extends DurableObject {
     let p1Schedule = [];
     let p2Schedule = [];
     if (mode === 'tiebreaker') {
-      const t0 = this.getTeamPlayers(0);
-      const t1 = this.getTeamPlayers(1);
+      const t0 = shuffleArray(this.getTeamPlayers(0));
+      const t1 = shuffleArray(this.getTeamPlayers(1));
       p1 = t0[0]?.id || null;
       p2 = t1[0]?.id || null;
       p1Schedule = set.map((_, i) => t0[i % t0.length]?.id || null);
       p2Schedule = set.map((_, i) => t1[i % t1.length]?.id || null);
     } else {
-      const teamPlayers = this.getTeamPlayers(team);
+      const teamPlayers = shuffleArray(this.getTeamPlayers(team));
       p1 = teamPlayers[0]?.id || null;
       p2 = teamPlayers[1]?.id || teamPlayers[0]?.id || null;
       p1Schedule = set.map(() => p1);
@@ -1086,28 +1092,29 @@ export class GameRoom extends DurableObject {
     const fm = this.room.fastMoney;
     if (!fm || this.room.phase !== 'FAST_MONEY_REVEAL') return;
     const n = fm.prompts.length;
-    const maxSteps = n * 4;
+    const colSteps = n * 3;
+    const maxSteps = n * 6;
     const prevStep = fm.revealStep || 0;
 
     if (prevStep < maxSteps) {
       let prevTotal = 0;
       for (let i = 0; i < n; i++) {
-        if (prevStep >= 2 * i + 2) prevTotal += fm.p1Answers[i]?.points || 0;
-        if (prevStep >= n * 2 + 2 * i + 2) prevTotal += fm.p2Answers[i]?.points || 0;
+        if (prevStep >= i * 3 + 3) prevTotal += fm.p1Answers[i]?.points || 0;
+        if (prevStep >= colSteps + i * 3 + 3) prevTotal += fm.p2Answers[i]?.points || 0;
       }
 
       const nextStep = prevStep + 1;
       fm.revealStep = nextStep;
-      fm.revealedCount = Math.floor(nextStep / 4);
+      fm.revealedCount = Math.floor(nextStep / 6);
 
-      const isP1 = nextStep <= n * 2;
-      const localStep = isP1 ? nextStep : nextStep - n * 2;
-      const rowIdx = Math.floor((localStep - 1) / 2);
-      const isScoreStep = localStep % 2 === 0;
+      const isP1 = nextStep <= colSteps;
+      const localStep = isP1 ? nextStep : nextStep - colSteps;
+      const rowIdx = Math.floor((localStep - 1) / 3);
+      const subStep = ((localStep - 1) % 3) + 1; // 1 = Show Question, 2 = Show Answer, 3 = Reveal Score
 
-      if (!isScoreStep) {
+      if (subStep === 2) {
         this.broadcastFX('fm_reveal', { slot: isP1 ? 1 : 2, index: rowIdx });
-      } else {
+      } else if (subStep === 3) {
         const entry = isP1 ? fm.p1Answers[rowIdx] : fm.p2Answers[rowIdx];
         const pts = entry?.points || 0;
         const newTotal = prevTotal + pts;
