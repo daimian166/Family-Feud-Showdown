@@ -2376,36 +2376,40 @@
         const step = fm.revealStep || 0;
         const maxSteps = fm.maxRevealSteps || (fm.prompts.length * 4);
 
-        $('fmColP1').textContent = `1ST • ${p1Name}`;
-        $('fmColP2').textContent = `2ND • ${p2Name}`;
-        $('fmColP1').classList.toggle('active', state.phase === 'FAST_MONEY_P1' || (state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 1));
-        $('fmColP2').classList.toggle('active', state.phase === 'FAST_MONEY_P2' || (state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 2));
+        const qTotal = fm.promptCount || fm.prompts.length || 5;
+        if (state.phase === 'FAST_MONEY_PLAY') {
+          const qNum = Math.min((fm.currentIndex || 0) + 1, qTotal);
+          $('fmColP1').textContent = `1ST • ${p1Name}  •  ${fm.p1Locked ? '✓ LOCKED' : '⏳ ANSWERING'}`;
+          $('fmColP2').textContent = `2ND • ${p2Name}  •  ${fm.p2Locked ? '✓ LOCKED' : '⏳ ANSWERING'}`;
+          $('fmColP1').classList.toggle('active', !fm.p1Locked);
+          $('fmColP2').classList.toggle('active', !fm.p2Locked);
+          $('fmTitle').textContent = `⚡ FAST MONEY — ${state.teamNames[fm.team]} (${qNum} OF ${qTotal})`;
+          $('fmSubtitle').textContent = `Question ${qNum}: ${fm.activePromptText || ''}`;
+          $('fmActionBtn').style.display = 'none';
+        } else {
+          $('fmColP1').textContent = `1ST • ${p1Name}`;
+          $('fmColP2').textContent = `2ND • ${p2Name}`;
+          $('fmColP1').classList.toggle('active', state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 1);
+          $('fmColP2').classList.toggle('active', state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 2);
 
-        if (state.phase === 'FAST_MONEY_PICK') {
-          $('fmTitle').textContent = `⚡ FAST MONEY FINALE — ${state.teamNames[fm.team]}`;
-          $('fmSubtitle').textContent = `${p1Name} & ${p2Name} — Playing for 200 Points!`;
-          $('fmActionBtn').textContent = 'Start Player 1';
-          $('fmActionBtn').style.display = hostOnline ? 'none' : 'inline-flex';
-        } else if (state.phase === 'FAST_MONEY_P1') {
-          $('fmTitle').textContent = `⚡ FAST MONEY — ${state.teamNames[fm.team]}`;
-          $('fmSubtitle').textContent = `🎤 ${p1Name} is answering Question ${Math.min(fm.currentIndex + 1, fm.prompts.length)} of ${fm.prompts.length}...`;
-          $('fmActionBtn').style.display = 'none';
-        } else if (state.phase === 'FAST_MONEY_P2') {
-          $('fmTitle').textContent = `⚡ FAST MONEY — ${state.teamNames[fm.team]}`;
-          $('fmSubtitle').textContent = `🎤 ${p2Name} is answering Question ${Math.min(fm.currentIndex + 1, fm.prompts.length)} of ${fm.prompts.length}...`;
-          $('fmActionBtn').style.display = 'none';
-        } else if (state.phase === 'FAST_MONEY_REVEAL') {
-          if (step === 0) {
-            $('fmTitle').textContent = `⚡ FAST MONEY TALLY — ${state.teamNames[fm.team]}`;
-            $('fmSubtitle').textContent = 'All answers locked in! Ready to tally scores for 200 Points!';
-          } else {
-            const qNum = (fm.activePromptIndex ?? 0) + 1;
-            const who = fm.activeSlot === 1 ? p1Name : p2Name;
-            $('fmTitle').textContent = `⚡ FAST MONEY • ${who.toUpperCase()} — QUESTION ${qNum} OF ${fm.prompts.length}`;
-            $('fmSubtitle').textContent = fm.activePromptText || 'Tallying Fast Money scores...';
+          if (state.phase === 'FAST_MONEY_PICK') {
+            $('fmTitle').textContent = `⚡ FAST MONEY FINALE — ${state.teamNames[fm.team]}`;
+            $('fmSubtitle').textContent = `${p1Name} & ${p2Name} — Playing for 200 Points!`;
+            $('fmActionBtn').textContent = 'Start Fast Money';
+            $('fmActionBtn').style.display = hostOnline ? 'none' : 'inline-flex';
+          } else if (state.phase === 'FAST_MONEY_REVEAL') {
+            if (step === 0) {
+              $('fmTitle').textContent = `⚡ FAST MONEY TALLY — ${state.teamNames[fm.team]}`;
+              $('fmSubtitle').textContent = 'All answers locked in! Ready to tally scores for 200 Points!';
+            } else {
+              const qNum = (fm.activePromptIndex ?? 0) + 1;
+              const who = fm.activeSlot === 1 ? p1Name : p2Name;
+              $('fmTitle').textContent = `⚡ FAST MONEY TALLY • ${who.toUpperCase()} (${qNum} OF ${qTotal})`;
+              $('fmSubtitle').textContent = `Question ${qNum}: ${fm.activePromptText || ''}`;
+            }
+            $('fmActionBtn').style.display = hostOnline ? 'none' : 'inline-flex';
+            $('fmActionBtn').textContent = step < maxSteps ? '★ Next Reveal' : '🏆 Final Results';
           }
-          $('fmActionBtn').style.display = hostOnline ? 'none' : 'inline-flex';
-          $('fmActionBtn').textContent = step < maxSteps ? '★ Next Reveal' : '🏆 Final Results';
         }
 
         const runningTotal = fm.runningTotal || 0;

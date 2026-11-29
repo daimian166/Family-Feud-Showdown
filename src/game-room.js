@@ -285,12 +285,16 @@ export class GameRoom extends DurableObject {
       const f = room.fastMoney;
       const n = f.prompts.length;
       const step = f.revealStep || 0;
+      const isPlay = room.phase === 'FAST_MONEY_PLAY';
       const isReveal = room.phase === 'FAST_MONEY_REVEAL';
       const isOver = room.phase === 'GAME_OVER';
       let activeSlot = null;
       let activePromptIndex = null;
       let activePromptText = null;
-      if (isReveal && step >= 1 && step <= n * 4) {
+      if (isPlay) {
+        activePromptIndex = Math.min(f.currentIndex || 0, Math.max(0, n - 1));
+        activePromptText = f.prompts[activePromptIndex]?.prompt || null;
+      } else if (isReveal && step >= 1 && step <= n * 4) {
         activeSlot = step <= n * 2 ? 1 : 2;
         activePromptIndex = step <= n * 2 ? Math.floor((step - 1) / 2) : Math.floor((step - n * 2 - 1) / 2);
         activePromptText = f.prompts[activePromptIndex]?.prompt || null;
@@ -304,6 +308,8 @@ export class GameRoom extends DurableObject {
           if (step >= n * 2 + 2 * i + 2) runningTotal += f.p2Answers[i]?.points || 0;
         }
       }
+      const p1Locked = isPlay && activePromptIndex !== null ? Boolean(f.p1Answers[activePromptIndex]) : false;
+      const p2Locked = isPlay && activePromptIndex !== null ? Boolean(f.p2Answers[activePromptIndex]) : false;
       fm = {
         team: f.team,
         players: f.players,
@@ -313,6 +319,10 @@ export class GameRoom extends DurableObject {
         activeSlot,
         activePromptIndex,
         activePromptText,
+        p1Locked,
+        p2Locked,
+        p1DuplicateWarning: f.p1DuplicateWarning || null,
+        p2DuplicateWarning: f.p2DuplicateWarning || null,
         runningTotal,
         prompts: f.prompts.map((p, i) => {
           const p1AnsShown = isHost || isOver || (isReveal && step >= 2 * i + 1);
@@ -322,7 +332,7 @@ export class GameRoom extends DurableObject {
           const p2PtsShown = isHost || isOver || (isReveal && step >= n * 2 + 2 * i + 2);
           const p2Pending = isReveal && step === n * 2 + 2 * i + 1;
           return {
-            prompt: isHost ? p.prompt : (isReveal && activePromptIndex === i ? p.prompt : null),
+            prompt: isHost ? p.prompt : ((isPlay || isReveal) && activePromptIndex === i ? p.prompt : null),
             topAnswers: isHost ? p.answers : undefined,
             p1Guess: p1AnsShown ? (f.p1Answers[i]?.guess ?? null) : null,
             p1Matched: isHost || p1PtsShown ? (f.p1Answers[i]?.matched ?? null) : null,
@@ -891,67 +901,82 @@ export class GameRoom extends DurableObject {
     this.broadcastState();
   }
 
-  async beginFastMoneyPlayer(slot) {
+  async beginFastMoneyPlayer() {
     await this.clearTimers();
     const fm = this.room.fastMoney;
     if (!fm) return;
     fm.currentIndex = 0;
     fm.duplicateWarning = null;
-    this.room.phase = slot === 1 ? 'FAST_MONEY_P1' : 'FAST_MONEY_P2';
-    this.room.activePlayerId = fm.players[slot - 1];
+    fm.p1DuplicateWarning = null;
+    fm.p2DuplicateWarning = null;
+    this.room.phase = 'FAST_MONEY_PLAY';
+    this.room.activePlayerId = null;
     this.broadcastState();
   }
 
   async submitFastMoneyAnswer(player, text) {
     const fm = this.room.fastMoney;
-    if (!fm) return;
-    const slot = this.room.phase === 'FAST_MONEY_P1' ? 1 : this.room.phase === 'FAST_MONEY_P2' ? 2 : 0;
-    if (!slot) return;
-    if (fm.players[slot - 1] !== player.id) return;
-    const promptObj = fm.prompts[fm.currentIndex];
+    if (!fm || this.room.phase !== 'FAST_MONEY_PLAY') return;
+    const idx = fm.currentIndex || 0;
+    const promptObj = fm.prompts[idx];
     if (!promptObj) return;
 
+    const isSolo = fm.players[0] && fm.players[0] === fm.players[1];
+    let slot = 0;
+    if (isSolo) {
+      if (player.id !== fm.players[0]) return;
+      slot = !fm.p1Answers[idx] ? 1 : (!fm.p2Answers[idx] ? 2 : 0);
+    } else {
+      if (player.id === fm.players[0]) slot = 1;
+      else if (player.id === fm.players[1]) slot = 2;
+      if (slot === 1 && fm.p1Answers[idx]) return;
+      if (slot === 2 && fm.p2Answers[idx]) return;
+    }
+    if (!slot) return;
+
     const guess = String(text || '').trim().slice(0, 50);
-    if (slot === 2) {
-      const p1Ans = fm.p1Answers[fm.currentIndex];
-      if (p1Ans && isFastMoneyDuplicate(guess, p1Ans.guess, promptObj)) {
-        fm.duplicateWarning = 'Duplicate answer! Say something else!';
-        this.broadcastFX('buzz');
-        this.broadcastState();
+    const otherAns = slot === 1 ? fm.p2Answers[idx] : fm.p1Answers[idx];
+    if (otherAns && guess && isFastMoneyDuplicate(otherAns.guess, guess, promptObj)) {
+      const warn = 'Duplicate answer! Say something else!';
+      if (slot === 1) fm.p1DuplicateWarning = warn;
+      else fm.p2DuplicateWarning = warn;
+      fm.duplicateWarning = warn;
+      this.broadcastFX('buzz');
+      this.broadcastState();
+      return;
+    }
+
+    if (slot === 1) fm.p1DuplicateWarning = null;
+    else fm.p2DuplicateWarning = null;
+    fm.duplicateWarning = null;
+
+    const scored = scoreFastMoneyGuess(guess, promptObj);
+    const entry = { guess: guess || '—', matched: scored.matched, points: scored.points };
+    if (slot === 1) fm.p1Answers[idx] = entry;
+    else fm.p2Answers[idx] = entry;
+
+    if (fm.p1Answers[idx] && fm.p2Answers[idx]) {
+      fm.p1DuplicateWarning = null;
+      fm.p2DuplicateWarning = null;
+      fm.duplicateWarning = null;
+      fm.currentIndex = idx + 1;
+      if (fm.currentIndex >= fm.prompts.length) {
+        await this.finishFastMoneyPlay();
         return;
       }
     }
-    fm.duplicateWarning = null;
-    const scored = scoreFastMoneyGuess(guess, promptObj);
-    const entry = { guess, matched: scored.matched, points: scored.points };
-    if (slot === 1) fm.p1Answers[fm.currentIndex] = entry;
-    else fm.p2Answers[fm.currentIndex] = entry;
-
-    fm.currentIndex++;
-    if (fm.currentIndex >= fm.prompts.length) {
-      await this.finishFastMoneyPlayer(slot);
-    } else {
-      this.broadcastState();
-    }
+    this.broadcastState();
   }
 
-  async finishFastMoneyPlayer(slot) {
+  async finishFastMoneyPlay() {
     await this.clearTimers();
     const fm = this.room.fastMoney;
     if (!fm) return;
-    const list = slot === 1 ? fm.p1Answers : fm.p2Answers;
     for (let i = 0; i < fm.prompts.length; i++) {
-      if (!list[i]) list[i] = { guess: '—', matched: null, points: 0 };
+      if (!fm.p1Answers[i]) fm.p1Answers[i] = { guess: '—', matched: null, points: 0 };
+      if (!fm.p2Answers[i]) fm.p2Answers[i] = { guess: '—', matched: null, points: 0 };
     }
-    if (slot === 1) {
-      await this.beginFastMoneyPlayer(2);
-      return;
-    }
-    let total = 0;
-    for (let i = 0; i < fm.prompts.length; i++) {
-      total += (fm.p1Answers[i]?.points || 0) + (fm.p2Answers[i]?.points || 0);
-    }
-    fm.totalPoints = total;
+    this.recalcFastMoneyTotal();
     fm.revealedCount = 0;
     fm.revealStep = 0;
     fm.scoredAwarded = false;
@@ -1711,7 +1736,7 @@ export class GameRoom extends DurableObject {
         if (player.team === stealTeam) {
           await this.resolveSteal(player, guess, false);
         }
-      } else if (this.room.phase === 'FAST_MONEY_P1' || this.room.phase === 'FAST_MONEY_P2') {
+      } else if (this.room.phase === 'FAST_MONEY_PLAY') {
         await this.submitFastMoneyAnswer(player, guess);
       }
       return;
