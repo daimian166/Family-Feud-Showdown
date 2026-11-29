@@ -440,6 +440,16 @@ function sanitizeRoomState(room, audienceRole) {
     strikes: room.strikes,
     controlTeam: room.controlTeam,
     activePlayerId: room.activePlayerId,
+    onDeckPlayerId: (() => {
+      if (room.phase === 'MAIN_ROUND' && (room.controlTeam === 0 || room.controlTeam === 1)) {
+        const tp = getTeamPlayers(room, room.controlTeam);
+        if (tp.length > 1) {
+          const nxt = tp[(room.turnCursor[room.controlTeam] || 0) % tp.length];
+          if (nxt && nxt.id !== room.activePlayerId) return nxt.id;
+        }
+      }
+      return null;
+    })(),
     faceoff: room.faceoff,
     lastGuess: room.lastGuess,
     pendingGuess: room.pendingGuess
@@ -2108,7 +2118,8 @@ wss.on('connection', ws => {
     if (msg.type === 'reaction') {
       const allowed = ['👏', '🔥', '😂', '😱', '💀', '💯'];
       const emoji = allowed.includes(msg.emoji) ? msg.emoji : '👏';
-      broadcastFX(room, 'reaction', { emoji, name: player.name, avatar: player.avatar, team: player.team });
+      const photo = player.photoBuf ? `/api/photo/${room.code}/${player.id}?v=${player.photoVer || 1}` : '';
+      broadcastFX(room, 'reaction', { emoji, name: player.name, avatar: player.avatar, photo, team: player.team });
       return;
     }
   });
