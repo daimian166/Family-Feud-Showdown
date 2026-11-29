@@ -899,6 +899,81 @@
       min-height: clamp(72px, 8.5vh, 112px);
     }
     .turn-spot { display: flex; align-items: center; gap: clamp(12px, 1.2vw, 18px); min-width: 0; }
+    .faceoff-spot {
+      display: none;
+      align-items: center;
+      gap: clamp(8px, 1vw, 14px);
+      min-width: 0;
+    }
+    .faceoff-spot.active { display: flex; }
+    .fo-contender {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 12px 5px 6px;
+      border-radius: 999px;
+      background: rgba(2, 10, 38, 0.85);
+      border: 2px solid rgba(94, 150, 245, 0.55);
+      min-width: 0;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .fo-contender.gold-team { border-color: rgba(255, 168, 44, 0.6); }
+    .fo-contender.buzzed {
+      border-color: #ffe066;
+      background: linear-gradient(180deg, rgba(255, 196, 36, 0.28), rgba(145, 76, 4, 0.45));
+      box-shadow: 0 0 22px rgba(255, 212, 60, 0.75);
+      transform: scale(1.06);
+    }
+    .fo-av {
+      width: clamp(36px, 3.1vw, 50px);
+      height: clamp(36px, 3.1vw, 50px);
+      border-radius: 50%;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid #93c5fd;
+      display: grid;
+      place-items: center;
+      font-size: clamp(18px, 1.7vw, 26px);
+      flex-shrink: 0;
+    }
+    .fo-contender.gold-team .fo-av { border-color: #fcd34d; }
+    .fo-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .fo-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(16px, 1.5vw, 24px);
+      font-weight: 700;
+      color: #ffffff;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fo-buzz-tag {
+      font-family: 'Oswald', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #ffe066;
+      color: #291200;
+    }
+    .fo-vs {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(14px, 1.3vw, 20px);
+      font-weight: 700;
+      color: var(--neon-gold);
+      letter-spacing: 0.08em;
+      flex-shrink: 0;
+    }
+    .score-pop {
+      animation: scorePopAnim 0.55s cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+    @keyframes scorePopAnim {
+      0% { transform: scale(1); filter: brightness(1); }
+      38% { transform: scale(1.16); color: #ffe066; filter: brightness(1.35) drop-shadow(0 0 18px rgba(255, 214, 51, 0.85)); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
     .turn-av {
       width: clamp(48px, 4.2vw, 72px);
       height: clamp(48px, 4.2vw, 72px);
@@ -1184,6 +1259,15 @@
       border-color: #93c5fd;
       box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), 0 0 14px rgba(147, 197, 253, 0.55);
     }
+    .fm-ans-wipe {
+      display: inline-block;
+      clip-path: inset(0 100% 0 0);
+      animation: fmTypeWipe 0.42s steps(14, end) forwards;
+    }
+    @keyframes fmTypeWipe {
+      from { clip-path: inset(0 100% 0 0); }
+      to { clip-path: inset(0 0 0 0); }
+    }
     .fm-pts {
       background: #03050a;
       border: 2.5px solid rgba(175, 212, 255, 0.55);
@@ -1446,15 +1530,32 @@
       bottom: 24px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(4, 14, 48, 0.9);
-      border: 1.5px solid #5e96f5;
+      gap: 9px;
+      background: rgba(4, 14, 48, 0.94);
+      border: 2px solid #5e96f5;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
       border-radius: 999px;
-      padding: 5px 13px;
+      padding: 5px 14px 5px 6px;
       font-size: 16px;
       font-weight: 800;
-      animation: floatUp 3s ease-out forwards;
+      color: #ffffff;
+      animation: floatUp 3.1s ease-out forwards;
     }
+    .float-react.team-gold { border-color: #fbbf24; }
+    .float-react-av {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+    .float-react-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .float-react-em { font-size: 24px; line-height: 1; }
     @keyframes floatUp {
       0% { opacity: 0; transform: translateY(15px) scale(0.85); }
       15% { opacity: 1; transform: translateY(0) scale(1); }
@@ -1645,13 +1746,14 @@
         </div>
 
         <div class="stage-footer">
-          <div class="turn-spot">
+          <div class="turn-spot" id="standardTurnSpot">
             <div class="turn-av" id="turnAvatar">🎤</div>
             <div style="min-width:0">
               <div class="turn-lbl" id="turnLabel">CURRENT TURN</div>
               <div class="turn-name" id="turnName">Waiting...</div>
             </div>
           </div>
+          <div class="faceoff-spot" id="faceoffSpot"></div>
 
           <div class="strikes-bar" id="strikesRow">
             <div class="strike-box">✕</div>
@@ -2148,13 +2250,20 @@
         }
       }
 
-      const numDisplay = { boardBlueScore: 0, boardGoldScore: 0, boardBank: 0 };
+      const numDisplay = { boardBlueScore: 0, boardGoldScore: 0, boardBank: 0, fmTotal: 0, fmTotal2: 0 };
+      const seenFmKeys = new Set();
+
       function animateNumber(id, target) {
         const el = $(id);
         if (!el) return;
         const start = numDisplay[id] ?? 0;
         if (start === target) { el.textContent = target; return; }
         numDisplay[id] = target;
+        if (target > start && (id === 'boardBlueScore' || id === 'boardGoldScore' || id === 'fmTotal' || id === 'fmTotal2')) {
+          el.classList.remove('score-pop');
+          void el.offsetWidth;
+          el.classList.add('score-pop');
+        }
         const diff = target - start;
         const steps = 16;
         let frame = 0;
@@ -2170,14 +2279,33 @@
         }, 22);
       }
 
+      function animateOptionalNumber(id, target, visible) {
+        const el = $(id);
+        if (!el) return;
+        if (!visible) {
+          clearInterval(el._rollId);
+          numDisplay[id] = 0;
+          el.textContent = '';
+          return;
+        }
+        animateNumber(id, target);
+      }
+
       function spawnReaction(p) {
         const layer = $('reactionsLayer');
         const chip = document.createElement('div');
-        chip.className = 'float-react';
-        chip.style.left = (8 + Math.random() * 78) + '%';
-        chip.textContent = `${p.emoji} ${p.name}`;
+        chip.className = 'float-react' + (p.team === 1 ? ' team-gold' : '');
+        chip.style.left = (8 + Math.random() * 74) + '%';
+        const avInner = p.photo
+          ? `<img src="${esc(p.photo)}" alt="${esc(p.name || '')}" />`
+          : esc(p.avatar || '🎤');
+        chip.innerHTML = `
+          <span class="float-react-av">${avInner}</span>
+          <span>${esc(p.name || 'Player')}</span>
+          <span class="float-react-em">${esc(p.emoji || '👏')}</span>
+        `;
         layer.appendChild(chip);
-        setTimeout(() => chip.remove(), 3100);
+        setTimeout(() => chip.remove(), 3150);
       }
 
       function esc(v) {
@@ -2379,26 +2507,52 @@
 
         const active = findPlayer(state.activePlayerId);
         const turnAvEl = $('turnAvatar');
-        if (state.phase === 'FACEOFF' && !active) {
-          if (turnAvEl.dataset.pkey !== 'bell') { turnAvEl.dataset.pkey = 'bell'; turnAvEl.textContent = '🔔'; }
-          $('turnLabel').textContent = 'FACE-OFF BUZZER';
-          $('turnName').textContent = 'Tap BUZZ IN on your phone!';
-        } else if (active) {
-          const key = `${active.id}:${active.photo || active.avatar}`;
-          if (turnAvEl.dataset.pkey !== key) {
-            turnAvEl.dataset.pkey = key;
-            turnAvEl.innerHTML = active.photo ? `<img src="${active.photo}" alt="${esc(active.name)}" />` : esc(active.avatar);
+        const stdSpot = $('standardTurnSpot');
+        const foSpot = $('faceoffSpot');
+
+        if (state.phase === 'FACEOFF') {
+          stdSpot.style.display = 'none';
+          foSpot.classList.add('active');
+          const c0 = findPlayer(state.faceoff?.pair?.[0]);
+          const c1 = findPlayer(state.faceoff?.pair?.[1]);
+          const buzzId = state.faceoff?.buzzedPlayerId || state.activePlayerId || '';
+          const foKey = `${c0?.id || ''}:${c0?.photo || c0?.avatar || ''}|${c1?.id || ''}:${c1?.photo || c1?.avatar || ''}|${buzzId}`;
+          if (foSpot.dataset.fkey !== foKey) {
+            foSpot.dataset.fkey = foKey;
+            const renderContender = (pl, isGold) => {
+              if (!pl) {
+                return `<div class="fo-contender${isGold ? ' gold-team' : ''}"><div class="fo-av">${isGold ? '🟡' : '🔵'}</div><span class="fo-name">${esc(state.teamNames[isGold ? 1 : 0])}</span></div>`;
+              }
+              const isBuzzed = pl.id === buzzId;
+              const av = pl.photo ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />` : esc(pl.avatar);
+              return `<div class="fo-contender${isGold ? ' gold-team' : ''}${isBuzzed ? ' buzzed' : ''}">
+                <div class="fo-av">${av}</div>
+                <span class="fo-name">${esc(pl.name)}</span>
+                ${isBuzzed ? '<span class="fo-buzz-tag">BUZZED!</span>' : ''}
+              </div>`;
+            };
+            foSpot.innerHTML = `${renderContender(c0, false)}<span class="fo-vs">⚡ VS ⚡</span>${renderContender(c1, true)}`;
           }
-          $('turnLabel').textContent = state.phase === 'STEAL' ? 'STEAL CAPTAIN' : `${state.teamNames[active.team]} TURN`;
-          $('turnName').textContent = active.name;
-        } else if (state.phase === 'ROUND_END') {
-          if (turnAvEl.dataset.pkey !== 'end') { turnAvEl.dataset.pkey = 'end'; turnAvEl.textContent = '✨'; }
-          $('turnLabel').textContent = 'ROUND OVER';
-          $('turnName').textContent = 'Waiting for Host to advance...';
         } else {
-          if (turnAvEl.dataset.pkey !== 'mic') { turnAvEl.dataset.pkey = 'mic'; turnAvEl.textContent = '🎤'; }
-          $('turnLabel').textContent = 'STATUS';
-          $('turnName').textContent = 'Get ready!';
+          foSpot.classList.remove('active');
+          stdSpot.style.display = 'flex';
+          if (active) {
+            const key = `${active.id}:${active.photo || active.avatar}`;
+            if (turnAvEl.dataset.pkey !== key) {
+              turnAvEl.dataset.pkey = key;
+              turnAvEl.innerHTML = active.photo ? `<img src="${active.photo}" alt="${esc(active.name)}" />` : esc(active.avatar);
+            }
+            $('turnLabel').textContent = state.phase === 'STEAL' ? 'STEAL CAPTAIN' : `${state.teamNames[active.team]} TURN`;
+            $('turnName').textContent = active.name;
+          } else if (state.phase === 'ROUND_END') {
+            if (turnAvEl.dataset.pkey !== 'end') { turnAvEl.dataset.pkey = 'end'; turnAvEl.textContent = '✨'; }
+            $('turnLabel').textContent = 'ROUND OVER';
+            $('turnName').textContent = 'Waiting for Host to advance...';
+          } else {
+            if (turnAvEl.dataset.pkey !== 'mic') { turnAvEl.dataset.pkey = 'mic'; turnAvEl.textContent = '🎤'; }
+            $('turnLabel').textContent = 'STATUS';
+            $('turnName').textContent = 'Get ready!';
+          }
         }
 
         Array.from($('strikesRow').children).forEach((el, idx) => el.classList.toggle('active', idx < state.strikes));
@@ -2476,17 +2630,21 @@
           }
         }
 
+        if (state.phase !== 'FAST_MONEY_REVEAL' || step === 0) {
+          seenFmKeys.clear();
+        }
+
         if (isTie) {
           const p1Run = fm.runningP1Total || 0;
           const p2Run = fm.runningP2Total || 0;
           const showP1 = state.phase === 'FAST_MONEY_REVEAL' && step >= 3;
           const showP2 = state.phase === 'FAST_MONEY_REVEAL' && step >= (qTotal * 3 + 3);
           $('fmTotalLabel').textContent = state.teamNames[0];
-          $('fmTotal').textContent = showP1 ? String(p1Run) : '';
+          animateOptionalNumber('fmTotal', p1Run, showP1);
           $('fmTotalBox').classList.toggle('winner', step >= maxSteps && p1Run > p2Run);
           $('fmTotalBox2').style.display = 'flex';
           $('fmTotalLabel2').textContent = state.teamNames[1];
-          $('fmTotal2').textContent = showP2 ? String(p2Run) : '';
+          animateOptionalNumber('fmTotal2', p2Run, showP2);
           $('fmTotalBox2').classList.toggle('winner', step >= maxSteps && p2Run > p1Run);
         } else {
           const runningTotal = fm.runningTotal || 0;
@@ -2494,7 +2652,7 @@
           const wonBonus = showTotalNum && runningTotal >= goalPts;
           $('fmTotalBox2').style.display = 'none';
           $('fmTotalLabel').textContent = wonBonus ? `TOTAL (+${bonusPts} BONUS!)` : 'TOTAL';
-          $('fmTotal').textContent = showTotalNum ? String(runningTotal) : '';
+          animateOptionalNumber('fmTotal', runningTotal, showTotalNum);
           $('fmTotalBox').classList.toggle('winner', wonBonus);
         }
 
@@ -2504,12 +2662,18 @@
           const row = document.createElement('div');
           row.className = 'fm-row';
 
-          const p1Ans = pr.p1Guess ? esc(pr.p1Guess) : '';
+          const k1 = `1:${i}:${pr.p1Guess || ''}`;
+          const isNew1 = !!(pr.p1Guess && !seenFmKeys.has(k1));
+          if (pr.p1Guess) seenFmKeys.add(k1);
+          const p1Ans = pr.p1Guess ? (isNew1 ? `<span class="fm-ans-wipe">${esc(pr.p1Guess)}</span>` : esc(pr.p1Guess)) : '';
           const p1PtsTxt = pr.p1Points !== null && pr.p1Points !== undefined ? String(pr.p1Points) : '';
           const p1PtsCls = pr.p1Pending ? 'fm-pts pending' : (p1PtsTxt === '0' ? 'fm-pts zero' : 'fm-pts');
           const p1CellCls = state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 1 && fm.activePromptIndex === i ? 'fm-cell active-row' : 'fm-cell';
 
-          const p2Ans = pr.p2Guess ? esc(pr.p2Guess) : '';
+          const k2 = `2:${i}:${pr.p2Guess || ''}`;
+          const isNew2 = !!(pr.p2Guess && !seenFmKeys.has(k2));
+          if (pr.p2Guess) seenFmKeys.add(k2);
+          const p2Ans = pr.p2Guess ? (isNew2 ? `<span class="fm-ans-wipe">${esc(pr.p2Guess)}</span>` : esc(pr.p2Guess)) : '';
           const p2PtsTxt = pr.p2Points !== null && pr.p2Points !== undefined ? String(pr.p2Points) : '';
           const p2PtsCls = pr.p2Pending ? 'fm-pts pending' : (p2PtsTxt === '0' ? 'fm-pts zero' : 'fm-pts');
           const p2CellCls = state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 2 && fm.activePromptIndex === i ? 'fm-cell active-row' : 'fm-cell';
@@ -2532,27 +2696,28 @@
 
         const mvpGrid = $('mvpGrid');
         mvpGrid.innerHTML = '';
-        const sorted = [...state.players].sort((a, b) => b.stats.points - a.stats.points);
-        if (sorted[0]) {
-          const av0 = sorted[0].photo ? `<img src="${sorted[0].photo}" alt="${esc(sorted[0].name)}" />` : esc(sorted[0].avatar);
-          mvpGrid.innerHTML += `
+        const cardHtml = (badge, pl, statText) => {
+          const av = pl.photo ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />` : esc(pl.avatar);
+          return `
             <div class="mvp-box">
-              <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:var(--cyan)">👑 TOP SCORER</div>
-              <div class="mvp-photo">${av0}</div>
-              <div style="font-size:22px;font-weight:800;margin:4px 0">${esc(sorted[0].name)}</div>
-              <div style="font-size:18px;color:var(--neon-gold);font-weight:800">${sorted[0].stats.points} pts</div>
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:var(--cyan)">${badge}</div>
+              <div class="mvp-photo">${av}</div>
+              <div style="font-size:22px;font-weight:800;margin:4px 0 2px">${esc(pl.name)}</div>
+              <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px">${esc(state.teamNames[pl.team] || '')}</div>
+              <div style="font-size:18px;color:var(--neon-gold);font-weight:800">${statText}</div>
             </div>`;
+        };
+        const sortedPts = [...state.players].sort((a, b) => b.stats.points - a.stats.points);
+        if (sortedPts[0]) {
+          mvpGrid.innerHTML += cardHtml('🏆 MVP • TOP SCORER', sortedPts[0], `${sortedPts[0].stats.points} pts`);
         }
         const fastest = [...state.players].sort((a, b) => b.stats.buzzWins - a.stats.buzzWins)[0];
         if (fastest && fastest.stats.buzzWins > 0) {
-          const avF = fastest.photo ? `<img src="${fastest.photo}" alt="${esc(fastest.name)}" />` : esc(fastest.avatar);
-          mvpGrid.innerHTML += `
-            <div class="mvp-box">
-              <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:var(--cyan)">⚡ FASTEST BUZZER</div>
-              <div class="mvp-photo">${avF}</div>
-              <div style="font-size:22px;font-weight:800;margin:4px 0">${esc(fastest.name)}</div>
-              <div style="font-size:18px;color:var(--neon-gold);font-weight:800">${fastest.stats.buzzWins} face-off buzzes</div>
-            </div>`;
+          mvpGrid.innerHTML += cardHtml('⚡ FASTEST FINGER', fastest, `${fastest.stats.buzzWins} buzz win${fastest.stats.buzzWins === 1 ? '' : 's'}`);
+        }
+        const sweeper = [...state.players].sort((a, b) => b.stats.correct - a.stats.correct || b.stats.points - a.stats.points)[0];
+        if (sweeper && sweeper.stats.correct > 0) {
+          mvpGrid.innerHTML += cardHtml('🎯 BOARD SWEEPER', sweeper, `${sweeper.stats.correct} board hit${sweeper.stats.correct === 1 ? '' : 's'}`);
         }
       }
 

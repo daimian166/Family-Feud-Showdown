@@ -523,10 +523,55 @@
     }
     .zoom-row input { flex: 1; accent-color: var(--neon-orange); }
     .crop-btns { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+
+    /* Hit / Strike Phone Screen Flash & On-Deck Banner */
+    .phone-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .phone-flash.hit {
+      background: radial-gradient(circle at 50% 45%, rgba(34, 229, 139, 0.22), rgba(16, 185, 129, 0.45));
+      box-shadow: inset 0 0 48px rgba(34, 229, 139, 0.85);
+      animation: phoneFlashAnim 0.68s ease-out forwards;
+    }
+    .phone-flash.miss {
+      background: radial-gradient(circle at 50% 45%, rgba(255, 39, 68, 0.24), rgba(190, 18, 60, 0.5));
+      box-shadow: inset 0 0 52px rgba(255, 39, 68, 0.9);
+      animation: phoneFlashAnim 0.68s ease-out forwards;
+    }
+    @keyframes phoneFlashAnim {
+      0% { opacity: 0; }
+      18% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .shell.miss-shake {
+      animation: phoneMissShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    @keyframes phoneMissShake {
+      15%, 85% { transform: translateX(-5px); }
+      30%, 70% { transform: translateX(7px); }
+      45%, 55% { transform: translateX(-7px); }
+    }
+    .ondeck-banner {
+      margin-bottom: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(255, 210, 60, 0.22), rgba(245, 158, 11, 0.14));
+      border: 1.5px solid var(--neon-gold);
+      box-shadow: 0 0 18px rgba(255, 210, 60, 0.25);
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff3b0;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
-  <div class="shell">
+  <div class="phone-flash" id="phoneFlash" aria-hidden="true"></div>
+  <div class="shell" id="phoneShell">
     <div class="topbar">
       <div class="brand" id="hdrBrand">SURVEY SHOWDOWN</div>
       <div class="room-badge" id="hdrRoom">NOT JOINED</div>
@@ -1208,9 +1253,43 @@
         setTimeout(() => form.querySelector('#ansInput')?.focus(), 50);
       }
 
+      let lastSeenGuessTs = null;
+      function triggerPhoneFlash(kind) {
+        const fl = $('phoneFlash');
+        const sh = $('phoneShell');
+        if (fl) {
+          fl.className = 'phone-flash';
+          void fl.offsetWidth;
+          fl.className = 'phone-flash ' + kind;
+        }
+        if (kind === 'miss' && sh) {
+          sh.classList.remove('miss-shake');
+          void sh.offsetWidth;
+          sh.classList.add('miss-shake');
+        }
+        if (navigator.vibrate) {
+          navigator.vibrate(kind === 'hit' ? [35, 30, 55] : [90, 40, 90]);
+        }
+      }
+
       function render() {
         const p = me();
         if (!state || !p) return;
+
+        const lg = state.lastGuess;
+        if (lastSeenGuessTs === null) {
+          lastSeenGuessTs = lg ? lg.timestamp : 0;
+        } else if (lg && lg.timestamp && lg.timestamp !== lastSeenGuessTs) {
+          lastSeenGuessTs = lg.timestamp;
+          if (lg.playerId === p.id) {
+            if (lg.outcome === 'match' || lg.outcome === 'steal_win') {
+              triggerPhoneFlash('hit');
+              showToast(`✦ On the board! +${lg.points} pts!`);
+            } else if (lg.outcome === 'miss' || lg.outcome === 'steal_fail') {
+              triggerPhoneFlash('miss');
+            }
+          }
+        }
 
         applyShowTitle(state.title, state.teamNames);
         $('pBlueName').textContent = state.teamNames[0];
@@ -1430,13 +1509,18 @@
           if (state.activePlayerId === p.id) {
             renderAnswerForm(card, '🎯 Your Turn — Survey Says...', 'Type answer...', txt => send({ type: 'submit_answer', text: txt }));
           } else {
+            const isOnDeck = state.onDeckPlayerId === p.id;
+            const onDeckHtml = isOnDeck
+              ? `<div class="ondeck-banner">🎯 YOU'RE ON DECK! Up right after ${active ? esc(active.name) : 'this turn'} — get your answer ready!</div>`
+              : '';
             const actAv = active ? (active.photo ? `<img src="${active.photo}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon-orange)" />` : `<span style="font-size:38px">${esc(active.avatar)}</span>`) : '<span style="font-size:38px">🎤</span>';
             card.innerHTML = `
+              ${onDeckHtml}
               <div style="text-align:center">
                 <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--cyan)">${esc(state.teamNames[state.controlTeam])} • STRIKES ${state.strikes}/3</div>
                 <div style="margin:8px 0">${actAv}</div>
                 <h3>${active ? `${esc(active.name)}'s Turn` : 'Next up...'}</h3>
-                <p style="color:var(--muted);font-size:13px;margin:0">${p.team === state.controlTeam ? 'Get ready, your turn is coming!' : 'Root for strikes to STEAL!'}</p>
+                <p style="color:var(--muted);font-size:13px;margin:0">${isOnDeck ? 'Think fast — the spotlight hits you next!' : (p.team === state.controlTeam ? 'Get ready, your turn is coming!' : 'Root for strikes to STEAL!')}</p>
                 ${timerBarHtml()}
               </div>`;
           }

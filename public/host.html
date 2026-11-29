@@ -980,11 +980,17 @@
             $('fmHostTitle').textContent = isTie ? `⚡ TIE-BREAKER LIVE — BOTH TEAMS ANSWERING` : `⚡ FAST MONEY COMEBACK — BOTH PLAYERS ANSWERING`;
             $('fmHostTotalBadge').textContent = `Q${curIdx + 1} / ${fm.prompts.length}`;
 
+            const curKeyHtml = Array.isArray(curPrompt?.topAnswers) && curPrompt.topAnswers.length
+              ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
+                  ${curPrompt.topAnswers.map(a => `<span style="padding:2px 8px;border-radius:6px;background:rgba(2,10,38,0.85);border:1px solid rgba(125,180,255,0.35);font-size:11px;font-weight:700;color:#dbeafe">${esc(a[0])} <strong style="color:var(--gold)">${a[1]}</strong></span>`).join('')}
+                </div>`
+              : '';
             const wrap = document.createElement('div');
             wrap.innerHTML = `
               <div style="padding:14px 16px;border-radius:12px;background:rgba(255,210,60,0.12);border:2px solid var(--gold);margin-bottom:10px">
                 <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase">LIVE ON TV &amp; PLAYER PHONES — ANSWERS HIDDEN</div>
                 <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;line-height:1.25">Question ${curIdx + 1}: ${esc(curPrompt?.prompt || '')}</div>
+                ${curKeyHtml}
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
                   <div style="padding:8px 10px;border-radius:8px;background:${fm.p1Locked ? 'rgba(34,229,139,0.16)' : '#030c2e'};border:1px solid ${fm.p1Locked ? 'var(--green)' : 'rgba(120,175,255,0.3)'};font-size:12px">
                     <div style="font-weight:800;color:var(--muted)">${isTie ? esc(state.teamNames[0]) + ' • ' : '1ST • '}${esc(p1Name)}</div>
@@ -1041,15 +1047,29 @@
               qLine.textContent = `Q${i + 1}: ${pr.prompt || ''}`;
               row.appendChild(qLine);
 
+              const topArr = Array.isArray(pr.topAnswers) ? pr.topAnswers : [];
+              if (topArr.length) {
+                const keyStrip = document.createElement('div');
+                keyStrip.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center';
+                keyStrip.innerHTML = `<span style="font-size:10px;font-weight:800;letter-spacing:0.08em;color:var(--muted);text-transform:uppercase;margin-right:2px">Survey Key:</span>` +
+                  topArr.map(a => {
+                    const hit = a[0] === pr.p1Matched || a[0] === pr.p2Matched;
+                    return `<span style="padding:2px 7px;border-radius:5px;background:${hit ? 'rgba(255,210,60,0.2)' : 'rgba(255,255,255,0.05)'};border:1px solid ${hit ? 'var(--gold)' : 'rgba(120,175,255,0.25)'};font-size:11px;font-weight:700;color:${hit ? '#fff3b0' : '#cbd5e1'}">${esc(a[0])} <strong style="color:var(--gold)">${a[1]}</strong></span>`;
+                  }).join('');
+                row.appendChild(keyStrip);
+              }
+
+              const keySummaryText = topArr.length ? `\nSurvey Key: ${topArr.map(a => `${a[0]} (${a[1]})`).join(', ')}` : '';
               const cols = document.createElement('div');
               cols.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
               [
-                { slot: 1, who: (isTie ? state.teamNames[0] + ' • ' : '') + nameOf(pr.p1PlayerId, 'P1'), guess: pr.p1Guess, pts: pr.p1Points ?? 0, shown: step >= i * 3 + 3 },
-                { slot: 2, who: (isTie ? state.teamNames[1] + ' • ' : '') + nameOf(pr.p2PlayerId, 'P2'), guess: pr.p2Guess, pts: pr.p2Points ?? 0, shown: step >= fm.prompts.length * 3 + i * 3 + 3 }
+                { slot: 1, who: (isTie ? state.teamNames[0] + ' • ' : '') + nameOf(pr.p1PlayerId, 'P1'), guess: pr.p1Guess, matched: pr.p1Matched, pts: pr.p1Points ?? 0, shown: step >= i * 3 + 3 },
+                { slot: 2, who: (isTie ? state.teamNames[1] + ' • ' : '') + nameOf(pr.p2PlayerId, 'P2'), guess: pr.p2Guess, matched: pr.p2Matched, pts: pr.p2Points ?? 0, shown: step >= fm.prompts.length * 3 + i * 3 + 3 }
               ].forEach(c => {
                 const box = document.createElement('div');
                 box.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:7px;background:${c.shown ? 'rgba(34,229,139,0.12)' : 'rgba(255,255,255,0.04)'};border:1px solid ${c.shown ? 'rgba(34,229,139,0.4)' : 'rgba(255,255,255,0.12)'}`;
-                box.innerHTML = `<div style="min-width:0"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase">${esc(c.who)}</div><div style="font-size:13px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.guess || '—')}</div></div>`;
+                const matchHint = c.matched ? `<div style="font-size:10px;color:var(--green);font-weight:700">✓ Matched: ${esc(c.matched)}</div>` : `<div style="font-size:10px;color:var(--muted)">No auto-match</div>`;
+                box.innerHTML = `<div style="min-width:0"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase">${esc(c.who)}</div><div style="font-size:13px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.guess || '—')}</div>${matchHint}</div>`;
                 const ptsBtn = document.createElement('button');
                 ptsBtn.type = 'button';
                 ptsBtn.className = 'chip-btn';
@@ -1057,7 +1077,7 @@
                 ptsBtn.title = 'Click to override points';
                 ptsBtn.textContent = `${c.pts} pts ✎`;
                 ptsBtn.onclick = () => {
-                  const raw = prompt(`Set Fast Money points for ${c.who} on Q${i + 1} ("${c.guess || '—'}"):`, String(c.pts));
+                  const raw = prompt(`Set Fast Money points for ${c.who} on Q${i + 1} ("${c.guess || '—'}"):${keySummaryText}`, String(c.pts));
                   if (raw === null) return;
                   const val = Math.max(0, Math.min(100, Math.round(Number(raw) || 0)));
                   sendHost('set_fm_points', { slot: c.slot, index: i, points: val });
