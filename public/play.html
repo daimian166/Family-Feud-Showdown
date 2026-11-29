@@ -1547,24 +1547,32 @@
           } else if (state.phase === 'FAST_MONEY_P1' || state.phase === 'FAST_MONEY_P2') {
             const slot = state.phase === 'FAST_MONEY_P1' ? 1 : 2;
             const isMyTurn = fm.players[slot - 1] === p.id;
+            const totalQ = fm.promptCount || fm.prompts.length || 5;
             if (isMyTurn) {
-              const prompt = fm.prompts[fm.currentIndex];
               card.innerHTML = `
-                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">FAST MONEY • ${fm.currentIndex + 1} OF ${fm.prompts.length}</div>
-                <h2 style="margin-top:6px">${esc(prompt?.prompt || '')}</h2>
-                ${fm.duplicateWarning ? `<div class="err">${esc(fm.duplicateWarning)}</div>` : ''}
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ FAST MONEY • QUESTION ${fm.currentIndex + 1} OF ${totalQ}</div>
+                <h2 style="margin-top:6px;color:#fff">🎤 Listen to the Host &amp; type your answer!</h2>
+                <p style="margin:4px 0 8px;font-size:13px;color:var(--muted)">Questions stay hidden until scores are tallied on TV.</p>
+                ${fm.duplicateWarning ? `<div class="err" style="margin-bottom:8px">🚨 ${esc(fm.duplicateWarning)}</div>` : ''}
               `;
-              renderAnswerForm(card, 'Quick Answer', 'Type fast...', txt => send({ type: 'submit_answer', text: txt }));
+              renderAnswerForm(card, `Answer #${fm.currentIndex + 1}`, 'Type fast...', txt => send({ type: 'submit_answer', text: txt }));
             } else {
               const cur = playerById(fm.players[slot - 1]);
-              card.innerHTML = `<div style="text-align:center"><h2>⚡ Fast Money</h2><p style="color:var(--muted)">${cur ? esc(cur.name) : 'Player'} is answering 5 prompts!</p>${timerBarHtml()}</div>`;
+              card.innerHTML = `
+                <div style="text-align:center">
+                  <h2>⚡ Fast Money — Round ${slot} of 2</h2>
+                  <p style="color:var(--muted);margin:6px 0 0">${cur ? esc(cur.name) : 'Player'} is answering Question ${Math.min(fm.currentIndex + 1, totalQ)} of ${totalQ}...</p>
+                  <p style="font-size:12px;color:var(--cyan);margin:6px 0 0">${slot === 1 && fm.players[1] === p.id ? '🙈 Plug your ears — you are up next!' : 'Answers stay hidden until the big tally!'}</p>
+                </div>`;
             }
             root.appendChild(card);
           } else if (state.phase === 'FAST_MONEY_REVEAL') {
+            const running = fm.runningTotal || 0;
             card.innerHTML = `
               <div style="text-align:center">
-                <h2>⚡ Fast Money Reveal</h2>
-                <p style="color:var(--muted);margin:0">Watch the TV screen!</p>
+                <h2>⚡ Fast Money Tally</h2>
+                <div style="font-family:'Oswald',sans-serif;font-size:34px;font-weight:700;color:${running >= 200 ? 'var(--green)' : 'var(--neon-gold)'};margin:4px 0">${running} / 200</div>
+                <p style="color:var(--muted);margin:0">${fm.activePromptText ? esc(fm.activePromptText) : 'Watch the TV screen as the Host reveals each answer!'}</p>
               </div>`;
             root.appendChild(card);
           }

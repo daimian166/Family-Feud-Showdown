@@ -1070,56 +1070,173 @@
     }
     .callout-box p { margin: 0; font-family: 'Oswald', sans-serif; font-size: 22px; letter-spacing: 0.1em; color: #dbeafe; }
 
-    /* Fast Money */
-    .fm-panel {
+    /* Fast Money — Classic Family Feud LCD Board */
+    .fm-stage {
       flex: 1;
       min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      background: rgba(4, 14, 48, 0.92);
-      border: 4px solid #ff921c;
-      box-shadow: 0 0 36px rgba(255, 146, 28, 0.45);
-      border-radius: 22px;
-      padding: 18px 24px;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 4px 12px 10px;
     }
-    .fm-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-    .fm-title { font-family: 'Cinzel', Georgia, serif; font-size: clamp(22px, 2.7vw, 36px); font-weight: 900; color: #ffe269; }
-    .fm-total {
+    .fm-q-banner {
+      width: min(1420px, 92vw);
+      text-align: center;
+      background: linear-gradient(180deg, rgba(6, 22, 76, 0.94), rgba(3, 12, 44, 0.96));
+      border: 2.5px solid #4fa3ff;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      border-radius: 16px;
+      padding: 11px 24px;
+    }
+    .fm-q-meta {
       font-family: 'Oswald', sans-serif;
-      font-size: clamp(24px, 2.8vw, 38px);
+      font-size: clamp(12px, 1.1vw, 15px);
       font-weight: 700;
-      background: #020926;
-      border: 2.5px solid #ff9924;
-      border-radius: 10px;
-      padding: 5px 20px;
-      color: #fff;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #ffe066;
+      margin-bottom: 2px;
     }
-    .fm-rows { flex: 1; display: grid; grid-template-rows: repeat(5, 1fr); gap: 8px; }
-    .fm-row { display: grid; grid-template-columns: 1.3fr 1fr 76px 1fr 76px; gap: 8px; align-items: center; }
-    .fm-prompt { font-size: clamp(13px, 1.3vw, 17px); font-weight: 700; color: #dbeafe; }
+    .fm-q-text {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(18px, 2vw, 28px);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+    .fm-board-outer {
+      width: min(1420px, 92vw);
+      flex: 1;
+      max-height: min(640px, 68vh);
+      min-height: 360px;
+      padding: 10px;
+      border-radius: 34px;
+      background: linear-gradient(180deg, #06143a, #02081c);
+      border: 5px solid #2288ff;
+      box-shadow:
+        0 0 0 3px #030b24,
+        0 0 32px rgba(34, 136, 255, 0.65),
+        inset 0 0 16px rgba(56, 189, 248, 0.55);
+      display: flex;
+    }
+    .fm-board-inner {
+      flex: 1;
+      border-radius: 22px;
+      border: 5px solid #020611;
+      background:
+        linear-gradient(180deg, #001f7a 0%, #0d4fe0 20%, #03227d 44%, #0f56ea 66%, #021d6b 86%, #001452 100%);
+      box-shadow: inset 0 0 40px rgba(0, 8, 40, 0.65);
+      padding: clamp(16px, 2.6vh, 30px) clamp(22px, 3.6vw, 56px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(12px, 2vh, 22px);
+    }
+    .fm-col-headers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(16px, 2.2vw, 32px);
+    }
+    .fm-col-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(13px, 1.2vw, 17px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a5d8ff;
+      padding-left: 6px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    }
+    .fm-col-name.active { color: #ffe066; }
+    .fm-rows {
+      flex: 1;
+      display: grid;
+      grid-template-rows: repeat(5, 1fr);
+      gap: clamp(8px, 1.3vh, 14px);
+    }
+    .fm-row {
+      display: grid;
+      grid-template-columns: 1fr clamp(64px, 6.2vw, 94px) clamp(14px, 1.8vw, 28px) 1fr clamp(64px, 6.2vw, 94px);
+      gap: 8px;
+      align-items: stretch;
+    }
     .fm-cell {
-      height: 100%;
+      background: #03050a;
+      border: 2.5px solid rgba(175, 212, 255, 0.55);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), 0 2px 6px rgba(0, 0, 0, 0.55);
+      border-radius: 5px;
       display: flex;
       align-items: center;
-      padding: 0 12px;
-      border-radius: 6px;
-      background: linear-gradient(180deg, #0d44b8, #051e6e);
-      border: 2px solid #96c5ff;
+      padding: 0 clamp(12px, 1.5vw, 20px);
       font-family: 'Oswald', sans-serif;
-      font-size: clamp(16px, 1.8vw, 25px);
+      font-size: clamp(20px, 2.4vw, 36px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
+      color: #ffffff;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .fm-cell.active-row {
+      border-color: #93c5fd;
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), 0 0 14px rgba(147, 197, 253, 0.55);
     }
     .fm-pts {
-      height: 100%;
+      background: #03050a;
+      border: 2.5px solid rgba(175, 212, 255, 0.55);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), 0 2px 6px rgba(0, 0, 0, 0.55);
+      border-radius: 5px;
       display: grid;
       place-items: center;
-      border-radius: 6px;
-      background: linear-gradient(180deg, #4f86eb, #194cb8);
-      border: 2px solid #d5e6fb;
       font-family: 'Oswald', sans-serif;
-      font-size: clamp(20px, 2vw, 30px);
+      font-size: clamp(22px, 2.5vw, 38px);
       font-weight: 700;
+      color: #ffffff;
+    }
+    .fm-pts.pending {
+      background: linear-gradient(180deg, #ff6b6b 0%, #dc2626 42%, #8b0a14 100%);
+      border-color: #fca5a5;
+      box-shadow:
+        inset 0 3px 8px rgba(255, 225, 225, 0.6),
+        inset 0 -4px 8px rgba(70, 0, 8, 0.75),
+        0 0 18px rgba(239, 68, 68, 0.8);
+    }
+    .fm-pts.zero {
+      background: linear-gradient(180deg, #991b1b, #450a0a);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+    .fm-total-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 2px;
+    }
+    .fm-total-box {
+      min-width: clamp(220px, 24vw, 340px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: #03050a;
+      border: 2.5px solid rgba(175, 212, 255, 0.65);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), 0 4px 12px rgba(0, 0, 0, 0.55);
+      border-radius: 6px;
+      padding: 6px 20px;
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(24px, 2.7vw, 40px);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+    }
+    .fm-total-box.winner {
+      border-color: #ffe066;
+      box-shadow: 0 0 26px rgba(255, 214, 51, 0.7), inset 0 0 14px rgba(255, 214, 51, 0.25);
+      color: #ffe066;
     }
 
     /* Game Over */
@@ -1549,19 +1666,26 @@
 
       <!-- 3. FAST MONEY VIEW -->
       <section class="view" id="fastMoneyView">
-        <div class="fm-panel">
-          <div class="fm-head">
-            <div>
-              <div class="fm-title" id="fmTitle">⚡ FAST MONEY FINALE</div>
-              <div style="color:var(--cyan);font-weight:700" id="fmSubtitle">Get ready!</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:12px">
-              <div class="fm-total" id="fmTotal">0 / 200</div>
-            </div>
+        <div class="fm-stage">
+          <div class="fm-q-banner">
+            <div class="fm-q-meta" id="fmTitle">⚡ FAST MONEY FINALE</div>
+            <div class="fm-q-text" id="fmSubtitle">Get ready!</div>
           </div>
-          <div class="fm-rows" id="fmRows"></div>
-          <div style="display:flex;justify-content:flex-end">
-            <button class="play-cta" id="fmActionBtn">Start Fast Money</button>
+          <div class="fm-board-outer">
+            <div class="fm-board-inner">
+              <div class="fm-col-headers">
+                <div class="fm-col-name" id="fmColP1">PLAYER 1</div>
+                <div class="fm-col-name" id="fmColP2">PLAYER 2</div>
+              </div>
+              <div class="fm-rows" id="fmRows"></div>
+              <div class="fm-total-wrap">
+                <div class="fm-total-box" id="fmTotalBox">
+                  <span>TOTAL</span>
+                  <span id="fmTotal"></span>
+                </div>
+                <button class="play-cta" id="fmActionBtn" style="display:none;padding:9px 22px;font-size:16px">Start Fast Money</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1909,6 +2033,8 @@
       function handleFX(kind, payload) {
         if (kind === 'wrong') { flashStrike(payload.strikes || 1); audio.playFX('wrong'); }
         else if (kind === 'correct') { glitter.burst(34); audio.playFX('correct'); }
+        else if (kind === 'fm_reveal') { audio.playFX('fm_reveal'); }
+        else if (kind === 'fm_zero') { audio.playFX('fm_zero'); }
         else if (kind === 'buzz') { audio.playFX('buzz'); }
         else if (kind === 'win') { glitter.burst(65); audio.playFX('win'); }
         else if (kind === 'tick') { audio.playFX('tick'); }
@@ -2244,43 +2370,71 @@
         if (!fm) return;
         const p1 = findPlayer(fm.players[0]);
         const p2 = findPlayer(fm.players[1]);
-        $('fmTitle').textContent = `⚡ FAST MONEY — ${state.teamNames[fm.team]}`;
+        const p1Name = p1?.name || 'Player 1';
+        const p2Name = p2?.name || 'Player 2';
+        const hostOnline = !!(state.hostOwner && state.hostOwner.connected);
+        const step = fm.revealStep || 0;
+        const maxSteps = fm.maxRevealSteps || (fm.prompts.length * 4);
+
+        $('fmColP1').textContent = `1ST • ${p1Name}`;
+        $('fmColP2').textContent = `2ND • ${p2Name}`;
+        $('fmColP1').classList.toggle('active', state.phase === 'FAST_MONEY_P1' || (state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 1));
+        $('fmColP2').classList.toggle('active', state.phase === 'FAST_MONEY_P2' || (state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 2));
+
         if (state.phase === 'FAST_MONEY_PICK') {
-          $('fmSubtitle').textContent = `${p1?.name || 'Player 1'} & ${p2?.name || 'Player 2'} — Playing for 200 pts!`;
+          $('fmTitle').textContent = `⚡ FAST MONEY FINALE — ${state.teamNames[fm.team]}`;
+          $('fmSubtitle').textContent = `${p1Name} & ${p2Name} — Playing for 200 Points!`;
           $('fmActionBtn').textContent = 'Start Player 1';
-          $('fmActionBtn').style.display = 'inline-flex';
+          $('fmActionBtn').style.display = hostOnline ? 'none' : 'inline-flex';
         } else if (state.phase === 'FAST_MONEY_P1') {
-          $('fmSubtitle').textContent = `${p1?.name || 'Player 1'} is answering 5 rapid prompts!`;
+          $('fmTitle').textContent = `⚡ FAST MONEY — ${state.teamNames[fm.team]}`;
+          $('fmSubtitle').textContent = `🎤 ${p1Name} is answering Question ${Math.min(fm.currentIndex + 1, fm.prompts.length)} of ${fm.prompts.length}...`;
           $('fmActionBtn').style.display = 'none';
         } else if (state.phase === 'FAST_MONEY_P2') {
-          $('fmSubtitle').textContent = `${p2?.name || 'Player 2'} is answering now!`;
+          $('fmTitle').textContent = `⚡ FAST MONEY — ${state.teamNames[fm.team]}`;
+          $('fmSubtitle').textContent = `🎤 ${p2Name} is answering Question ${Math.min(fm.currentIndex + 1, fm.prompts.length)} of ${fm.prompts.length}...`;
           $('fmActionBtn').style.display = 'none';
         } else if (state.phase === 'FAST_MONEY_REVEAL') {
-          $('fmSubtitle').textContent = 'Revealing Fast Money answers — Goal: 200 Points!';
-          $('fmActionBtn').style.display = 'inline-flex';
-          $('fmActionBtn').textContent = fm.revealedCount < fm.prompts.length ? '★ Reveal Next' : '🏆 Final Results';
+          if (step === 0) {
+            $('fmTitle').textContent = `⚡ FAST MONEY TALLY — ${state.teamNames[fm.team]}`;
+            $('fmSubtitle').textContent = 'All answers locked in! Ready to tally scores for 200 Points!';
+          } else {
+            const qNum = (fm.activePromptIndex ?? 0) + 1;
+            const who = fm.activeSlot === 1 ? p1Name : p2Name;
+            $('fmTitle').textContent = `⚡ FAST MONEY • ${who.toUpperCase()} — QUESTION ${qNum} OF ${fm.prompts.length}`;
+            $('fmSubtitle').textContent = fm.activePromptText || 'Tallying Fast Money scores...';
+          }
+          $('fmActionBtn').style.display = hostOnline ? 'none' : 'inline-flex';
+          $('fmActionBtn').textContent = step < maxSteps ? '★ Next Reveal' : '🏆 Final Results';
         }
 
-        let runningTotal = 0;
-        if (state.phase === 'FAST_MONEY_REVEAL') {
-          for (let i = 0; i < fm.revealedCount; i++) runningTotal += (fm.prompts[i].p1Points || 0) + (fm.prompts[i].p2Points || 0);
-        }
-        $('fmTotal').textContent = `${runningTotal} / 200`;
+        const runningTotal = fm.runningTotal || 0;
+        const showTotalNum = state.phase === 'FAST_MONEY_REVEAL' && step >= 2;
+        $('fmTotal').textContent = showTotalNum ? String(runningTotal) : '';
+        $('fmTotalBox').classList.toggle('winner', showTotalNum && runningTotal >= 200);
 
         const rows = $('fmRows');
         rows.innerHTML = '';
         fm.prompts.forEach((pr, i) => {
-          const rev = state.phase === 'FAST_MONEY_REVEAL' && i < fm.revealedCount;
           const row = document.createElement('div');
           row.className = 'fm-row';
-          const p1Txt = state.phase === 'FAST_MONEY_P2' ? '••••••' : (pr.p1Guess || '—');
-          const p2Txt = pr.p2Guess || '—';
+
+          const p1Ans = pr.p1Guess ? esc(pr.p1Guess) : '';
+          const p1PtsTxt = pr.p1Points !== null && pr.p1Points !== undefined ? String(pr.p1Points) : '';
+          const p1PtsCls = pr.p1Pending ? 'fm-pts pending' : (p1PtsTxt === '0' ? 'fm-pts zero' : 'fm-pts');
+          const p1CellCls = state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 1 && fm.activePromptIndex === i ? 'fm-cell active-row' : 'fm-cell';
+
+          const p2Ans = pr.p2Guess ? esc(pr.p2Guess) : '';
+          const p2PtsTxt = pr.p2Points !== null && pr.p2Points !== undefined ? String(pr.p2Points) : '';
+          const p2PtsCls = pr.p2Pending ? 'fm-pts pending' : (p2PtsTxt === '0' ? 'fm-pts zero' : 'fm-pts');
+          const p2CellCls = state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 2 && fm.activePromptIndex === i ? 'fm-cell active-row' : 'fm-cell';
+
           row.innerHTML = `
-            <div class="fm-prompt">${i + 1}. ${esc(pr.prompt)}</div>
-            <div class="fm-cell">${esc(p1Txt)}</div>
-            <div class="fm-pts">${rev ? pr.p1Points : '?'}</div>
-            <div class="fm-cell">${esc(p2Txt)}</div>
-            <div class="fm-pts">${rev ? pr.p2Points : '?'}</div>
+            <div class="${p1CellCls}">${p1Ans}</div>
+            <div class="${p1PtsCls}">${pr.p1Pending ? '' : p1PtsTxt}</div>
+            <div></div>
+            <div class="${p2CellCls}">${p2Ans}</div>
+            <div class="${p2PtsCls}">${pr.p2Pending ? '' : p2PtsTxt}</div>
           `;
           rows.appendChild(row);
         });
