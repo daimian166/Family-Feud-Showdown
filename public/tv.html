@@ -612,12 +612,12 @@
       justify-content: center;
     }
 
-    /* Left & Right Electric-Cyan Neon Wing Ears with Pure Glowing Blue LED Studio Panels */
+    /* Left & Right Electric-Cyan Neon Wing Panels — Symmetric Contender Spotlights */
     .wing-ear {
       position: relative;
       z-index: 2;
-      width: clamp(104px, 8vw, 152px);
-      height: clamp(146px, 22vh, 236px);
+      width: clamp(164px, 12.6vw, 226px);
+      height: clamp(192px, 27.5vh, 272px);
       background: linear-gradient(180deg, #1b4291 0%, #091d54 50%, #0d2a75 100%);
       border: 5px solid #1ee8ff;
       box-shadow:
@@ -629,47 +629,113 @@
       justify-content: center;
       padding: 12px;
       flex-shrink: 0;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .wing-ear.highlighted {
+      border-color: #ffe066;
+      box-shadow:
+        0 0 32px rgba(255, 224, 102, 0.9),
+        inset 0 0 0 4px #b45309,
+        inset 0 0 20px rgba(255, 224, 102, 0.45);
     }
     .wing-ear.left {
       border-right: 0;
       border-radius: 30px 0 0 30px;
       margin-right: -22px;
-      padding-right: 24px;
+      padding-right: 28px;
     }
     .wing-ear.right {
       border-left: 0;
       border-radius: 0 30px 30px 0;
       margin-left: -22px;
-      padding-left: 24px;
+      padding-left: 28px;
     }
     .mini-wing-badge {
       position: relative;
       width: 100%;
       height: 100%;
-      border-radius: 10px;
+      border-radius: 12px;
       overflow: hidden;
-      background-color: #1358eb;
+      background-color: #0b3aa8;
       background-image:
-        radial-gradient(circle, rgba(205, 242, 255, 0.92) 0 2.6px, rgba(56, 172, 255, 0.35) 3.6px 5.5px, transparent 6.5px),
-        radial-gradient(ellipse at center, rgba(96, 224, 255, 0.55) 0%, rgba(16, 72, 220, 0.25) 62%, rgba(6, 24, 96, 0.8) 100%);
-      background-size: 14px 14px, 100% 100%;
+        radial-gradient(ellipse at center, rgba(4, 18, 72, 0.82) 0%, rgba(8, 38, 128, 0.72) 60%, rgba(16, 78, 212, 0.65) 100%),
+        radial-gradient(circle, rgba(190, 236, 255, 0.5) 0 2.2px, transparent 5px);
+      background-size: 100% 100%, 14px 14px;
       background-position: center, center;
-      border: 5px solid #8aa4cc;
+      border: 4px solid #8aa4cc;
       box-shadow:
-        inset 0 0 22px rgba(0, 14, 60, 0.65),
-        0 0 18px rgba(56, 189, 248, 0.45),
+        inset 0 0 22px rgba(0, 10, 44, 0.75),
+        0 0 18px rgba(56, 189, 248, 0.4),
         0 4px 12px rgba(0, 0, 0, 0.65);
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      text-align: center;
+      gap: 6px;
+      padding: 10px 8px;
+    }
+    .wing-ear.highlighted .mini-wing-badge {
+      border-color: #fde68a;
     }
     .mini-wing-badge::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 45%, rgba(30, 232, 255, 0.22) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 45%, rgba(30, 232, 255, 0.14) 100%);
       animation: wingPulse 2.8s ease-in-out infinite alternate;
       pointer-events: none;
+    }
+    .wing-player-av {
+      position: relative;
+      z-index: 1;
+      width: clamp(50px, 4.4vw, 72px);
+      height: clamp(50px, 4.4vw, 72px);
+      border-radius: 50%;
+      overflow: hidden;
+      background: rgba(3, 12, 46, 0.88);
+      border: 2.5px solid #93c5fd;
+      display: grid;
+      place-items: center;
+      font-size: clamp(26px, 2.3vw, 38px);
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+    .wing-ear.right .wing-player-av { border-color: #fcd34d; }
+    .wing-ear.highlighted .wing-player-av {
+      border-color: #ffe066;
+      box-shadow: 0 0 16px rgba(255, 224, 102, 0.8);
+    }
+    .wing-player-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .wing-player-name {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(18px, 1.6vw, 26px);
+      font-weight: 700;
+      line-height: 1.1;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wing-player-action {
+      position: relative;
+      z-index: 1;
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(12px, 1.05vw, 16px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.1;
+      color: #93c5fd;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+    .wing-player-action.hot {
+      color: #ffe066;
+      text-shadow: 0 0 12px rgba(255, 212, 56, 0.85), 0 2px 6px rgba(0, 0, 0, 0.9);
     }
     @keyframes wingPulse {
       from { opacity: 0.45; }
@@ -899,73 +965,6 @@
       min-height: clamp(72px, 8.5vh, 112px);
     }
     .turn-spot { display: flex; align-items: center; gap: clamp(12px, 1.2vw, 18px); min-width: 0; }
-    .faceoff-spot {
-      display: none;
-      align-items: center;
-      gap: clamp(8px, 1vw, 14px);
-      min-width: 0;
-    }
-    .faceoff-spot.active { display: flex; }
-    .fo-contender {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 5px 12px 5px 6px;
-      border-radius: 999px;
-      background: rgba(2, 10, 38, 0.85);
-      border: 2px solid rgba(94, 150, 245, 0.55);
-      min-width: 0;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-    .fo-contender.gold-team { border-color: rgba(255, 168, 44, 0.6); }
-    .fo-contender.buzzed {
-      border-color: #ffe066;
-      background: linear-gradient(180deg, rgba(255, 196, 36, 0.28), rgba(145, 76, 4, 0.45));
-      box-shadow: 0 0 22px rgba(255, 212, 60, 0.75);
-      transform: scale(1.06);
-    }
-    .fo-av {
-      width: clamp(36px, 3.1vw, 50px);
-      height: clamp(36px, 3.1vw, 50px);
-      border-radius: 50%;
-      overflow: hidden;
-      background: rgba(255, 255, 255, 0.12);
-      border: 2px solid #93c5fd;
-      display: grid;
-      place-items: center;
-      font-size: clamp(18px, 1.7vw, 26px);
-      flex-shrink: 0;
-    }
-    .fo-contender.gold-team .fo-av { border-color: #fcd34d; }
-    .fo-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .fo-name {
-      font-family: 'Oswald', sans-serif;
-      font-size: clamp(16px, 1.5vw, 24px);
-      font-weight: 700;
-      color: #ffffff;
-      max-width: 150px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .fo-buzz-tag {
-      font-family: 'Oswald', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: #ffe066;
-      color: #291200;
-    }
-    .fo-vs {
-      font-family: 'Oswald', sans-serif;
-      font-size: clamp(14px, 1.3vw, 20px);
-      font-weight: 700;
-      color: var(--neon-gold);
-      letter-spacing: 0.08em;
-      flex-shrink: 0;
-    }
     .score-pop {
       animation: scorePopAnim 0.55s cubic-bezier(0.2, 1.3, 0.4, 1);
     }
@@ -1725,8 +1724,8 @@
 
         <div class="feud-stage-center">
           <div class="board-wings-shell">
-            <div class="wing-ear left" aria-hidden="true">
-              <div class="mini-wing-badge"></div>
+            <div class="wing-ear left" id="wingEarLeft">
+              <div class="mini-wing-badge" id="wingBadgeLeft"></div>
             </div>
 
             <div class="board-stadium-ring">
@@ -1739,8 +1738,8 @@
               </div>
             </div>
 
-            <div class="wing-ear right" aria-hidden="true">
-              <div class="mini-wing-badge"></div>
+            <div class="wing-ear right" id="wingEarRight">
+              <div class="mini-wing-badge" id="wingBadgeRight"></div>
             </div>
           </div>
         </div>
@@ -1753,7 +1752,6 @@
               <div class="turn-name" id="turnName">Waiting...</div>
             </div>
           </div>
-          <div class="faceoff-spot" id="faceoffSpot"></div>
 
           <div class="strikes-bar" id="strikesRow">
             <div class="strike-box">✕</div>
@@ -2507,52 +2505,98 @@
 
         const active = findPlayer(state.activePlayerId);
         const turnAvEl = $('turnAvatar');
-        const stdSpot = $('standardTurnSpot');
-        const foSpot = $('faceoffSpot');
 
-        if (state.phase === 'FACEOFF') {
-          stdSpot.style.display = 'none';
-          foSpot.classList.add('active');
-          const c0 = findPlayer(state.faceoff?.pair?.[0]);
-          const c1 = findPlayer(state.faceoff?.pair?.[1]);
-          const buzzId = state.faceoff?.buzzedPlayerId || state.activePlayerId || '';
-          const foKey = `${c0?.id || ''}:${c0?.photo || c0?.avatar || ''}|${c1?.id || ''}:${c1?.photo || c1?.avatar || ''}|${buzzId}`;
-          if (foSpot.dataset.fkey !== foKey) {
-            foSpot.dataset.fkey = foKey;
-            const renderContender = (pl, isGold) => {
-              if (!pl) {
-                return `<div class="fo-contender${isGold ? ' gold-team' : ''}"><div class="fo-av">${isGold ? '🟡' : '🔵'}</div><span class="fo-name">${esc(state.teamNames[isGold ? 1 : 0])}</span></div>`;
-              }
-              const isBuzzed = pl.id === buzzId;
-              const av = pl.photo ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />` : esc(pl.avatar);
-              return `<div class="fo-contender${isGold ? ' gold-team' : ''}${isBuzzed ? ' buzzed' : ''}">
-                <div class="fo-av">${av}</div>
-                <span class="fo-name">${esc(pl.name)}</span>
-                ${isBuzzed ? '<span class="fo-buzz-tag">BUZZED!</span>' : ''}
-              </div>`;
-            };
-            foSpot.innerHTML = `${renderContender(c0, false)}<span class="fo-vs">⚡ VS ⚡</span>${renderContender(c1, true)}`;
-          }
-        } else {
-          foSpot.classList.remove('active');
-          stdSpot.style.display = 'flex';
-          if (active) {
-            const key = `${active.id}:${active.photo || active.avatar}`;
-            if (turnAvEl.dataset.pkey !== key) {
-              turnAvEl.dataset.pkey = key;
-              turnAvEl.innerHTML = active.photo ? `<img src="${active.photo}" alt="${esc(active.name)}" />` : esc(active.avatar);
+        // Render Symmetric Left (Team Blue) & Right (Team Gold) Wing Spotlights: Icon -> Name -> Action!
+        const renderWingSide = (team) => {
+          const earEl = team === 0 ? $('wingEarLeft') : $('wingEarRight');
+          const badgeEl = team === 0 ? $('wingBadgeLeft') : $('wingBadgeRight');
+          let pl = null;
+          let action = '';
+          let isHot = false;
+
+          if (state.phase === 'FACEOFF' || state.phase === 'ROUND_INTRO') {
+            pl = findPlayer(state.faceoff?.pair?.[team]);
+            const buzzId = state.faceoff?.buzzedPlayerId || state.activePlayerId || '';
+            if (pl && pl.id === buzzId && state.phase === 'FACEOFF') {
+              action = 'Buzzed!';
+              isHot = true;
+            } else {
+              action = 'Face-Off';
             }
-            $('turnLabel').textContent = state.phase === 'STEAL' ? 'STEAL CAPTAIN' : `${state.teamNames[active.team]} TURN`;
-            $('turnName').textContent = active.name;
+          } else if (state.phase === 'PLAY_OR_PASS') {
+            pl = (active && active.team === team) ? active : (findPlayer(state.faceoff?.pair?.[team]) || state.players.find(p => p.team === team));
+            if (state.faceoff?.winnerTeam === team) {
+              action = 'Play or Pass';
+              isHot = true;
+            } else {
+              action = 'Waiting';
+            }
+          } else if (state.phase === 'MAIN_ROUND') {
+            pl = (active && active.team === team) ? active : (findPlayer(state.faceoff?.pair?.[team]) || state.players.find(p => p.team === team));
+            if (active && active.team === team) {
+              action = 'Up Now!';
+              isHot = true;
+            } else {
+              action = 'Waiting';
+            }
+          } else if (state.phase === 'STEAL') {
+            const stealTeam = state.controlTeam === 0 ? 1 : 0;
+            pl = (active && active.team === team) ? active : state.players.find(p => p.team === team);
+            if (team === stealTeam) {
+              action = 'Stealing!';
+              isHot = true;
+            } else {
+              action = '3 Strikes';
+            }
           } else if (state.phase === 'ROUND_END') {
-            if (turnAvEl.dataset.pkey !== 'end') { turnAvEl.dataset.pkey = 'end'; turnAvEl.textContent = '✨'; }
-            $('turnLabel').textContent = 'ROUND OVER';
-            $('turnName').textContent = 'Waiting for Host to advance...';
-          } else {
-            if (turnAvEl.dataset.pkey !== 'mic') { turnAvEl.dataset.pkey = 'mic'; turnAvEl.textContent = '🎤'; }
-            $('turnLabel').textContent = 'STATUS';
-            $('turnName').textContent = 'Get ready!';
+            pl = state.players.find(p => p.team === team);
+            if (r.awardedTo === team) {
+              action = `+${r.awardedPoints} Pts!`;
+              isHot = true;
+            } else {
+              action = 'Round End';
+            }
           }
+
+          earEl.classList.toggle('highlighted', isHot);
+          const nameTxt = pl ? pl.name : state.teamNames[team];
+          const avKey = pl ? `${pl.id}:${pl.photo || pl.avatar}` : `team:${team}`;
+          const wKey = `${avKey}|${nameTxt}|${action}|${isHot}`;
+          if (badgeEl.dataset.wkey !== wKey) {
+            badgeEl.dataset.wkey = wKey;
+            const avInner = pl
+              ? (pl.photo ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />` : esc(pl.avatar))
+              : (team === 0 ? '🔵' : '🟡');
+            badgeEl.innerHTML = `
+              <div class="wing-player-av">${avInner}</div>
+              <div class="wing-player-name">${esc(nameTxt)}</div>
+              <div class="wing-player-action${isHot ? ' hot' : ''}">${esc(action)}</div>
+            `;
+          }
+        };
+        renderWingSide(0);
+        renderWingSide(1);
+
+        if (state.phase === 'FACEOFF' && !active) {
+          if (turnAvEl.dataset.pkey !== 'bell') { turnAvEl.dataset.pkey = 'bell'; turnAvEl.textContent = '🔔'; }
+          $('turnLabel').textContent = 'FACE-OFF BUZZER';
+          $('turnName').textContent = 'Tap BUZZ IN on your phone!';
+        } else if (active) {
+          const key = `${active.id}:${active.photo || active.avatar}`;
+          if (turnAvEl.dataset.pkey !== key) {
+            turnAvEl.dataset.pkey = key;
+            turnAvEl.innerHTML = active.photo ? `<img src="${active.photo}" alt="${esc(active.name)}" />` : esc(active.avatar);
+          }
+          $('turnLabel').textContent = state.phase === 'STEAL' ? 'STEAL CAPTAIN' : (state.phase === 'FACEOFF' ? 'BUZZED IN' : `${state.teamNames[active.team]} TURN`);
+          $('turnName').textContent = active.name;
+        } else if (state.phase === 'ROUND_END') {
+          if (turnAvEl.dataset.pkey !== 'end') { turnAvEl.dataset.pkey = 'end'; turnAvEl.textContent = '✨'; }
+          $('turnLabel').textContent = 'ROUND OVER';
+          $('turnName').textContent = 'Waiting for Host to advance...';
+        } else {
+          if (turnAvEl.dataset.pkey !== 'mic') { turnAvEl.dataset.pkey = 'mic'; turnAvEl.textContent = '🎤'; }
+          $('turnLabel').textContent = 'STATUS';
+          $('turnName').textContent = 'Get ready!';
         }
 
         Array.from($('strikesRow').children).forEach((el, idx) => el.classList.toggle('active', idx < state.strikes));
