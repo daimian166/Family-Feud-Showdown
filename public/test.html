@@ -286,39 +286,33 @@
             setTimeout(() => {
               ws.send(JSON.stringify({ type: 'host_action', action: 'start_fast_money' }));
             }, 100);
-          } else if (st.phase === 'FAST_MONEY_P1') {
+          } else if (st.phase === 'FAST_MONEY_PLAY') {
             if (targetMode === 'fastmoney') {
               finishStaging('players');
               return;
             }
             if (targetMode === 'tally' && st.fastMoney) {
               const idx = st.fastMoney.currentIndex || 0;
-              const key = `p1_${idx}`;
+              const key = `both_${idx}`;
               if (lastAutoAnsKey !== key && idx < st.fastMoney.prompts.length) {
                 lastAutoAnsKey = key;
                 const pr = st.fastMoney.prompts[idx];
-                const pick = pr?.topAnswers?.[0]?.[0] || `Answer ${idx + 1}`;
+                const pick1 = pr?.topAnswers?.[0]?.[0] || `Answer ${idx + 1}`;
+                const pick2 = pr?.topAnswers?.[1]?.[0] || pr?.topAnswers?.[2]?.[0] || `Alt ${idx + 1}`;
                 setTimeout(() => {
-                  if (!submitIframeAnswer('p1Frame', pick)) {
-                    lastAutoAnsKey = '';
-                    setTimeout(() => submitIframeAnswer('p1Frame', pick), 220);
-                  }
+                  const ok1 = st.fastMoney.p1Locked || submitIframeAnswer('p1Frame', pick1);
+                  setTimeout(() => {
+                    const ok2 = st.fastMoney.p2Locked || submitIframeAnswer('p2Frame', pick2);
+                    if (!ok1 || !ok2) {
+                      lastAutoAnsKey = '';
+                      setTimeout(() => {
+                        submitIframeAnswer('p1Frame', pick1);
+                        submitIframeAnswer('p2Frame', pick2);
+                      }, 220);
+                    }
+                  }, 120);
                 }, 120);
               }
-            }
-          } else if (st.phase === 'FAST_MONEY_P2' && targetMode === 'tally' && st.fastMoney) {
-            const idx = st.fastMoney.currentIndex || 0;
-            const key = `p2_${idx}`;
-            if (lastAutoAnsKey !== key && idx < st.fastMoney.prompts.length) {
-              lastAutoAnsKey = key;
-              const pr = st.fastMoney.prompts[idx];
-              const pick = pr?.topAnswers?.[1]?.[0] || pr?.topAnswers?.[2]?.[0] || `Alt ${idx + 1}`;
-              setTimeout(() => {
-                if (!submitIframeAnswer('p2Frame', pick)) {
-                  lastAutoAnsKey = '';
-                  setTimeout(() => submitIframeAnswer('p2Frame', pick), 220);
-                }
-              }, 120);
             }
           } else if (st.phase === 'FAST_MONEY_REVEAL') {
             finishStaging('host');

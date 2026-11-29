@@ -841,14 +841,15 @@
           pBtn.onclick = () => sendHost('next_round');
         } else if (state.phase === 'FAST_MONEY_PICK') {
           pBtn.disabled = false;
-          pBtn.textContent = '▶ Start Fast Money P1';
+          pBtn.textContent = '▶ Start Fast Money';
           pBtn.onclick = () => sendHost('start_fast_money');
-        } else if (state.phase === 'FAST_MONEY_P1' || state.phase === 'FAST_MONEY_P2') {
+        } else if (state.phase === 'FAST_MONEY_PLAY') {
           pBtn.disabled = true;
-          const slot = state.phase === 'FAST_MONEY_P1' ? 1 : 2;
-          const curIdx = (state.fastMoney?.currentIndex || 0) + 1;
-          const totalQ = state.fastMoney?.prompts?.length || 5;
-          pBtn.textContent = `🎤 Ask Player ${slot} — Question ${Math.min(curIdx, totalQ)}/${totalQ}`;
+          const fm = state.fastMoney;
+          const curIdx = Math.min((fm?.currentIndex || 0) + 1, fm?.prompts?.length || 5);
+          const totalQ = fm?.prompts?.length || 5;
+          const locked = (fm?.p1Locked ? 1 : 0) + (fm?.p2Locked ? 1 : 0);
+          pBtn.textContent = `⚡ Fast Money Q${curIdx}/${totalQ} — ${locked}/2 Locked`;
           pBtn.onclick = null;
         } else if (state.phase === 'FAST_MONEY_REVEAL') {
           pBtn.disabled = false;
@@ -950,39 +951,44 @@
             const wrap = document.createElement('div');
             wrap.innerHTML = `
               <div style="padding:10px 12px;border-radius:10px;background:rgba(99,226,255,0.12);border:1.5px solid var(--cyan);margin-bottom:10px;font-size:13px;font-weight:700;color:#e0f9ff">
-                🎤 Questions are hidden on TV! Read each one aloud to <strong>${esc(p1Name)}</strong> first, then to <strong>${esc(p2Name)}</strong> (answers stay hidden until the big tally).
+                ⚡ <strong>${esc(p1Name)}</strong> and <strong>${esc(p2Name)}</strong> will answer all 5 questions simultaneously! Their answers stay hidden on TV until you tally scores.
               </div>
               <div style="display:grid;gap:6px;margin-bottom:12px">
-                ${fm.prompts.map((pr, i) => `<div style="padding:7px 10px;border-radius:8px;background:#030c2e;border:1px solid rgba(120,175,255,0.3);font-size:13px"><strong>Q${i + 1}:</strong> ${esc(pr.prompt || '')}</div>`).join('')}
+                ${fm.prompts.map((pr, i) => `<div style="padding:7px 10px;border-radius:8px;background:#030c2e;border:1px solid rgba(120,175,255,0.3);font-size:13px"><strong>Question ${i + 1}:</strong> ${esc(pr.prompt || '')}</div>`).join('')}
               </div>
-              <button type="button" class="btn gold" id="fmStartP1InlineBtn">▶ Start Player 1 (${esc(p1Name)})</button>
+              <button type="button" class="btn gold" id="fmStartP1InlineBtn">▶ Start Fast Money (${esc(p1Name)} &amp; ${esc(p2Name)})</button>
             `;
             fmBody.appendChild(wrap);
             wrap.querySelector('#fmStartP1InlineBtn').onclick = () => sendHost('start_fast_money');
-          } else if (state.phase === 'FAST_MONEY_P1' || state.phase === 'FAST_MONEY_P2') {
-            const slot = state.phase === 'FAST_MONEY_P1' ? 1 : 2;
-            const activeName = slot === 1 ? p1Name : p2Name;
+          } else if (state.phase === 'FAST_MONEY_PLAY') {
             const curIdx = Math.min(fm.currentIndex || 0, fm.prompts.length - 1);
             const curPrompt = fm.prompts[curIdx];
-            $('fmHostTitle').textContent = `🎤 READ ALOUD TO ${activeName.toUpperCase()} (PLAYER ${slot} OF 2)`;
+            $('fmHostTitle').textContent = `⚡ FAST MONEY LIVE — BOTH PLAYERS ANSWERING`;
             $('fmHostTotalBadge').textContent = `Q${curIdx + 1} / ${fm.prompts.length}`;
 
             const wrap = document.createElement('div');
             wrap.innerHTML = `
               <div style="padding:14px 16px;border-radius:12px;background:rgba(255,210,60,0.12);border:2px solid var(--gold);margin-bottom:10px">
-                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase">🎤 ASK ${esc(activeName)} ALOUD — HIDDEN ON TV</div>
-                <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;line-height:1.25">Q${curIdx + 1}: ${esc(curPrompt?.prompt || '')}</div>
-                ${slot === 2 && curPrompt?.p1Guess ? `<div style="margin-top:6px;font-size:12px;font-weight:800;color:var(--gold)">Player 1 (${esc(p1Name)}) answered: "${esc(curPrompt.p1Guess)}" (duplicate buzzer active)</div>` : ''}
-                ${fm.duplicateWarning ? `<div style="margin-top:6px;font-size:13px;font-weight:800;color:#ff8fa0">🚨 ${esc(fm.duplicateWarning)}</div>` : ''}
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase">LIVE ON TV &amp; PLAYER PHONES — ANSWERS HIDDEN</div>
+                <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;line-height:1.25">Question ${curIdx + 1}: ${esc(curPrompt?.prompt || '')}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+                  <div style="padding:8px 10px;border-radius:8px;background:${fm.p1Locked ? 'rgba(34,229,139,0.16)' : '#030c2e'};border:1px solid ${fm.p1Locked ? 'var(--green)' : 'rgba(120,175,255,0.3)'};font-size:12px">
+                    <div style="font-weight:800;color:var(--muted)">1ST • ${esc(p1Name)}</div>
+                    <div style="font-weight:800;color:${fm.p1Locked ? 'var(--green)' : 'var(--gold)'};margin-top:2px">${fm.p1Locked ? '✓ Locked: "' + esc(curPrompt?.p1Guess || '') + '"' : '⏳ Typing...'}</div>
+                  </div>
+                  <div style="padding:8px 10px;border-radius:8px;background:${fm.p2Locked ? 'rgba(34,229,139,0.16)' : '#030c2e'};border:1px solid ${fm.p2Locked ? 'var(--green)' : 'rgba(120,175,255,0.3)'};font-size:12px">
+                    <div style="font-weight:800;color:var(--muted)">2ND • ${esc(p2Name)}</div>
+                    <div style="font-weight:800;color:${fm.p2Locked ? 'var(--green)' : 'var(--gold)'};margin-top:2px">${fm.p2Locked ? '✓ Locked: "' + esc(curPrompt?.p2Guess || '') + '"' : '⏳ Typing...'}</div>
+                  </div>
+                </div>
               </div>
               <div style="display:grid;gap:5px">
                 ${fm.prompts.map((pr, i) => {
-                  const ans = slot === 1 ? pr.p1Guess : pr.p2Guess;
                   const done = i < (fm.currentIndex || 0);
                   const active = i === curIdx;
                   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:${active ? 'rgba(56,189,248,0.18)' : '#030c2e'};border:1px solid ${active ? 'var(--cyan)' : 'rgba(120,175,255,0.25)'};font-size:12px">
                     <span><strong>Q${i + 1}:</strong> ${esc(pr.prompt || '')}</span>
-                    <span style="font-weight:800;color:${done ? 'var(--green)' : (active ? 'var(--gold)' : 'var(--muted)')};white-space:nowrap">${done ? '✓ ' + esc(ans || '—') : (active ? '● NOW' : 'Pending')}</span>
+                    <span style="font-weight:800;color:${done ? 'var(--green)' : (active ? 'var(--gold)' : 'var(--muted)')};white-space:nowrap">${done ? '✓ Both Locked' : (active ? '● LIVE' : 'Pending')}</span>
                   </div>`;
                 }).join('')}
               </div>

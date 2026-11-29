@@ -1553,31 +1553,52 @@
               <div style="text-align:center">
                 <h2>⚡ Fast Money Finale</h2>
                 <p style="color:var(--neon-gold);font-weight:700">${esc(state.teamNames[fm.team])} plays for 200 pts!</p>
-                <p style="font-size:13px;color:var(--muted)">1st: ${p1 ? esc(p1.name) : 'P1'} • 2nd: ${p2 ? esc(p2.name) : 'P2'}</p>
-                ${p.id === fm.players[0] ? '<button class="btn gold" id="startFmBtn">Start Player 1</button>' : ''}
+                <p style="font-size:13px;color:var(--muted)">${p1 ? esc(p1.name) : 'P1'} &amp; ${p2 ? esc(p2.name) : 'P2'} answer 5 questions simultaneously!</p>
+                ${p.id === fm.players[0] ? '<button class="btn gold" id="startFmBtn">Start Fast Money</button>' : ''}
               </div>`;
             root.appendChild(card);
             const b = card.querySelector('#startFmBtn');
             if (b) b.onclick = () => send({ type: 'host_action', action: 'start_fast_money' });
-          } else if (state.phase === 'FAST_MONEY_P1' || state.phase === 'FAST_MONEY_P2') {
-            const slot = state.phase === 'FAST_MONEY_P1' ? 1 : 2;
-            const isMyTurn = fm.players[slot - 1] === p.id;
+          } else if (state.phase === 'FAST_MONEY_PLAY') {
             const totalQ = fm.promptCount || fm.prompts.length || 5;
-            if (isMyTurn) {
-              card.innerHTML = `
-                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ FAST MONEY • QUESTION ${fm.currentIndex + 1} OF ${totalQ}</div>
-                <h2 style="margin-top:6px;color:#fff">🎤 Listen to the Host &amp; type your answer!</h2>
-                <p style="margin:4px 0 8px;font-size:13px;color:var(--muted)">Questions stay hidden until scores are tallied on TV.</p>
-                ${fm.duplicateWarning ? `<div class="err" style="margin-bottom:8px">🚨 ${esc(fm.duplicateWarning)}</div>` : ''}
-              `;
-              renderAnswerForm(card, `Answer #${fm.currentIndex + 1}`, 'Type fast...', txt => send({ type: 'submit_answer', text: txt }));
+            const qNum = Math.min((fm.currentIndex || 0) + 1, totalQ);
+            const isSolo = fm.players[0] && fm.players[0] === fm.players[1];
+            const isP1 = fm.players[0] === p.id;
+            const isP2 = !isSolo && fm.players[1] === p.id;
+            const isParticipant = isP1 || isP2;
+            const p1Obj = playerById(fm.players[0]);
+            const p2Obj = playerById(fm.players[1]);
+
+            if (isParticipant) {
+              const myLocked = isSolo ? (fm.p1Locked && fm.p2Locked) : (isP1 ? fm.p1Locked : fm.p2Locked);
+              const myWarn = isSolo ? (fm.p2DuplicateWarning || fm.p1DuplicateWarning) : (isP1 ? fm.p1DuplicateWarning : fm.p2DuplicateWarning);
+              const otherName = isP1 ? (p2Obj?.name || 'your teammate') : (p1Obj?.name || 'your teammate');
+
+              if (myLocked) {
+                card.innerHTML = `
+                  <div style="text-align:center">
+                    <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--green)">✓ ANSWER #${qNum} LOCKED IN</div>
+                    <h2 style="margin-top:6px;color:#fff">Question ${qNum}: ${esc(fm.activePromptText || '')}</h2>
+                    <p style="color:var(--cyan);font-weight:700;margin:8px 0 0">⏳ Waiting for ${esc(otherName)} to lock in...</p>
+                  </div>`;
+              } else {
+                const subNote = isSolo && fm.p1Locked
+                  ? 'Give a 2nd DIFFERENT answer for this question!'
+                  : 'Both players answer at the same time — your answer stays hidden until the tally!';
+                card.innerHTML = `
+                  <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ FAST MONEY • QUESTION ${qNum} OF ${totalQ}</div>
+                  <h2 style="margin-top:6px;color:#fff">Question ${qNum}: ${esc(fm.activePromptText || '')}</h2>
+                  <p style="margin:4px 0 8px;font-size:12px;color:var(--muted)">${subNote}</p>
+                  ${myWarn ? `<div class="err" style="margin-bottom:8px">🚨 ${esc(myWarn)}</div>` : ''}
+                `;
+                renderAnswerForm(card, isSolo && fm.p1Locked ? `2nd Answer for Q${qNum}` : `Your Answer for Q${qNum}`, 'Type fast...', txt => send({ type: 'submit_answer', text: txt }));
+              }
             } else {
-              const cur = playerById(fm.players[slot - 1]);
               card.innerHTML = `
                 <div style="text-align:center">
-                  <h2>⚡ Fast Money — Round ${slot} of 2</h2>
-                  <p style="color:var(--muted);margin:6px 0 0">${cur ? esc(cur.name) : 'Player'} is answering Question ${Math.min(fm.currentIndex + 1, totalQ)} of ${totalQ}...</p>
-                  <p style="font-size:12px;color:var(--cyan);margin:6px 0 0">${slot === 1 && fm.players[1] === p.id ? '🙈 Plug your ears — you are up next!' : 'Answers stay hidden until the big tally!'}</p>
+                  <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ FAST MONEY • QUESTION ${qNum} OF ${totalQ}</div>
+                  <h2 style="margin-top:6px;color:#fff">Question ${qNum}: ${esc(fm.activePromptText || '')}</h2>
+                  <p style="color:var(--muted);margin:8px 0 0">${p1Obj ? esc(p1Obj.name) : 'Player 1'} (${fm.p1Locked ? '✓ Locked' : '⏳ Typing'}) &amp; ${p2Obj ? esc(p2Obj.name) : 'Player 2'} (${fm.p2Locked ? '✓ Locked' : '⏳ Typing'})</p>
                 </div>`;
             }
             root.appendChild(card);
