@@ -135,6 +135,7 @@
         <button class="btn" id="sizePcBtn" title="Full PC width">💻 PC</button>
         <span style="opacity:0.3">|</span>
         <button class="btn gold" id="newTestBtn">↻ Fresh Room</button>
+        <button class="btn" id="stageFastMoneyBtn" style="background:linear-gradient(180deg,#a855f7,#7e22ce);border-color:#d8b4fe;color:#fff" title="Auto-advance a fresh room directly into the 2-player Fast Money Finale">⚡ Stage Fast Money</button>
         <a class="btn" id="openHostTab" href="/host" target="_blank">Host ↗</a>
         <a class="btn" id="openPlayTab" href="/play" target="_blank">Player ↗</a>
         <a class="btn" href="/" target="_blank">TV ↗</a>
@@ -144,17 +145,17 @@
       <div class="tv-pane"><iframe id="tvFrame"></iframe></div>
       <div class="side-pane">
         <div class="side-view visible" id="hostView">
-          <div class="phone-lbl host">🎤 Owner / Game Host Phone Console</div>
+          <div class="phone-lbl host">🎤 Game Host Phone Console</div>
           <iframe id="hostFrame"></iframe>
         </div>
         <div class="side-view hidden" id="playersView">
           <div class="phones-grid">
             <div class="phone-wrap">
-              <div class="phone-lbl blue">📱 Phone 1 — Alex (Team Blue)</div>
+              <div class="phone-lbl blue" id="p1Lbl">📱 Phone 1 — Alex (Team Blue)</div>
               <iframe id="p1Frame"></iframe>
             </div>
             <div class="phone-wrap">
-              <div class="phone-lbl gold">📱 Phone 2 — Jordan (Team Gold)</div>
+              <div class="phone-lbl gold" id="p2Lbl">📱 Phone 2 — Jordan (Team Gold)</div>
               <iframe id="p2Frame"></iframe>
             </div>
           </div>
@@ -164,6 +165,7 @@
   </div>
   <script>
     const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    let stageWs = null;
     function randomCode() {
       let c = '';
       for (let i = 0; i < 4; i++) c += CHARS[Math.floor(Math.random() * CHARS.length)];
@@ -195,23 +197,115 @@
     document.getElementById('sizeTabletBtn').onclick = () => setSize('tablet');
     document.getElementById('sizePcBtn').onclick = () => setSize('pc');
 
-    function loadStudio() {
+    function runFastMoneyStager(code, pin) {
+      if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
+      const btn = document.getElementById('stageFastMoneyBtn');
+      btn.textContent = '⚡ Staging...';
+      btn.disabled = true;
+
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      let sentStart = false;
+      let sentAward = false;
+      let sentNext = false;
+      let readyClicks = 0;
+
+      function tryConnect(attempt) {
+        if (attempt > 15) {
+          btn.textContent = '⚡ Stage Fast Money';
+          btn.disabled = false;
+          return;
+        }
+        const ws = new WebSocket(`${proto}//${location.host}/ws/${code}`);
+        stageWs = ws;
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name: 'Steve' }));
+        };
+        ws.onmessage = ev => {
+          let msg;
+          try { msg = JSON.parse(ev.data); } catch { return; }
+          if (msg.type === 'error') {
+            try { ws.close(); } catch {}
+            setTimeout(() => tryConnect(attempt + 1), 350);
+            return;
+          }
+          const st = msg.state;
+          if (!st) return;
+
+          if (st.phase === 'LOBBY') {
+            const connected = (st.players || []).filter(p => p.connected);
+            if (connected.length >= 2) {
+              if (!connected.every(p => p.ready)) {
+                if (readyClicks < 8) {
+                  readyClicks++;
+                  setTimeout(() => {
+                    ['p1Frame', 'p2Frame'].forEach(fid => {
+                      try {
+                        const doc = document.getElementById(fid).contentDocument;
+                        const rb = doc && doc.getElementById('readyToggleBtn');
+                        if (rb && !rb.textContent.includes('Ready!')) rb.click();
+                      } catch {}
+                    });
+                  }, 180);
+                }
+              } else if (!sentStart) {
+                sentStart = true;
+                ws.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { roundCount: 1, enableFastMoney: true } }));
+                setTimeout(() => {
+                  ws.send(JSON.stringify({ type: 'host_action', action: 'start_game', skipIntro: true }));
+                }, 120);
+              }
+            }
+          } else if ((st.phase === 'ROUND_INTRO' || st.phase === 'FACEOFF') && !sentAward) {
+            sentAward = true;
+            ws.send(JSON.stringify({ type: 'host_action', action: 'reveal_tile', tileIndex: 0 }));
+            setTimeout(() => {
+              ws.send(JSON.stringify({ type: 'host_action', action: 'award_round', team: 0 }));
+            }, 120);
+          } else if (st.phase === 'ROUND_END' && !sentNext) {
+            sentNext = true;
+            setTimeout(() => {
+              ws.send(JSON.stringify({ type: 'host_action', action: 'next_round' }));
+            }, 150);
+          } else if (st.phase === 'FAST_MONEY_PICK') {
+            btn.textContent = '⚡ Stage Fast Money';
+            btn.disabled = false;
+            setTab('players');
+            try { ws.close(); } catch {}
+            stageWs = null;
+          }
+        };
+      }
+      setTimeout(() => tryConnect(0), 900);
+    }
+
+    function loadStudio(opts = {}) {
+      if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
+      const fastMoney = !!opts.fastMoney;
       const code = randomCode();
       const pin = randomPin();
       const bust = Date.now();
+      const p2Team = fastMoney ? 0 : 1;
       document.getElementById('codeLbl').textContent = code;
       document.getElementById('pinLbl').textContent = pin;
+      document.getElementById('p2Lbl').textContent = fastMoney
+        ? '📱 Phone 2 — Jordan (Team Blue)'
+        : '📱 Phone 2 — Jordan (Team Gold)';
+      document.getElementById('p2Lbl').className = 'phone-lbl ' + (fastMoney ? 'blue' : 'gold');
       document.getElementById('openHostTab').href = `/host?room=${code}&pin=${pin}`;
       document.getElementById('openPlayTab').href = `/play?room=${code}`;
       document.getElementById('tvFrame').src = `/tv?room=${code}&pin=${pin}&v=${bust}`;
       setTimeout(() => {
         document.getElementById('hostFrame').src = `/host?room=${code}&pin=${pin}&name=Steve&autojoin=1&v=${bust}`;
         document.getElementById('p1Frame').src = `/play?room=${code}&slot=1&name=Alex&team=0&autojoin=1&v=${bust}`;
-        document.getElementById('p2Frame').src = `/play?room=${code}&slot=2&name=Jordan&team=1&autojoin=1&v=${bust}`;
+        document.getElementById('p2Frame').src = `/play?room=${code}&slot=2&name=Jordan&team=${p2Team}&autojoin=1&v=${bust}`;
+        if (fastMoney) runFastMoneyStager(code, pin);
       }, 400);
     }
-    document.getElementById('newTestBtn').onclick = loadStudio;
-    loadStudio();
+    document.getElementById('newTestBtn').onclick = () => loadStudio({ fastMoney: false });
+    document.getElementById('stageFastMoneyBtn').onclick = () => loadStudio({ fastMoney: true });
+
+    const qs = new URLSearchParams(location.search);
+    loadStudio({ fastMoney: qs.get('stage') === 'fastmoney' });
   </script>
 </body>
 </html>
