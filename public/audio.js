@@ -8,6 +8,7 @@
     buzz: '/sounds/' + encodeURIComponent('family-feud-buzzer.mp3'),
     correct: '/sounds/' + encodeURIComponent('family-feud-Ding-good-answer.mp3'),
     wrong: '/sounds/' + encodeURIComponent('The Family Feud Wrong Buzzer.mp3'),
+    fm_ding: '/sounds/' + encodeURIComponent('Ding Fast Money.mp3'),
     fm_reveal: '/sounds/' + encodeURIComponent('fast-money-reveal.mp3')
   };
 
@@ -19,12 +20,13 @@
       this.ctx = null;
       this.musicPlayer = null;
       this.musicMode = null;
+      this.musicStopTimer = null;
       this.activeEffects = new Set();
       this.preloaded = {};
       this.onStatus = null;
 
       // Preload small SFX eagerly for zero-latency dings/buzzers; lazy-metadata music tracks so initial load is instant
-      const eagerKeys = new Set(['buzz', 'correct', 'wrong']);
+      const eagerKeys = new Set(['buzz', 'correct', 'wrong', 'fm_ding']);
       for (const [key, url] of Object.entries(SOUND_URLS)) {
         const a = new Audio();
         a.preload = eagerKeys.has(key) ? 'auto' : 'metadata';
@@ -78,6 +80,10 @@
     }
 
     stopMusic() {
+      if (this.musicStopTimer) {
+        clearTimeout(this.musicStopTimer);
+        this.musicStopTimer = null;
+      }
       if (this.musicPlayer) {
         this.musicPlayer.pause();
         try { this.musicPlayer.currentTime = 0; } catch {}
@@ -111,6 +117,15 @@
 
     playIntro() {
       this.playTrack('intro', false);
+    }
+
+    playIntroBumper(seconds = 5) {
+      this.playTrack('intro', false);
+      if (this.musicStopTimer) clearTimeout(this.musicStopTimer);
+      this.musicStopTimer = setTimeout(() => {
+        this.musicStopTimer = null;
+        if (this.musicMode === 'intro') this.stopMusic();
+      }, Math.max(1, Number(seconds) || 5) * 1000);
     }
 
     startBed() {

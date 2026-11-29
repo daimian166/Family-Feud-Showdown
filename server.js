@@ -1125,7 +1125,7 @@ function revealNextFastMoney(room) {
         if (fm.mode !== 'tiebreaker' && prevTotal < (fm.goalPoints || 200) && newTotal >= (fm.goalPoints || 200)) {
           broadcastFX(room, 'win');
         } else {
-          broadcastFX(room, 'correct');
+          broadcastFX(room, 'fm_ding');
         }
       } else {
         broadcastFX(room, 'fm_zero');
@@ -1578,6 +1578,7 @@ function handleHostAction(room, msg) {
     case 'force_play_or_pass': {
       if (room.phase === 'PLAY_OR_PASS') {
         const chosenTeam = msg.choice === 'pass' ? (room.faceoff.winnerTeam === 0 ? 1 : 0) : room.faceoff.winnerTeam;
+        broadcastFX(room, 'music_intro_5s');
         startMainRound(room, chosenTeam);
       }
       break;
@@ -1590,7 +1591,7 @@ function handleHostAction(room, msg) {
       break;
     }
     case 'play_sfx': {
-      const allowed = ['buzz', 'correct', 'wrong', 'fm_reveal', 'fm_zero', 'music_intro', 'music_bed', 'music_win', 'music_stop'];
+      const allowed = ['buzz', 'correct', 'wrong', 'fm_ding', 'fm_reveal', 'fm_zero', 'music_intro', 'music_intro_5s', 'music_bed', 'music_win', 'music_stop'];
       if (allowed.includes(msg.sfx)) {
         broadcastFX(room, msg.sfx);
       }
@@ -2051,6 +2052,7 @@ wss.on('connection', ws => {
     if (msg.type === 'play_or_pass' && room.phase === 'PLAY_OR_PASS') {
       if (player.team === room.faceoff.winnerTeam) {
         const chosenTeam = msg.choice === 'pass' ? (room.faceoff.winnerTeam === 0 ? 1 : 0) : room.faceoff.winnerTeam;
+        broadcastFX(room, 'music_intro_5s');
         startMainRound(room, chosenTeam);
       }
       return;

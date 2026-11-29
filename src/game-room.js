@@ -1115,7 +1115,7 @@ export class GameRoom extends DurableObject {
           if (fm.mode !== 'tiebreaker' && prevTotal < (fm.goalPoints || 200) && newTotal >= (fm.goalPoints || 200)) {
             this.broadcastFX('win');
           } else {
-            this.broadcastFX('correct');
+            this.broadcastFX('fm_ding');
           }
         } else {
           this.broadcastFX('fm_zero');
@@ -1516,12 +1516,13 @@ export class GameRoom extends DurableObject {
       case 'force_play_or_pass': {
         if (this.room.phase === 'PLAY_OR_PASS') {
           const team = msg.choice === 'pass' ? (this.room.faceoff.winnerTeam === 0 ? 1 : 0) : this.room.faceoff.winnerTeam;
+          this.broadcastFX('music_intro_5s');
           await this.startMainRound(team);
         }
         break;
       }
       case 'play_sfx': {
-        const allowed = ['buzz', 'correct', 'wrong', 'fm_reveal', 'fm_zero', 'music_intro', 'music_bed', 'music_win', 'music_stop'];
+        const allowed = ['buzz', 'correct', 'wrong', 'fm_ding', 'fm_reveal', 'fm_zero', 'music_intro', 'music_intro_5s', 'music_bed', 'music_win', 'music_stop'];
         if (allowed.includes(msg.sfx)) this.broadcastFX(msg.sfx);
         break;
       }
@@ -1811,6 +1812,7 @@ export class GameRoom extends DurableObject {
     if (msg.type === 'play_or_pass' && this.room.phase === 'PLAY_OR_PASS') {
       if (player.team === this.room.faceoff.winnerTeam) {
         const chosenTeam = msg.choice === 'pass' ? (this.room.faceoff.winnerTeam === 0 ? 1 : 0) : this.room.faceoff.winnerTeam;
+        this.broadcastFX('music_intro_5s');
         await this.startMainRound(chosenTeam);
       }
       return;
