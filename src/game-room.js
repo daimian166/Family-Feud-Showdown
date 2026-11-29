@@ -894,12 +894,12 @@ export class GameRoom extends DurableObject {
       await this.startRound(this.room.roundIndex + 1);
       return;
     }
-    const isTie = this.room.scores[0] === this.room.scores[1];
-    if (isTie && this.getTeamPlayers(0).length >= 1 && this.getTeamPlayers(1).length >= 1) {
-      this.startFastMoneyPick(null, 'tiebreaker');
-      return;
-    }
     if (this.room.settings.enableFastMoney) {
+      const isTie = this.room.scores[0] === this.room.scores[1];
+      if (isTie && this.getTeamPlayers(0).length >= 1 && this.getTeamPlayers(1).length >= 1) {
+        this.startFastMoneyPick(null, 'tiebreaker');
+        return;
+      }
       const losingTeam = this.room.scores[0] < this.room.scores[1] ? 0 : 1;
       const losingPlayers = this.getTeamPlayers(losingTeam);
       if (losingPlayers.length >= 1) {
