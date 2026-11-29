@@ -966,12 +966,14 @@
     }
     .turn-spot { display: flex; align-items: center; gap: clamp(12px, 1.2vw, 18px); min-width: 0; }
     .score-pop {
-      animation: scorePopAnim 0.55s cubic-bezier(0.2, 1.3, 0.4, 1);
+      display: inline-block;
+      will-change: transform;
+      animation: scorePopAnim 0.52s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes scorePopAnim {
-      0% { transform: scale(1); filter: brightness(1); }
-      38% { transform: scale(1.16); color: #ffe066; filter: brightness(1.35) drop-shadow(0 0 18px rgba(255, 214, 51, 0.85)); }
-      100% { transform: scale(1); filter: brightness(1); }
+      0% { transform: scale(1); }
+      35% { transform: scale(1.14); color: #ffe066; }
+      100% { transform: scale(1); }
     }
     .turn-av {
       width: clamp(48px, 4.2vw, 72px);
@@ -1314,6 +1316,7 @@
       font-size: clamp(24px, 2.7vw, 40px);
       font-weight: 700;
       letter-spacing: 0.05em;
+      font-variant-numeric: tabular-nums;
       color: #ffffff;
     }
     .fm-total-box.winner {
@@ -2248,42 +2251,80 @@
         }
       }
 
-      const numDisplay = { boardBlueScore: 0, boardGoldScore: 0, boardBank: 0, fmTotal: 0, fmTotal2: 0 };
+      const numCurrent = { boardBlueScore: 0, boardGoldScore: 0, boardBank: 0, fmTotal: 0, fmTotal2: 0 };
+      const numTarget = { boardBlueScore: 0, boardGoldScore: 0, boardBank: 0, fmTotal: 0, fmTotal2: 0 };
       const seenFmKeys = new Set();
 
       function animateNumber(id, target) {
         const el = $(id);
         if (!el) return;
-        const start = numDisplay[id] ?? 0;
-        if (start === target) { el.textContent = target; return; }
-        numDisplay[id] = target;
-        if (target > start && (id === 'boardBlueScore' || id === 'boardGoldScore' || id === 'fmTotal' || id === 'fmTotal2')) {
-          el.classList.remove('score-pop');
-          void el.offsetWidth;
-          el.classList.add('score-pop');
-        }
-        const diff = target - start;
-        const steps = 16;
-        let frame = 0;
-        clearInterval(el._rollId);
-        el._rollId = setInterval(() => {
-          frame++;
-          if (frame >= steps) {
-            el.textContent = target;
-            clearInterval(el._rollId);
-          } else {
-            el.textContent = Math.round(start + (diff * frame) / steps);
+        const nextVal = Number(target) || 0;
+
+        // Never interrupt or clobber an in-flight rAF roll when timer/state ticks re-render the same target!
+        if (numTarget[id] === nextVal) {
+          if (!el._rafId && el.textContent !== String(nextVal)) {
+            el.textContent = String(nextVal);
           }
-        }, 22);
+          return;
+        }
+
+        if (el._rafId) {
+          cancelAnimationFrame(el._rafId);
+          el._rafId = 0;
+        }
+
+        const startVal = numCurrent[id] ?? 0;
+        numTarget[id] = nextVal;
+
+        // Snap immediately when resetting back to 0 (e.g., new round bank or lobby reset)
+        if (nextVal === 0 || nextVal === startVal) {
+          numCurrent[id] = nextVal;
+          el.textContent = String(nextVal);
+          return;
+        }
+
+        if (nextVal > startVal && (id === 'boardBlueScore' || id === 'boardGoldScore' || id === 'fmTotal' || id === 'fmTotal2')) {
+          el.classList.remove('score-pop');
+          el.onanimationend = () => el.classList.remove('score-pop');
+          requestAnimationFrame(() => el.classList.add('score-pop'));
+        }
+
+        const diff = nextVal - startVal;
+        const duration = Math.min(1150, Math.max(600, Math.abs(diff) * 26));
+        const t0 = performance.now();
+        let lastShown = startVal;
+        el.textContent = String(startVal);
+
+        const stepFn = now => {
+          const elapsed = now - t0;
+          const p = Math.min(1, elapsed / duration);
+          // Smooth ease-out so every single integer ticks past cleanly and settles gently on target
+          const eased = 1 - Math.pow(1 - p, 2.4);
+          const cur = p >= 1 ? nextVal : Math.round(startVal + diff * eased);
+          numCurrent[id] = cur;
+          if (cur !== lastShown) {
+            lastShown = cur;
+            el.textContent = String(cur);
+          }
+          if (p < 1) {
+            el._rafId = requestAnimationFrame(stepFn);
+          } else {
+            el._rafId = 0;
+            numCurrent[id] = nextVal;
+            el.textContent = String(nextVal);
+          }
+        };
+        el._rafId = requestAnimationFrame(stepFn);
       }
 
       function animateOptionalNumber(id, target, visible) {
         const el = $(id);
         if (!el) return;
         if (!visible) {
-          clearInterval(el._rollId);
-          numDisplay[id] = 0;
-          el.textContent = '';
+          if (el._rafId) { cancelAnimationFrame(el._rafId); el._rafId = 0; }
+          numCurrent[id] = 0;
+          numTarget[id] = 0;
+          if (el.textContent !== '') el.textContent = '';
           return;
         }
         animateNumber(id, target);
@@ -2701,6 +2742,10 @@
         }
 
         const rows = $('fmRows');
+        const rowsKey = `${state.phase}|${step}|${fm.activeSlot || 0}|${fm.activePromptIndex ?? -1}|` +
+          fm.prompts.map(pr => `${pr.p1Guess || ''}:${pr.p1Pending ? 'P' : (pr.p1Points ?? '')}|${pr.p2Guess || ''}:${pr.p2Pending ? 'P' : (pr.p2Points ?? '')}`).join(';');
+        if (rows.dataset.rkey === rowsKey) return;
+        rows.dataset.rkey = rowsKey;
         rows.innerHTML = '';
         fm.prompts.forEach((pr, i) => {
           const row = document.createElement('div');
