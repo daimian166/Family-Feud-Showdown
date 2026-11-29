@@ -1,0 +1,26 @@
+SURVEY SHOWDOWN — PARTY EDITION + CUSTOM MP3 SOUND CUES
+
+No installation required. Open survey_showdown_sound_cues.html in Chrome or Edge.
+
+PRODUCTION SETUP
+- Set Windows display to Extend, connect HDMI, choose Open audience screen, move the new window to the TV or projector, press F11.
+- Keep the control window on your laptop. Only this window plays audio; route laptop audio to your DJ mixer.
+- Set team names and optionally upload a custom logo under Teams and title.
+- Use the welcome screen before starting the show. Intro / thinking / victory songs each have their own file selector.
+
+CUSTOM SOUND EFFECTS
+The three supplied timestamp references correspond to clips in a video, not MP3s included in this download.
+Choose your own already-cut MP3 files for these three distinct controls:
+  4. Question buzzer (timestamp 0:16)  — Q key or Question buzzer button. Manual trigger.
+  5. Correct answer (timestamp 0:19) — C key or Correct button; auto on answer reveal.
+  6. Wrong answer (timestamp 0:21)   — W key or Wrong button; auto on Strike / timer expiry.
+Use X to add a strike AND play the wrong-answer cue with the big X animation.
+Effects can overlap with thinking music without stopping the background track.
+
+TIPS
+- Play a sample cue with its button before opening the show. Check mixer routing and laptop output volume.
+- Music and sound files stay on your computer and are never uploaded. Re-select them every time you reopen the HTML.
+- Logo, team names, questions and scores are stored locally in this browser. Export questions for a portable backup.
+- Without your audio files loaded, original synthesized fallback sound effects play.
+- The 24 rounds use fictional answer rankings, not survey data.
+- This download does not contain recorded TV show music or sound clips.

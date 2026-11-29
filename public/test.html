@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Survey Showdown Live — Split-Screen Test Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #030612;
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .layout {
+      display: grid;
+      grid-template-rows: 48px 1fr;
+      height: 100vh;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: #0b1126;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+      gap: 10px;
+    }
+    .bar strong {
+      font-family: 'Outfit', sans-serif;
+      color: #22d3ee;
+      letter-spacing: 0.04em;
+    }
+    .bar-actions { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn.active { background: #22d3ee; color: #041028; border-color: #cffafe; }
+    .btn.gold { background: #f59e0b; color: #090d1e; border-color: #fde047; }
+    .panes {
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      min-height: 0;
+    }
+    .panes.size-tablet { grid-template-columns: 1fr 780px; }
+    .panes.size-pc { grid-template-columns: 1fr; }
+    .panes.size-pc .tv-pane { display: none; }
+    .panes.size-pc .phones-grid {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr;
+    }
+    .panes.size-pc .phone-wrap {
+      border-bottom: 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .panes.size-pc .phone-wrap:last-child { border-right: 0; }
+    .tv-pane {
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      min-width: 0;
+      min-height: 0;
+    }
+    .side-pane {
+      position: relative;
+      min-height: 0;
+      background: #060b1c;
+    }
+    .side-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .side-view.hidden { visibility: hidden; pointer-events: none; z-index: 0; }
+    .side-view.visible { visibility: visible; pointer-events: auto; z-index: 2; }
+    .phones-grid {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+    .phone-wrap {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .phone-wrap:last-child { border-bottom: 0; }
+    .phone-lbl {
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: #0d1633;
+      color: #94a3b8;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .phone-lbl.blue { color: #60a5fa; }
+    .phone-lbl.gold { color: #fbbf24; }
+    .phone-lbl.host { color: #22d3ee; }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      flex: 1;
+      min-height: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="bar">
+      <div><strong>TEST STUDIO</strong> &nbsp;•&nbsp; Room <span id="codeLbl">----</span> &nbsp;•&nbsp; Host PIN <span id="pinLbl">----</span></div>
+      <div class="bar-actions">
+        <button class="btn active" id="tabHostBtn">🎤 Host</button>
+        <button class="btn" id="tabPlayersBtn">📱 2 Players</button>
+        <span style="opacity:0.3">|</span>
+        <button class="btn active" id="sizePhoneBtn" title="Phone width (410px)">📱 Phone</button>
+        <button class="btn" id="sizeTabletBtn" title="Tablet width (780px)">📲 Tablet</button>
+        <button class="btn" id="sizePcBtn" title="Full PC width">💻 PC</button>
+        <span style="opacity:0.3">|</span>
+        <button class="btn gold" id="newTestBtn">↻ Fresh Room</button>
+        <a class="btn" id="openHostTab" href="/host" target="_blank">Host ↗</a>
+        <a class="btn" id="openPlayTab" href="/play" target="_blank">Player ↗</a>
+        <a class="btn" href="/" target="_blank">TV ↗</a>
+      </div>
+    </div>
+    <div class="panes" id="studioPanes">
+      <div class="tv-pane"><iframe id="tvFrame"></iframe></div>
+      <div class="side-pane">
+        <div class="side-view visible" id="hostView">
+          <div class="phone-lbl host">🎤 Owner / Game Host Phone Console</div>
+          <iframe id="hostFrame"></iframe>
+        </div>
+        <div class="side-view hidden" id="playersView">
+          <div class="phones-grid">
+            <div class="phone-wrap">
+              <div class="phone-lbl blue">📱 Phone 1 — Alex (Team Blue)</div>
+              <iframe id="p1Frame"></iframe>
+            </div>
+            <div class="phone-wrap">
+              <div class="phone-lbl gold">📱 Phone 2 — Jordan (Team Gold)</div>
+              <iframe id="p2Frame"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    function randomCode() {
+      let c = '';
+      for (let i = 0; i < 4; i++) c += CHARS[Math.floor(Math.random() * CHARS.length)];
+      return c;
+    }
+    function randomPin() {
+      return String(1000 + Math.floor(Math.random() * 9000));
+    }
+    function setTab(which) {
+      const isHost = which === 'host';
+      document.getElementById('hostView').className = 'side-view ' + (isHost ? 'visible' : 'hidden');
+      document.getElementById('playersView').className = 'side-view ' + (isHost ? 'hidden' : 'visible');
+      document.getElementById('tabHostBtn').classList.toggle('active', isHost);
+      document.getElementById('tabPlayersBtn').classList.toggle('active', !isHost);
+    }
+    document.getElementById('tabHostBtn').onclick = () => setTab('host');
+    document.getElementById('tabPlayersBtn').onclick = () => setTab('players');
+
+    function setSize(mode) {
+      const panes = document.getElementById('studioPanes');
+      panes.classList.remove('size-tablet', 'size-pc');
+      if (mode === 'tablet') panes.classList.add('size-tablet');
+      else if (mode === 'pc') panes.classList.add('size-pc');
+      document.getElementById('sizePhoneBtn').classList.toggle('active', mode === 'phone');
+      document.getElementById('sizeTabletBtn').classList.toggle('active', mode === 'tablet');
+      document.getElementById('sizePcBtn').classList.toggle('active', mode === 'pc');
+    }
+    document.getElementById('sizePhoneBtn').onclick = () => setSize('phone');
+    document.getElementById('sizeTabletBtn').onclick = () => setSize('tablet');
+    document.getElementById('sizePcBtn').onclick = () => setSize('pc');
+
+    function loadStudio() {
+      const code = randomCode();
+      const pin = randomPin();
+      const bust = Date.now();
+      document.getElementById('codeLbl').textContent = code;
+      document.getElementById('pinLbl').textContent = pin;
+      document.getElementById('openHostTab').href = `/host?room=${code}&pin=${pin}`;
+      document.getElementById('openPlayTab').href = `/play?room=${code}`;
+      document.getElementById('tvFrame').src = `/tv?room=${code}&pin=${pin}&v=${bust}`;
+      setTimeout(() => {
+        document.getElementById('hostFrame').src = `/host?room=${code}&pin=${pin}&name=Steve&autojoin=1&v=${bust}`;
+        document.getElementById('p1Frame').src = `/play?room=${code}&slot=1&name=Alex&team=0&autojoin=1&v=${bust}`;
+        document.getElementById('p2Frame').src = `/play?room=${code}&slot=2&name=Jordan&team=1&autojoin=1&v=${bust}`;
+      }, 400);
+    }
+    document.getElementById('newTestBtn').onclick = loadStudio;
+    loadStudio();
+  </script>
+</body>
+</html>

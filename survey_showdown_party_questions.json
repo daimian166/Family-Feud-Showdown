@@ -1,0 +1,729 @@
+{
+  "title": "SURVEY SHOWDOWN — PARTY EDITION",
+  "teamNames": [
+    "TEAM BLUE",
+    "TEAM GOLD"
+  ],
+  "rounds": [
+    {
+      "question": "Name a lie people tell when they are running late.",
+      "multiplier": 1,
+      "answers": [
+        [
+          "I’m on my way",
+          38
+        ],
+        [
+          "Five minutes away",
+          22
+        ],
+        [
+          "Traffic is crazy",
+          15
+        ],
+        [
+          "Just parking",
+          12
+        ],
+        [
+          "Leaving now",
+          8
+        ],
+        [
+          "Couldn’t find my keys",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name something people do right before a group photo.",
+      "multiplier": 1,
+      "answers": [
+        [
+          "Fix their hair",
+          29
+        ],
+        [
+          "Find their good side",
+          24
+        ],
+        [
+          "Check their outfit",
+          19
+        ],
+        [
+          "Hide their drink",
+          12
+        ],
+        [
+          "Make a weird face",
+          10
+        ],
+        [
+          "Suddenly disappear",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something people do after saying “I’m going to bed early.”",
+      "multiplier": 1,
+      "answers": [
+        [
+          "Scroll TikTok",
+          32
+        ],
+        [
+          "Watch another episode",
+          25
+        ],
+        [
+          "Text someone",
+          17
+        ],
+        [
+          "Get a snack",
+          12
+        ],
+        [
+          "Online shop",
+          8
+        ],
+        [
+          "Watch random videos",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something you hide before your parents visit, even when you are 30.",
+      "multiplier": 1,
+      "answers": [
+        [
+          "Dirty dishes",
+          29
+        ],
+        [
+          "Pile of laundry",
+          23
+        ],
+        [
+          "Empty drink cans",
+          19
+        ],
+        [
+          "Takeout bags",
+          14
+        ],
+        [
+          "Unmade bed",
+          9
+        ],
+        [
+          "Unopened bills",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something you could say to both your dog and your partner.",
+      "multiplier": 1,
+      "answers": [
+        [
+          "Come here",
+          30
+        ],
+        [
+          "Good boy / girl",
+          22
+        ],
+        [
+          "Stop licking that",
+          18
+        ],
+        [
+          "Want a treat?",
+          13
+        ],
+        [
+          "Sit down",
+          10
+        ],
+        [
+          "I love you",
+          7
+        ]
+      ]
+    },
+    {
+      "question": "Name an excuse for not answering a text that nobody believes.",
+      "multiplier": 1,
+      "answers": [
+        [
+          "I fell asleep",
+          34
+        ],
+        [
+          "My phone died",
+          24
+        ],
+        [
+          "I just saw this",
+          18
+        ],
+        [
+          "No service",
+          12
+        ],
+        [
+          "Busy with work",
+          8
+        ],
+        [
+          "I forgot to hit send",
+          4
+        ]
+      ]
+    },
+    {
+      "question": "Name something that can start an argument on a group vacation.",
+      "multiplier": 1,
+      "answers": [
+        [
+          "Splitting the bill",
+          28
+        ],
+        [
+          "Someone is always late",
+          23
+        ],
+        [
+          "Room assignments",
+          18
+        ],
+        [
+          "Where to eat",
+          14
+        ],
+        [
+          "Terrible playlist",
+          10
+        ],
+        [
+          "Surprise extra guest",
+          7
+        ]
+      ]
+    },
+    {
+      "question": "Name something your friends will roast you for in the group chat.",
+      "multiplier": 1,
+      "answers": [
+        [
+          "An embarrassing photo",
+          30
+        ],
+        [
+          "A bad haircut",
+          22
+        ],
+        [
+          "Texting an ex",
+          18
+        ],
+        [
+          "Cringey social post",
+          13
+        ],
+        [
+          "Falling in public",
+          10
+        ],
+        [
+          "A terrible outfit",
+          7
+        ]
+      ]
+    },
+    {
+      "question": "Name something that is never actually “just five minutes.”",
+      "multiplier": 1,
+      "answers": [
+        [
+          "Getting ready",
+          31
+        ],
+        [
+          "A quick work meeting",
+          24
+        ],
+        [
+          "Being on the way",
+          19
+        ],
+        [
+          "Picking a restaurant",
+          12
+        ],
+        [
+          "One more video",
+          9
+        ],
+        [
+          "Waiting for a ride",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name something that makes a date suddenly “need to take a call.”",
+      "multiplier": 1,
+      "answers": [
+        [
+          "They got catfished",
+          28
+        ],
+        [
+          "Awkward silence",
+          23
+        ],
+        [
+          "Their date talks nonstop",
+          19
+        ],
+        [
+          "Bad table manners",
+          14
+        ],
+        [
+          "An ex shows up",
+          10
+        ],
+        [
+          "Terrible jokes",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something people pretend to know how to use at work.",
+      "multiplier": 2,
+      "answers": [
+        [
+          "Excel",
+          31
+        ],
+        [
+          "The office printer",
+          25
+        ],
+        [
+          "Zoom or Teams",
+          18
+        ],
+        [
+          "The projector",
+          12
+        ],
+        [
+          "Expense software",
+          9
+        ],
+        [
+          "The coffee machine",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name something you can hear at a party that makes everyone turn around.",
+      "multiplier": 2,
+      "answers": [
+        [
+          "Glass breaking",
+          33
+        ],
+        [
+          "Smoke alarm",
+          22
+        ],
+        [
+          "Someone screaming",
+          18
+        ],
+        [
+          "The doorbell",
+          13
+        ],
+        [
+          "A police siren",
+          9
+        ],
+        [
+          "“Who ordered pizza?”",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name something from the 2000s someone born after 2010 might not recognize.",
+      "multiplier": 2,
+      "answers": [
+        [
+          "A flip phone",
+          27
+        ],
+        [
+          "CD burner",
+          23
+        ],
+        [
+          "MapQuest printout",
+          19
+        ],
+        [
+          "An iPod click wheel",
+          14
+        ],
+        [
+          "AIM away message",
+          10
+        ],
+        [
+          "Dial-up internet",
+          7
+        ]
+      ]
+    },
+    {
+      "question": "Name something people suddenly become experts on at a wedding.",
+      "multiplier": 2,
+      "answers": [
+        [
+          "The DJ’s playlist",
+          27
+        ],
+        [
+          "How to take photos",
+          23
+        ],
+        [
+          "The seating chart",
+          19
+        ],
+        [
+          "The open bar",
+          15
+        ],
+        [
+          "The first dance",
+          10
+        ],
+        [
+          "Cutting the cake",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something you would love to unsubscribe from in real life.",
+      "multiplier": 2,
+      "answers": [
+        [
+          "Work meetings",
+          28
+        ],
+        [
+          "Group chats",
+          22
+        ],
+        [
+          "Paying bills",
+          19
+        ],
+        [
+          "Family drama",
+          15
+        ],
+        [
+          "Awkward small talk",
+          10
+        ],
+        [
+          "Gym guilt",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something people pretend not to care about but secretly check.",
+      "multiplier": 2,
+      "answers": [
+        [
+          "An ex’s profile",
+          26
+        ],
+        [
+          "Likes on their post",
+          23
+        ],
+        [
+          "Who viewed their story",
+          18
+        ],
+        [
+          "Who was invited",
+          15
+        ],
+        [
+          "Fantasy sports score",
+          11
+        ],
+        [
+          "LinkedIn profile views",
+          7
+        ]
+      ]
+    },
+    {
+      "question": "Name something you do when your partner says, “We need to talk.”",
+      "multiplier": 2,
+      "answers": [
+        [
+          "Immediately panic",
+          30
+        ],
+        [
+          "Replay the past week",
+          24
+        ],
+        [
+          "Ask “about what?”",
+          18
+        ],
+        [
+          "Apologize for anything",
+          13
+        ],
+        [
+          "Text your best friend",
+          9
+        ],
+        [
+          "Check your browser tabs",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something suspicious to find in a new date’s glove compartment.",
+      "multiplier": 2,
+      "answers": [
+        [
+          "Another person’s photo",
+          27
+        ],
+        [
+          "A wedding ring",
+          23
+        ],
+        [
+          "Someone else’s lipstick",
+          19
+        ],
+        [
+          "Baby toys",
+          15
+        ],
+        [
+          "A stack of parking tickets",
+          10
+        ],
+        [
+          "A list of exes",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something a 30-year-old gets excited about that a teenager would not.",
+      "multiplier": 3,
+      "answers": [
+        [
+          "A new vacuum",
+          29
+        ],
+        [
+          "Canceled plans",
+          24
+        ],
+        [
+          "A good mattress",
+          18
+        ],
+        [
+          "Grocery coupons",
+          13
+        ],
+        [
+          "Going to bed early",
+          10
+        ],
+        [
+          "A quiet weekend",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something a person could say to both their boss and their mom.",
+      "multiplier": 3,
+      "answers": [
+        [
+          "I’m on my way",
+          29
+        ],
+        [
+          "I already did it",
+          23
+        ],
+        [
+          "Sorry I’m late",
+          19
+        ],
+        [
+          "I didn’t see your message",
+          14
+        ],
+        [
+          "Can I leave early?",
+          9
+        ],
+        [
+          "Please don’t yell",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something that mysteriously disappears at every house party.",
+      "multiplier": 3,
+      "answers": [
+        [
+          "Phone charger",
+          30
+        ],
+        [
+          "Bottle opener",
+          24
+        ],
+        [
+          "All the ice",
+          19
+        ],
+        [
+          "Toilet paper",
+          12
+        ],
+        [
+          "Someone’s shoes",
+          9
+        ],
+        [
+          "The host",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something people would rather do than call customer support.",
+      "multiplier": 3,
+      "answers": [
+        [
+          "Google the problem",
+          28
+        ],
+        [
+          "Restart the device",
+          23
+        ],
+        [
+          "Ask a friend",
+          18
+        ],
+        [
+          "Complain online",
+          15
+        ],
+        [
+          "Watch a 30-minute tutorial",
+          10
+        ],
+        [
+          "Buy a whole new one",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something someone would do after accidentally liking their ex’s old photo.",
+      "multiplier": 3,
+      "answers": [
+        [
+          "Unlike it immediately",
+          29
+        ],
+        [
+          "Panic",
+          24
+        ],
+        [
+          "Block them",
+          18
+        ],
+        [
+          "Throw the phone",
+          13
+        ],
+        [
+          "Pretend it never happened",
+          10
+        ],
+        [
+          "Like three more photos",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name something people say they will split that never gets split fairly.",
+      "multiplier": 3,
+      "answers": [
+        [
+          "The dinner bill",
+          30
+        ],
+        [
+          "The rideshare",
+          23
+        ],
+        [
+          "The vacation rental",
+          18
+        ],
+        [
+          "A pizza",
+          13
+        ],
+        [
+          "Streaming subscriptions",
+          10
+        ],
+        [
+          "A birthday gift",
+          6
+        ]
+      ]
+    }
+  ]
+}

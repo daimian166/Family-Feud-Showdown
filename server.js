@@ -1,0 +1,1926 @@
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+const zlib = require('zlib');
+const { WebSocketServer } = require('ws');
+const QRCode = require('qrcode');
+
+const { matchAnswer } = require('./lib/matcher');
+const { FAST_MONEY_SETS, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const SOUNDS_DIR = path.join(__dirname, 'Sounds');
+const QUESTIONS_PATH = path.join(__dirname, 'survey_showdown_party_questions.json');
+
+const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // excludes I and O for readability
+const AVATARS = ['😎', '🔥', '🦊', '🐼', '🐸', '🦁', '🦄', '🐙', '👑', '⚡', '🎯', '🍕', '🌮', '🎸', '🚀', '💎'];
+
+function loadDefaultDeck() {
+  try {
+    const raw = fs.readFileSync(QUESTIONS_PATH, 'utf8');
+    const data = JSON.parse(raw);
+    if (Array.isArray(data.rounds) && data.rounds.length) {
+      return {
+        title: data.title || 'SURVEY SHOWDOWN — LIVE',
+        teamNames: Array.isArray(data.teamNames) && data.teamNames.length === 2 ? data.teamNames : ['TEAM BLUE', 'TEAM GOLD'],
+        rounds: data.rounds
+      };
+    }
+  } catch (err) {
+    console.warn('Could not read survey_showdown_party_questions.json:', err.message);
+  }
+  return {
+    title: 'SURVEY SHOWDOWN — LIVE',
+    teamNames: ['TEAM BLUE', 'TEAM GOLD'],
+    rounds: [
+      {
+        question: 'Name a lie people tell when they are running late.',
+        multiplier: 1,
+        answers: [
+          ['I’m on my way', 38],
+          ['Five minutes away', 22],
+          ['Traffic is crazy', 15],
+          ['Just parking', 12],
+          ['Leaving now', 8],
+          ['Couldn’t find my keys', 5]
+        ]
+      }
+    ]
+  };
+}
+
+const DEFAULT_DECK = loadDefaultDeck();
+
+function getLanUrls(port) {
+  const urls = [];
+  const ifaces = os.networkInterfaces();
+  for (const name of Object.keys(ifaces)) {
+    for (const info of ifaces[name] || []) {
+      if (info.family === 'IPv4' && !info.internal && !info.address.startsWith('169.254.')) {
+        urls.push(`http://${info.address}:${port}`);
+      }
+    }
+  }
+  if (!urls.length) urls.push(`http://localhost:${port}`);
+  return urls;
+}
+
+function genId() {
+  return crypto.randomBytes(6).toString('hex');
+}
+
+function genRoomCode(rooms) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+      code += ROOM_CHARS[Math.floor(Math.random() * ROOM_CHARS.length)];
+    }
+    if (!rooms.has(code)) return code;
+  }
+  return 'SHOW';
+}
+
+function shuffleArray(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function pickBalancedRounds(allRounds, count) {
+  const n = Math.max(1, Math.min(allRounds.length, count));
+  const custom = shuffleArray(allRounds.filter(r => r.isCustom));
+  const bank = allRounds.filter(r => !r.isCustom);
+
+  // Start with any custom questions added for this show (up to n)
+  const picked = custom.slice(0, n).map(cloneRound);
+  let needed = n - picked.length;
+
+  if (needed > 0 && bank.length > 0) {
+    // Shuffle within each multiplier tier so every game draws fresh random questions while keeping 1x -> 2x -> 3x flow
+    const b1 = shuffleArray(bank.filter(r => (Number(r.multiplier) || 1) === 1));
+    const b2 = shuffleArray(bank.filter(r => Number(r.multiplier) === 2));
+    const b3 = shuffleArray(bank.filter(r => Number(r.multiplier) === 3));
+    const buckets = [b1, b2, b3].filter(b => b.length > 0);
+    const totalBank = buckets.reduce((sum, b) => sum + b.length, 0);
+
+    // Allocate proportional random picks from each multiplier bucket
+    const counts = buckets.map(b => Math.min(b.length, Math.floor((b.length / totalBank) * needed)));
+    let assigned = counts.reduce((a, b) => a + b, 0);
+    // Distribute any rounding remainder randomly across buckets with remaining questions
+    const remOrder = shuffleArray(buckets.map((_, i) => i));
+    let guard = 0;
+    while (assigned < needed && guard < 100) {
+      guard++;
+      let progressed = false;
+      for (const bi of remOrder) {
+        if (assigned >= needed) break;
+        if (counts[bi] < buckets[bi].length) {
+          counts[bi]++;
+          assigned++;
+          progressed = true;
+        }
+      }
+      if (!progressed) break;
+    }
+
+    buckets.forEach((b, bi) => {
+      for (let i = 0; i < counts[bi]; i++) {
+        picked.push(cloneRound(b[i]));
+      }
+    });
+  }
+
+  // Keep natural 1x -> 2x -> 3x progression while keeping question order randomized within each tier
+  const tier1 = shuffleArray(picked.filter(r => r.multiplier === 1));
+  const tier2 = shuffleArray(picked.filter(r => r.multiplier === 2));
+  const tier3 = shuffleArray(picked.filter(r => r.multiplier === 3));
+  // Ensure custom questions appear near the front of their multiplier tier
+  const sortCustomFirst = arr => [...arr.filter(r => r.isCustom), ...arr.filter(r => !r.isCustom)];
+  return [...sortCustomFirst(tier1), ...sortCustomFirst(tier2), ...sortCustomFirst(tier3)];
+}
+
+function cloneRound(r) {
+  return {
+    question: String(r.question || 'Survey question').slice(0, 180),
+    multiplier: [1, 2, 3].includes(Number(r.multiplier)) ? Number(r.multiplier) : 1,
+    isCustom: !!r.isCustom,
+    answers: (Array.isArray(r.answers) ? r.answers : []).slice(0, 8).map(a => [
+      String(Array.isArray(a) ? a[0] : 'Answer').slice(0, 60),
+      Math.max(0, Math.min(999, Math.round(Number(Array.isArray(a) ? a[1] : 0) || 0)))
+    ]),
+    revealed: [],
+    awardedTo: null,
+    awardedPoints: 0
+  };
+}
+
+const rooms = new Map();
+
+function createRoom(requestedCode, requestedPin) {
+  const cleanReq = String(requestedCode || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  const code = cleanReq.length === 4 && !rooms.has(cleanReq) ? cleanReq : genRoomCode(rooms);
+  const cleanPin = String(requestedPin || '').replace(/[^0-9]/g, '').slice(0, 4);
+  const hostPin = cleanPin.length === 4 ? cleanPin : String(1000 + Math.floor(Math.random() * 9000));
+  const room = {
+    code,
+    hostPin,
+    hostOwner: { name: '', connected: false },
+    createdAt: Date.now(),
+    title: DEFAULT_DECK.title,
+    teamNames: [...DEFAULT_DECK.teamNames],
+    logoData: '',
+    settings: {
+      roundCount: 8,
+      turnSeconds: 25,
+      faceoffSeconds: 15,
+      stealSeconds: 25,
+      enableFastMoney: true
+    },
+    deck: DEFAULT_DECK.rounds.map(cloneRound),
+    rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8),
+    roundIndex: 0,
+    scores: [0, 0],
+    strikes: 0,
+    phase: 'LOBBY',
+    players: [],
+    controlTeam: null,
+    turnCursor: [0, 0],
+    faceoffCursor: [0, 0],
+    activePlayerId: null,
+    faceoff: {
+      pair: [null, null],
+      buzzedPlayerId: null,
+      firstResponderId: null,
+      firstAnswerRank: null,
+      secondChancePlayerId: null,
+      winnerTeam: null,
+      winnerPlayerId: null,
+      cpuPending: false
+    },
+    lastGuess: null,
+    pendingGuess: null,
+    stealSuggestions: [],
+    timer: {
+      secondsLeft: 0,
+      totalSeconds: 0,
+      running: false,
+      paused: false
+    },
+    timerOnExpire: null,
+    fastMoney: null,
+    tvSockets: new Set(),
+    hostSockets: new Set(),
+    playerSockets: new Map(), // playerId -> Set<ws>
+    tickInterval: null,
+    phaseTimeout: null
+  };
+  rooms.set(code, room);
+  return room;
+}
+
+function getTeamPlayers(room, team) {
+  return room.players.filter(p => p.team === team);
+}
+
+function currentRound(room) {
+  return room.rounds[room.roundIndex] || room.rounds[0];
+}
+
+function roundBank(room) {
+  const r = currentRound(room);
+  if (!r) return 0;
+  return r.answers.reduce((sum, a, i) => sum + (r.revealed.includes(i) ? Number(a[1] || 0) : 0), 0) * r.multiplier;
+}
+
+function stopTimers(room) {
+  if (room.tickInterval) {
+    clearInterval(room.tickInterval);
+    room.tickInterval = null;
+  }
+  if (room.phaseTimeout) {
+    clearTimeout(room.phaseTimeout);
+    room.phaseTimeout = null;
+  }
+  room.timer.running = false;
+  room.timer.paused = false;
+  room.timerOnExpire = null;
+}
+
+function startCountdown(room, seconds, onExpire) {
+  stopTimers(room);
+  room.timer = {
+    secondsLeft: seconds,
+    totalSeconds: seconds,
+    running: true,
+    paused: false
+  };
+  room.timerOnExpire = onExpire;
+  room.tickInterval = setInterval(() => {
+    if (!rooms.has(room.code)) {
+      stopTimers(room);
+      return;
+    }
+    if (room.timer.paused) return;
+    room.timer.secondsLeft = Math.max(0, room.timer.secondsLeft - 1);
+    if (room.phase !== 'SHOW_INTRO' && room.timer.secondsLeft > 0 && room.timer.secondsLeft <= 5) {
+      broadcastFX(room, 'tick');
+    }
+    broadcastState(room);
+    if (room.timer.secondsLeft <= 0) {
+      const cb = room.timerOnExpire;
+      stopTimers(room);
+      if (cb) cb();
+    }
+  }, 1000);
+}
+
+function broadcastFX(room, kind, payload = {}) {
+  const msg = JSON.stringify({ type: 'fx', kind, payload });
+  for (const ws of room.tvSockets) {
+    if (ws.readyState === 1) ws.send(msg);
+  }
+  if (kind === 'reaction') {
+    for (const set of room.playerSockets.values()) {
+      for (const ws of set) {
+        if (ws.readyState === 1) ws.send(msg);
+      }
+    }
+  }
+}
+
+function buildPublicRound(round, includeHidden) {
+  if (!round) return null;
+  const qRevealed = !!round.questionRevealed;
+  return {
+    question: includeHidden || qRevealed ? round.question : null,
+    questionRevealed: qRevealed,
+    multiplier: round.multiplier,
+    totalAnswers: round.answers.length,
+    revealed: [...round.revealed],
+    awardedTo: round.awardedTo,
+    awardedPoints: round.awardedPoints,
+    answers: round.answers.map((a, idx) => {
+      const isRev = round.revealed.includes(idx);
+      if (includeHidden || isRev) {
+        return { text: a[0], points: a[1], revealed: isRev };
+      }
+      return { text: null, points: null, revealed: false };
+    })
+  };
+}
+
+function sanitizeRoomState(room, audienceRole) {
+  const r = currentRound(room);
+  const isHost = audienceRole === 'host';
+  const isTvOrHost = audienceRole === 'tv' || isHost;
+  const includeHiddenAnswers = isHost; // ONLY the private Host Phone Console sees unrevealed answers!
+  const fm = room.fastMoney
+    ? {
+        team: room.fastMoney.team,
+        players: room.fastMoney.players,
+        prompts: room.fastMoney.prompts.map((p, i) => ({
+          prompt: p.prompt,
+          p1Guess: room.phase === 'FAST_MONEY_P2' ? null : (room.fastMoney.p1Answers[i]?.guess ?? null),
+          p1Matched: room.phase === 'FAST_MONEY_REVEAL' || room.phase === 'GAME_OVER' ? room.fastMoney.p1Answers[i]?.matched : null,
+          p1Points:
+            room.phase === 'FAST_MONEY_REVEAL' || room.phase === 'GAME_OVER'
+              ? (i < room.fastMoney.revealedCount ? room.fastMoney.p1Answers[i]?.points ?? 0 : null)
+              : null,
+          p2Guess: room.fastMoney.p2Answers[i]?.guess ?? null,
+          p2Matched: room.phase === 'FAST_MONEY_REVEAL' || room.phase === 'GAME_OVER' ? room.fastMoney.p2Answers[i]?.matched : null,
+          p2Points:
+            room.phase === 'FAST_MONEY_REVEAL' || room.phase === 'GAME_OVER'
+              ? (i < room.fastMoney.revealedCount ? room.fastMoney.p2Answers[i]?.points ?? 0 : null)
+              : null
+        })),
+        revealedCount: room.fastMoney.revealedCount,
+        totalPoints: room.fastMoney.totalPoints || 0,
+        currentIndex: room.fastMoney.currentIndex || 0,
+        duplicateWarning: room.fastMoney.duplicateWarning || null
+      }
+    : null;
+
+  return {
+    code: room.code,
+    ...(isTvOrHost ? { hostPin: room.hostPin } : {}),
+    hostOwner: room.hostOwner,
+    title: room.title,
+    teamNames: room.teamNames,
+    logoData: room.logoData,
+    settings: room.settings,
+    phase: room.phase,
+    roundIndex: room.roundIndex,
+    totalRounds: room.rounds.length,
+    deckSize: room.deck.length,
+    roundList: isHost ? room.rounds.map((rd, idx) => ({ index: idx, question: rd.question, multiplier: rd.multiplier })) : undefined,
+    scores: room.scores,
+    bank: roundBank(room),
+    strikes: room.strikes,
+    controlTeam: room.controlTeam,
+    activePlayerId: room.activePlayerId,
+    faceoff: room.faceoff,
+    lastGuess: room.lastGuess,
+    pendingGuess: room.pendingGuess
+      ? (isHost
+          ? room.pendingGuess
+          : {
+              playerId: room.pendingGuess.playerId,
+              playerName: room.pendingGuess.playerName,
+              playerTeam: room.pendingGuess.playerTeam,
+              phase: room.pendingGuess.phase,
+              text: room.pendingGuess.text,
+              timestamp: room.pendingGuess.timestamp
+            })
+      : null,
+    stealSuggestions: room.stealSuggestions,
+    timer: room.timer,
+    round: buildPublicRound(r, includeHiddenAnswers),
+    fastMoney: fm,
+    players: room.players.map(p => ({
+      id: p.id,
+      name: p.name,
+      avatar: p.avatar,
+      photo: p.photoBuf ? `/api/photo/${room.code}/${p.id}?v=${p.photoVer || 1}` : '',
+      team: p.team,
+      connected: p.connected,
+      isVip: p.isVip,
+      ready: !!p.ready,
+      stats: p.stats
+    }))
+  };
+}
+
+function broadcastState(room) {
+  const tvPayload = JSON.stringify({ type: 'state', state: sanitizeRoomState(room, 'tv') });
+  for (const ws of room.tvSockets) {
+    if (ws.readyState === 1) ws.send(tvPayload);
+  }
+  const hostPayload = JSON.stringify({ type: 'state', state: sanitizeRoomState(room, 'host') });
+  for (const ws of room.hostSockets) {
+    if (ws.readyState === 1) ws.send(hostPayload);
+  }
+  const phonePayload = JSON.stringify({ type: 'state', state: sanitizeRoomState(room, 'player') });
+  for (const set of room.playerSockets.values()) {
+    for (const ws of set) {
+      if (ws.readyState === 1) ws.send(phonePayload);
+    }
+  }
+}
+
+function findPlayer(room, id) {
+  return room.players.find(p => p.id === id) || null;
+}
+
+function ensureTeamVips(room) {
+  for (const team of [0, 1]) {
+    const members = room.players.filter(p => p.team === team);
+    if (!members.length) continue;
+    const vips = members.filter(p => p.isVip);
+    if (vips.length === 0) {
+      members[0].isVip = true;
+    } else if (vips.length > 1) {
+      vips.slice(1).forEach(p => { p.isVip = false; });
+    }
+  }
+}
+
+function assignFaceoffPair(room) {
+  const blue = getTeamPlayers(room, 0);
+  const gold = getTeamPlayers(room, 1);
+  const bPlayer = blue.length ? blue[room.faceoffCursor[0] % blue.length] : null;
+  const gPlayer = gold.length ? gold[room.faceoffCursor[1] % gold.length] : null;
+  if (blue.length) room.faceoffCursor[0]++;
+  if (gold.length) room.faceoffCursor[1]++;
+  return [bPlayer ? bPlayer.id : null, gPlayer ? gPlayer.id : null];
+}
+
+function startRound(room, index) {
+  stopTimers(room);
+  room.roundIndex = Math.max(0, Math.min(room.rounds.length - 1, index));
+  const r = currentRound(room);
+  r.revealed = [];
+  r.questionRevealed = false;
+  r.awardedTo = null;
+  r.awardedPoints = 0;
+  room.strikes = 0;
+  room.controlTeam = null;
+  room.activePlayerId = null;
+  room.lastGuess = null;
+  room.pendingGuess = null;
+  room.stealSuggestions = [];
+  const pair = assignFaceoffPair(room);
+  room.faceoff = {
+    pair,
+    buzzedPlayerId: null,
+    firstResponderId: null,
+    firstAnswerRank: null,
+    secondChancePlayerId: null,
+    winnerTeam: null,
+    winnerPlayerId: null,
+    cpuPending: false
+  };
+  room.phase = 'ROUND_INTRO';
+  broadcastState(room);
+
+  room.phaseTimeout = setTimeout(() => {
+    enterFaceoff(room);
+  }, 2400);
+}
+
+function enterFaceoff(room) {
+  stopTimers(room);
+  room.phase = 'FACEOFF';
+  room.faceoff.buzzedPlayerId = null;
+  room.faceoff.firstResponderId = null;
+  room.faceoff.firstAnswerRank = null;
+  room.faceoff.secondChancePlayerId = null;
+  room.activePlayerId = null;
+
+  // If one team has 0 human players (solo/single-team mode), let the active team player buzz or answer directly!
+  const [bId, gId] = room.faceoff.pair;
+  if (!bId && !gId) {
+    room.phase = 'LOBBY';
+    broadcastState(room);
+    return;
+  }
+  broadcastState(room);
+}
+
+function handleFaceoffBuzz(room, player) {
+  if (room.phase !== 'FACEOFF') return;
+  if (room.faceoff.buzzedPlayerId || room.faceoff.secondChancePlayerId) return;
+  if (!room.faceoff.pair.includes(player.id)) return;
+
+  room.faceoff.buzzedPlayerId = player.id;
+  room.activePlayerId = player.id;
+  player.stats.buzzWins++;
+  broadcastFX(room, 'buzz', { playerId: player.id, name: player.name, team: player.team });
+  broadcastState(room);
+}
+
+function queueGuessForHost(room, player, guessText) {
+  const r = currentRound(room);
+  const res = matchAnswer(guessText, r.answers, r.revealed);
+  room.pendingGuess = {
+    playerId: player.id,
+    playerName: player.name,
+    playerTeam: player.team,
+    phase: room.phase,
+    text: guessText,
+    suggestedIndex: res.status === 'match' ? res.index : null,
+    suggestedAnswer: res.status === 'match' ? res.answer : null,
+    duplicateAnswer: res.status === 'duplicate' ? res.answer : null,
+    timestamp: Date.now()
+  };
+  broadcastState(room);
+}
+
+function resolveFaceoffGuess(room, player, guessText, forcedResult = null) {
+  if (room.phase !== 'FACEOFF' || room.activePlayerId !== player.id) return;
+  if (!forcedResult && room.pendingGuess) return;
+  const r = currentRound(room);
+  if (r) r.questionRevealed = true;
+  if (!forcedResult && room.hostSockets.size > 0) {
+    queueGuessForHost(room, player, guessText);
+    return;
+  }
+  stopTimers(room);
+  room.pendingGuess = null;
+  const res = forcedResult || matchAnswer(guessText, r.answers, r.revealed);
+
+  if (res.status === 'match') {
+    r.revealed.push(res.index);
+    const pts = res.points * r.multiplier;
+    player.stats.correct++;
+    player.stats.points += pts;
+    room.lastGuess = {
+      playerId: player.id,
+      playerName: player.name,
+      text: guessText,
+      outcome: 'match',
+      points: pts,
+      tileIndex: res.index,
+      timestamp: Date.now()
+    };
+    broadcastFX(room, 'correct', { tileIndex: res.index });
+
+    // Whoever gets an answer on the board first in the Face-Off immediately wins and chooses Play or Pass!
+    winFaceoff(room, player.team, player.id);
+    return;
+  } else {
+    // Miss during face-off
+    room.lastGuess = {
+      playerId: player.id,
+      playerName: player.name,
+      text: guessText || '(Time expired)',
+      outcome: 'miss',
+      points: 0,
+      tileIndex: null,
+      timestamp: Date.now()
+    };
+    broadcastFX(room, 'wrong');
+
+    const otherId = room.faceoff.pair.find(id => id && id !== player.id) || null;
+    if (!room.faceoff.firstResponderId) {
+      if (otherId) {
+        room.faceoff.firstResponderId = player.id;
+        room.faceoff.firstAnswerRank = null;
+        room.faceoff.secondChancePlayerId = otherId;
+        room.activePlayerId = otherId;
+        broadcastState(room);
+        return;
+      }
+      // Single-team fallback: give them another buzz
+      room.faceoff.buzzedPlayerId = null;
+      room.activePlayerId = null;
+      broadcastState(room);
+      return;
+    } else {
+      // Second responder also missed!
+      if (room.faceoff.firstAnswerRank !== null) {
+        const firstPlayer = findPlayer(room, room.faceoff.firstResponderId);
+        winFaceoff(room, firstPlayer.team, firstPlayer.id);
+      } else {
+        // Both missed -> next pair of players buzzes!
+        room.faceoff.pair = assignFaceoffPair(room);
+        enterFaceoff(room);
+      }
+    }
+  }
+}
+
+function winFaceoff(room, team, playerId) {
+  stopTimers(room);
+  const r = currentRound(room);
+  if (r) r.questionRevealed = true;
+  room.faceoff.winnerTeam = team;
+  room.faceoff.winnerPlayerId = playerId;
+  room.activePlayerId = playerId;
+  // If opposing team has 0 human players, auto-play!
+  const otherTeamPlayers = getTeamPlayers(room, team === 0 ? 1 : 0);
+  if (otherTeamPlayers.length === 0) {
+    startMainRound(room, team);
+    return;
+  }
+  room.phase = 'PLAY_OR_PASS';
+  broadcastState(room);
+}
+
+function startMainRound(room, team) {
+  stopTimers(room);
+  const r = currentRound(room);
+  if (r) r.questionRevealed = true;
+  room.controlTeam = team;
+  room.phase = 'MAIN_ROUND';
+  advanceMainTurn(room, true);
+}
+
+function advanceMainTurn(room, resetToNextAfterFaceoff = false) {
+  const teamPlayers = getTeamPlayers(room, room.controlTeam);
+  if (!teamPlayers.length) {
+    // Fallback if somehow controlling team is empty
+    const other = room.controlTeam === 0 ? 1 : 0;
+    if (getTeamPlayers(room, other).length) {
+      room.controlTeam = other;
+    } else {
+      room.phase = 'LOBBY';
+      broadcastState(room);
+      return;
+    }
+  }
+  const activeTeamPlayers = getTeamPlayers(room, room.controlTeam);
+  if (resetToNextAfterFaceoff && room.faceoff.winnerPlayerId && room.controlTeam === room.faceoff.winnerTeam) {
+    const idx = activeTeamPlayers.findIndex(p => p.id === room.faceoff.winnerPlayerId);
+    if (idx >= 0) {
+      room.turnCursor[room.controlTeam] = (idx + 1) % activeTeamPlayers.length;
+    }
+  }
+  const cursor = room.turnCursor[room.controlTeam] % activeTeamPlayers.length;
+  const nextPlayer = activeTeamPlayers[cursor];
+  room.turnCursor[room.controlTeam] = (cursor + 1) % activeTeamPlayers.length;
+  room.activePlayerId = nextPlayer.id;
+  broadcastState(room);
+}
+
+function handleMainGuess(room, player, guessText, fromTimeout = false, forcedResult = null) {
+  if (room.phase !== 'MAIN_ROUND' || room.activePlayerId !== player.id) return;
+  if (!forcedResult && room.pendingGuess) return;
+  if (!forcedResult && !fromTimeout && room.hostSockets.size > 0) {
+    queueGuessForHost(room, player, guessText);
+    return;
+  }
+  const r = currentRound(room);
+  const res = forcedResult || (fromTimeout ? { status: 'miss' } : matchAnswer(guessText, r.answers, r.revealed));
+
+  if (!forcedResult && res.status === 'duplicate' && !fromTimeout) {
+    // Don't strike for repeating an already revealed answer!
+    sendToPlayer(room, player.id, {
+      type: 'toast',
+      kind: 'warn',
+      message: `"${res.answer}" is already on the board! Try another answer.`
+    });
+    return;
+  }
+
+  stopTimers(room);
+  room.pendingGuess = null;
+
+  if (res.status === 'match') {
+    r.revealed.push(res.index);
+    const pts = res.points * r.multiplier;
+    player.stats.correct++;
+    player.stats.points += pts;
+    room.lastGuess = {
+      playerId: player.id,
+      playerName: player.name,
+      text: guessText,
+      outcome: 'match',
+      points: pts,
+      tileIndex: res.index,
+      timestamp: Date.now()
+    };
+    broadcastFX(room, 'correct', { tileIndex: res.index });
+
+    if (r.revealed.length >= r.answers.length) {
+      // Cleared the board!
+      awardRound(room, room.controlTeam);
+    } else {
+      broadcastState(room);
+      room.phaseTimeout = setTimeout(() => {
+        if (room.phase === 'MAIN_ROUND') advanceMainTurn(room);
+      }, 1300);
+    }
+    return;
+  }
+
+  // Miss -> Strike!
+  room.strikes = Math.min(3, room.strikes + 1);
+  room.lastGuess = {
+    playerId: player.id,
+    playerName: player.name,
+    text: fromTimeout ? '(Time expired)' : guessText,
+    outcome: 'miss',
+    points: 0,
+    tileIndex: null,
+    timestamp: Date.now()
+  };
+  broadcastFX(room, 'wrong', { strikes: room.strikes });
+
+  if (room.strikes >= 3) {
+    const stealTeam = room.controlTeam === 0 ? 1 : 0;
+    const stealPlayers = getTeamPlayers(room, stealTeam);
+    if (stealPlayers.length === 0) {
+      // Solo team mode: 3 strikes ends round and awards what's in the bank!
+      broadcastState(room);
+      room.phaseTimeout = setTimeout(() => {
+        awardRound(room, room.controlTeam);
+      }, 1600);
+      return;
+    }
+    broadcastState(room);
+    room.phaseTimeout = setTimeout(() => {
+      enterSteal(room, stealTeam);
+    }, 1700);
+  } else {
+    broadcastState(room);
+    room.phaseTimeout = setTimeout(() => {
+      if (room.phase === 'MAIN_ROUND') advanceMainTurn(room);
+    }, 1500);
+  }
+}
+
+function enterSteal(room, stealTeam) {
+  stopTimers(room);
+  room.phase = 'STEAL';
+  room.pendingGuess = null;
+  room.stealSuggestions = [];
+  const stealPlayers = getTeamPlayers(room, stealTeam);
+  const captain = stealPlayers[0] || null;
+  room.activePlayerId = captain ? captain.id : null;
+  broadcastState(room);
+}
+
+function resolveSteal(room, player, guessText, fromTimeout = false, forcedResult = null) {
+  if (room.phase !== 'STEAL') return;
+  const stealTeam = room.controlTeam === 0 ? 1 : 0;
+  if (player && player.team !== stealTeam) return;
+  if (!forcedResult && room.pendingGuess) return;
+  if (!forcedResult && !fromTimeout && room.hostSockets.size > 0 && player) {
+    queueGuessForHost(room, player, guessText);
+    return;
+  }
+  stopTimers(room);
+  room.pendingGuess = null;
+
+  const r = currentRound(room);
+  const res = forcedResult || (!guessText ? { status: 'miss' } : matchAnswer(guessText, r.answers, r.revealed));
+
+  if (res.status === 'match') {
+    r.revealed.push(res.index);
+    const pts = res.points * r.multiplier;
+    if (player) {
+      player.stats.correct++;
+      player.stats.points += pts;
+    }
+    room.lastGuess = {
+      playerId: player ? player.id : null,
+      playerName: player ? player.name : room.teamNames[stealTeam],
+      text: guessText,
+      outcome: 'steal_win',
+      points: pts,
+      tileIndex: res.index,
+      timestamp: Date.now()
+    };
+    broadcastFX(room, 'correct', { tileIndex: res.index });
+    awardRound(room, stealTeam);
+  } else {
+    room.lastGuess = {
+      playerId: player ? player.id : null,
+      playerName: player ? player.name : room.teamNames[stealTeam],
+      text: fromTimeout && !guessText ? '(Time expired)' : guessText,
+      outcome: 'steal_fail',
+      points: 0,
+      tileIndex: null,
+      timestamp: Date.now()
+    };
+    broadcastFX(room, 'wrong');
+    awardRound(room, room.controlTeam);
+  }
+}
+
+function awardRound(room, winnerTeam) {
+  stopTimers(room);
+  const r = currentRound(room);
+  if (r) r.questionRevealed = true;
+  const pts = roundBank(room);
+  if (r.awardedTo !== null) {
+    room.scores[r.awardedTo] = Math.max(0, room.scores[r.awardedTo] - r.awardedPoints);
+  }
+  room.scores[winnerTeam] += pts;
+  r.awardedTo = winnerTeam;
+  r.awardedPoints = pts;
+  room.phase = 'ROUND_END';
+  room.activePlayerId = null;
+  broadcastFX(room, 'win');
+  broadcastState(room);
+}
+
+function revealMissedTile(room, tileIndex) {
+  const r = currentRound(room);
+  if (!r || !r.answers[tileIndex]) return;
+  if (!r.revealed.includes(tileIndex)) {
+    r.revealed.push(tileIndex);
+    broadcastFX(room, 'correct', { tileIndex });
+    broadcastState(room);
+  }
+}
+
+function advanceAfterRound(room) {
+  stopTimers(room);
+  if (room.roundIndex + 1 < room.rounds.length) {
+    startRound(room, room.roundIndex + 1);
+    return;
+  }
+  // End of main rounds! Check Fast Money
+  if (room.settings.enableFastMoney) {
+    const winnerTeam = room.scores[0] >= room.scores[1] ? 0 : 1;
+    const teamPlayers = getTeamPlayers(room, winnerTeam);
+    if (teamPlayers.length >= 1) {
+      startFastMoneyPick(room, winnerTeam);
+      return;
+    }
+  }
+  room.phase = 'GAME_OVER';
+  broadcastFX(room, 'win');
+  broadcastState(room);
+}
+
+function startFastMoneyPick(room, team) {
+  stopTimers(room);
+  const teamPlayers = getTeamPlayers(room, team);
+  const sorted = [...teamPlayers].sort((a, b) => b.stats.points - a.stats.points);
+  const p1 = sorted[0]?.id || null;
+  const p2 = sorted[1]?.id || sorted[0]?.id || null;
+  const setIndex = Math.floor(Math.random() * FAST_MONEY_SETS.length);
+  room.fastMoney = {
+    team,
+    players: [p1, p2],
+    setIndex,
+    prompts: FAST_MONEY_SETS[setIndex],
+    p1Answers: [],
+    p2Answers: [],
+    currentIndex: 0,
+    revealedCount: 0,
+    totalPoints: 0,
+    duplicateWarning: null
+  };
+  room.phase = 'FAST_MONEY_PICK';
+  room.activePlayerId = p1;
+  broadcastState(room);
+}
+
+function beginFastMoneyPlayer(room, slot) {
+  stopTimers(room);
+  const fm = room.fastMoney;
+  if (!fm) return;
+  fm.currentIndex = 0;
+  fm.duplicateWarning = null;
+  room.phase = slot === 1 ? 'FAST_MONEY_P1' : 'FAST_MONEY_P2';
+  room.activePlayerId = fm.players[slot - 1];
+  broadcastState(room);
+}
+
+function submitFastMoneyAnswer(room, player, text) {
+  const fm = room.fastMoney;
+  if (!fm) return;
+  const slot = room.phase === 'FAST_MONEY_P1' ? 1 : room.phase === 'FAST_MONEY_P2' ? 2 : 0;
+  if (!slot || fm.players[slot - 1] !== player.id) return;
+
+  const idx = fm.currentIndex;
+  if (idx >= fm.prompts.length) return;
+
+  const promptObj = fm.prompts[idx];
+  const clean = String(text || '').trim().slice(0, 60);
+
+  if (slot === 2 && clean) {
+    const p1Guess = fm.p1Answers[idx]?.guess || '';
+    if (isFastMoneyDuplicate(p1Guess, clean, promptObj)) {
+      fm.duplicateWarning = `Matches Player 1 ("${p1Guess}") — try another!`;
+      broadcastFX(room, 'wrong');
+      broadcastState(room);
+      return;
+    }
+  }
+
+  fm.duplicateWarning = null;
+  const scored = scoreFastMoneyGuess(clean, promptObj);
+  const arr = slot === 1 ? fm.p1Answers : fm.p2Answers;
+  arr[idx] = { guess: clean || '—', matched: scored.matched, points: scored.points };
+  fm.currentIndex++;
+
+  if (fm.currentIndex >= fm.prompts.length) {
+    finishFastMoneySlot(room, slot);
+  } else {
+    broadcastState(room);
+  }
+}
+
+function finishFastMoneySlot(room, slot) {
+  stopTimers(room);
+  const fm = room.fastMoney;
+  if (slot === 1) {
+    // Move to Player 2
+    if (fm.players[1]) {
+      room.phase = 'FAST_MONEY_P2';
+      fm.currentIndex = 0;
+      fm.duplicateWarning = null;
+      room.activePlayerId = fm.players[1];
+      broadcastState(room);
+      return;
+    }
+  }
+  // Compute Fast Money reveal!
+  fm.totalPoints = 0;
+  for (let i = 0; i < fm.prompts.length; i++) {
+    fm.totalPoints += (fm.p1Answers[i]?.points || 0) + (fm.p2Answers[i]?.points || 0);
+  }
+  fm.revealedCount = 0;
+  room.phase = 'FAST_MONEY_REVEAL';
+  room.activePlayerId = null;
+  broadcastState(room);
+}
+
+function revealNextFastMoney(room) {
+  const fm = room.fastMoney;
+  if (!fm || room.phase !== 'FAST_MONEY_REVEAL') return;
+  if (fm.revealedCount < fm.prompts.length) {
+    fm.revealedCount++;
+    const idx = fm.revealedCount - 1;
+    const pts = (fm.p1Answers[idx]?.points || 0) + (fm.p2Answers[idx]?.points || 0);
+    broadcastFX(room, pts > 0 ? 'correct' : 'wrong');
+    if (fm.revealedCount === fm.prompts.length) {
+      room.scores[fm.team] += fm.totalPoints;
+      if (fm.totalPoints >= 200) {
+        broadcastFX(room, 'win');
+      }
+    }
+    broadcastState(room);
+  } else {
+    room.phase = 'GAME_OVER';
+    broadcastFX(room, 'win');
+    broadcastState(room);
+  }
+}
+
+function hostOverrideAccept(room, tileIndex) {
+  const r = currentRound(room);
+  if (!r || !r.answers[tileIndex] || r.revealed.includes(tileIndex)) return;
+  r.revealed.push(tileIndex);
+  const pts = Number(r.answers[tileIndex][1] || 0) * r.multiplier;
+  const prevGuess = room.lastGuess;
+  const guessPlayer = prevGuess?.playerId ? findPlayer(room, prevGuess.playerId) : null;
+
+  if (prevGuess && (prevGuess.outcome === 'miss' || prevGuess.outcome === 'steal_fail')) {
+    if (guessPlayer) {
+      guessPlayer.stats.correct++;
+      guessPlayer.stats.points += pts;
+    }
+    room.lastGuess = {
+      ...prevGuess,
+      outcome: prevGuess.outcome === 'steal_fail' ? 'steal_win' : 'match',
+      points: pts,
+      tileIndex
+    };
+  }
+  broadcastFX(room, 'correct', { tileIndex });
+
+  // Handle Host Override during FACEOFF (first answer on board wins Play or Pass immediately)
+  if (room.phase === 'FACEOFF' && guessPlayer) {
+    winFaceoff(room, guessPlayer.team, guessPlayer.id);
+    return;
+  }
+
+  // Handle Host Override undoing a 3rd strike that just moved to STEAL
+  if (room.phase === 'STEAL' && prevGuess?.outcome === 'miss' && guessPlayer && guessPlayer.team === room.controlTeam) {
+    stopTimers(room);
+    room.phase = 'MAIN_ROUND';
+    room.strikes = Math.max(0, room.strikes - 1);
+    if (r.revealed.length >= r.answers.length) {
+      awardRound(room, room.controlTeam);
+    } else {
+      advanceMainTurn(room);
+    }
+    return;
+  }
+
+  if (room.phase === 'MAIN_ROUND') {
+    if (prevGuess?.outcome === 'miss') {
+      room.strikes = Math.max(0, room.strikes - 1);
+    }
+    if (r.revealed.length >= r.answers.length) {
+      awardRound(room, room.controlTeam);
+      return;
+    }
+  } else if (room.phase === 'ROUND_END' && prevGuess?.outcome === 'steal_fail') {
+    const stealTeam = room.controlTeam === 0 ? 1 : 0;
+    awardRound(room, stealTeam);
+    return;
+  } else if (room.phase === 'ROUND_END' && r.awardedTo !== null) {
+    const newBank = roundBank(room);
+    const diff = newBank - r.awardedPoints;
+    room.scores[r.awardedTo] = Math.max(0, room.scores[r.awardedTo] + diff);
+    r.awardedPoints = newBank;
+  } else if (room.phase === 'STEAL') {
+    const stealTeam = room.controlTeam === 0 ? 1 : 0;
+    awardRound(room, stealTeam);
+    return;
+  }
+  broadcastState(room);
+}
+
+function sendToPlayer(room, playerId, obj) {
+  const set = room.playerSockets.get(playerId);
+  if (!set) return;
+  const payload = JSON.stringify(obj);
+  for (const ws of set) {
+    if (ws.readyState === 1) ws.send(payload);
+  }
+}
+
+function resetToLobby(room) {
+  stopTimers(room);
+  room.phase = 'LOBBY';
+  room.scores = [0, 0];
+  room.strikes = 0;
+  room.roundIndex = 0;
+  room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount);
+  room.controlTeam = null;
+  room.activePlayerId = null;
+  room.lastGuess = null;
+  room.pendingGuess = null;
+  room.fastMoney = null;
+  room.players.forEach(p => {
+    p.stats = { points: 0, correct: 0, buzzWins: 0 };
+    p.ready = false;
+    // Clear session-only headshots so each new game re-asks players for a fresh photo
+    p.photoBuf = null;
+    p.photoMime = '';
+    p.photoVer = (p.photoVer || 0) + 1;
+  });
+  broadcastState(room);
+}
+
+function startShowIntro(room) {
+  stopTimers(room);
+  room.phase = 'SHOW_INTRO';
+  room.roundIndex = 0;
+  room.strikes = 0;
+  room.controlTeam = null;
+  room.activePlayerId = null;
+  room.lastGuess = null;
+  startCountdown(room, 28, () => {
+    if (room.phase === 'SHOW_INTRO') {
+      broadcastFX(room, 'music_stop');
+      startRound(room, 0);
+    }
+  });
+  broadcastFX(room, 'music_intro');
+  broadcastState(room);
+}
+
+function handleHostAction(room, msg) {
+  switch (msg.action) {
+    case 'start_game': {
+      const livePlayers = room.players.filter(p => p.connected);
+      if (livePlayers.length === 0 || !livePlayers.every(p => p.ready)) return;
+      room.scores = [0, 0];
+      room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount);
+      room.turnCursor = [0, 0];
+      room.faceoffCursor = [0, 0];
+      room.players.forEach(p => {
+        p.stats = { points: 0, correct: 0, buzzWins: 0 };
+      });
+      if (msg.skipIntro) startRound(room, 0);
+      else startShowIntro(room);
+      break;
+    }
+    case 'skip_intro': {
+      if (room.phase === 'SHOW_INTRO') {
+        stopTimers(room);
+        broadcastFX(room, 'music_stop');
+        startRound(room, 0);
+      }
+      break;
+    }
+    case 'update_settings': {
+      if (typeof msg.title === 'string' && msg.title.trim()) {
+        room.title = msg.title.trim().slice(0, 44);
+      }
+      if (Array.isArray(msg.teamNames) && msg.teamNames.length === 2) {
+        room.teamNames = [
+          String(msg.teamNames[0] || 'TEAM BLUE').trim().slice(0, 24) || 'TEAM BLUE',
+          String(msg.teamNames[1] || 'TEAM GOLD').trim().slice(0, 24) || 'TEAM GOLD'
+        ];
+      }
+      if (typeof msg.logoData === 'string') {
+        room.logoData = msg.logoData;
+      }
+      if (msg.settings && typeof msg.settings === 'object') {
+        if (msg.settings.roundCount !== undefined) {
+          room.settings.roundCount = Math.max(1, Math.min(room.deck.length, Number(msg.settings.roundCount) || 8));
+        }
+        if (msg.settings.turnSeconds !== undefined) {
+          room.settings.turnSeconds = Math.max(10, Math.min(60, Number(msg.settings.turnSeconds) || 25));
+        }
+        if (msg.settings.faceoffSeconds !== undefined) {
+          room.settings.faceoffSeconds = Math.max(8, Math.min(45, Number(msg.settings.faceoffSeconds) || 15));
+        }
+        if (msg.settings.stealSeconds !== undefined) {
+          room.settings.stealSeconds = Math.max(10, Math.min(60, Number(msg.settings.stealSeconds) || 25));
+        }
+        if (msg.settings.enableFastMoney !== undefined) {
+          room.settings.enableFastMoney = !!msg.settings.enableFastMoney;
+        }
+      }
+      broadcastState(room);
+      break;
+    }
+    case 'import_deck': {
+      if (Array.isArray(msg.rounds) && msg.rounds.length) {
+        room.deck = msg.rounds.map(cloneRound);
+        room.settings.roundCount = Math.min(room.settings.roundCount, room.deck.length);
+        if (room.phase === 'LOBBY') {
+          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount);
+        }
+        broadcastState(room);
+      }
+      break;
+    }
+    case 'add_custom_round': {
+      const q = String(msg.question || '').trim().slice(0, 140);
+      const mult = [1, 2, 3].includes(Number(msg.multiplier)) ? Number(msg.multiplier) : 1;
+      const rawAnswers = Array.isArray(msg.answers) ? msg.answers : [];
+      const cleaned = rawAnswers
+        .map(a => [String(a?.[0] || '').trim().slice(0, 50), Math.max(1, Math.min(100, Number(a?.[1]) || 0))])
+        .filter(a => a[0] && a[1] > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8);
+      if (q && cleaned.length >= 1) {
+        const customRound = cloneRound({ question: q, multiplier: mult, isCustom: true, answers: cleaned });
+        room.deck.unshift(customRound);
+        if (room.phase === 'LOBBY') {
+          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount);
+        }
+        broadcastState(room);
+      }
+      break;
+    }
+    case 'swap_player_team': {
+      const p = findPlayer(room, msg.playerId);
+      if (p) {
+        p.isVip = false;
+        p.team = p.team === 0 ? 1 : 0;
+        ensureTeamVips(room);
+        broadcastState(room);
+      }
+      break;
+    }
+    case 'kick_player': {
+      const idx = room.players.findIndex(p => p.id === msg.playerId);
+      if (idx >= 0) {
+        const [removed] = room.players.splice(idx, 1);
+        sendToPlayer(room, removed.id, { type: 'kicked' });
+        room.playerSockets.delete(removed.id);
+        ensureTeamVips(room);
+        broadcastState(room);
+      }
+      break;
+    }
+    case 'override_accept': {
+      hostOverrideAccept(room, Number(msg.tileIndex));
+      break;
+    }
+    case 'judge_approve': {
+      const pg = room.pendingGuess;
+      const r = currentRound(room);
+      const idx = Number(msg.tileIndex);
+      if (!pg || !r || !r.answers[idx] || r.revealed.includes(idx)) break;
+      const p = findPlayer(room, pg.playerId);
+      const forced = { status: 'match', index: idx, answer: r.answers[idx][0], points: Number(r.answers[idx][1] || 0) };
+      room.pendingGuess = null;
+      if (room.phase === 'FACEOFF' && p) resolveFaceoffGuess(room, p, pg.text, forced);
+      else if (room.phase === 'MAIN_ROUND' && p) handleMainGuess(room, p, pg.text, false, forced);
+      else if (room.phase === 'STEAL') resolveSteal(room, p, pg.text, false, forced);
+      break;
+    }
+    case 'judge_wrong': {
+      const pg = room.pendingGuess;
+      if (!pg) break;
+      const p = findPlayer(room, pg.playerId);
+      const forced = { status: 'miss' };
+      room.pendingGuess = null;
+      if (room.phase === 'FACEOFF' && p) resolveFaceoffGuess(room, p, pg.text, forced);
+      else if (room.phase === 'MAIN_ROUND' && p) handleMainGuess(room, p, pg.text, false, forced);
+      else if (room.phase === 'STEAL') resolveSteal(room, p, pg.text, false, forced);
+      break;
+    }
+    case 'judge_retry': {
+      const pg = room.pendingGuess;
+      if (!pg) break;
+      room.pendingGuess = null;
+      sendToPlayer(room, pg.playerId, {
+        type: 'toast',
+        kind: 'warn',
+        message: 'Host says: Try another answer!'
+      });
+      broadcastState(room);
+      break;
+    }
+    case 'toggle_tile': {
+      const r = currentRound(room);
+      const idx = Number(msg.tileIndex);
+      if (!r || !r.answers[idx]) break;
+      if (r.revealed.includes(idx)) {
+        r.revealed = r.revealed.filter(i => i !== idx);
+      } else {
+        r.revealed.push(idx);
+        broadcastFX(room, 'correct', { tileIndex: idx });
+      }
+      if (room.phase === 'ROUND_END' && r.awardedTo !== null) {
+        const newBank = roundBank(room);
+        room.scores[r.awardedTo] = Math.max(0, room.scores[r.awardedTo] + (newBank - r.awardedPoints));
+        r.awardedPoints = newBank;
+      }
+      broadcastState(room);
+      break;
+    }
+    case 'add_strike': {
+      if (room.phase === 'MAIN_ROUND') {
+        room.strikes = Math.min(3, room.strikes + 1);
+        broadcastFX(room, 'wrong', { strikes: room.strikes });
+        if (room.strikes >= 3) {
+          const stealTeam = room.controlTeam === 0 ? 1 : 0;
+          if (getTeamPlayers(room, stealTeam).length > 0) {
+            enterSteal(room, stealTeam);
+            break;
+          }
+        }
+        broadcastState(room);
+      } else {
+        broadcastFX(room, 'wrong', { strikes: 1 });
+      }
+      break;
+    }
+    case 'clear_strikes': {
+      room.strikes = 0;
+      broadcastState(room);
+      break;
+    }
+    case 'skip_turn': {
+      room.pendingGuess = null;
+      if (room.phase === 'MAIN_ROUND') {
+        stopTimers(room);
+        advanceMainTurn(room);
+      } else if (room.phase === 'FACEOFF') {
+        room.faceoff.pair = assignFaceoffPair(room);
+        enterFaceoff(room);
+      }
+      break;
+    }
+    case 'adjust_score': {
+      const team = msg.team === 1 ? 1 : 0;
+      const delta = Number(msg.delta) || 0;
+      room.scores[team] = Math.max(0, room.scores[team] + delta);
+      broadcastState(room);
+      break;
+    }
+    case 'award_round': {
+      const team = msg.team === 1 ? 1 : 0;
+      awardRound(room, team);
+      break;
+    }
+    case 'next_round': {
+      if (room.phase === 'SHOW_INTRO') {
+        stopTimers(room);
+        broadcastFX(room, 'music_stop');
+        startRound(room, 0);
+      } else if (room.phase === 'ROUND_END') {
+        advanceAfterRound(room);
+      } else if (room.phase === 'FAST_MONEY_PICK') {
+        beginFastMoneyPlayer(room, 1);
+      } else if (room.phase === 'FAST_MONEY_REVEAL') {
+        revealNextFastMoney(room);
+      } else {
+        startRound(room, Math.min(room.rounds.length - 1, room.roundIndex + 1));
+      }
+      break;
+    }
+    case 'reveal_question': {
+      const r = currentRound(room);
+      if (r && !r.questionRevealed) {
+        r.questionRevealed = true;
+        broadcastState(room);
+      }
+      break;
+    }
+    case 'reveal_next_missed': {
+      const r = currentRound(room);
+      if (r) {
+        r.questionRevealed = true;
+        const nextIdx = r.answers.findIndex((_, i) => !r.revealed.includes(i));
+        if (nextIdx !== -1) {
+          r.revealed.push(nextIdx);
+          broadcastFX(room, 'correct', { tileIndex: nextIdx });
+          broadcastState(room);
+        }
+      }
+      break;
+    }
+    case 'reveal_all_missed': {
+      const r = currentRound(room);
+      if (r) {
+        r.questionRevealed = true;
+        r.revealed = r.answers.map((_, i) => i);
+        broadcastFX(room, 'correct');
+        broadcastState(room);
+      }
+      break;
+    }
+    case 'start_fast_money': {
+      if (room.phase === 'FAST_MONEY_PICK') {
+        beginFastMoneyPlayer(room, 1);
+      }
+      break;
+    }
+    case 'reveal_fast_money': {
+      revealNextFastMoney(room);
+      break;
+    }
+    case 'toggle_pause_timer': {
+      if (room.timer.running) {
+        room.timer.paused = !room.timer.paused;
+        broadcastState(room);
+      }
+      break;
+    }
+    case 'force_play_or_pass': {
+      if (room.phase === 'PLAY_OR_PASS') {
+        const chosenTeam = msg.choice === 'pass' ? (room.faceoff.winnerTeam === 0 ? 1 : 0) : room.faceoff.winnerTeam;
+        startMainRound(room, chosenTeam);
+      }
+      break;
+    }
+    case 'jump_round': {
+      const idx = Number(msg.roundIndex);
+      if (Number.isInteger(idx) && idx >= 0 && idx < room.rounds.length) {
+        startRound(room, idx);
+      }
+      break;
+    }
+    case 'play_sfx': {
+      const allowed = ['buzz', 'correct', 'wrong', 'music_intro', 'music_bed', 'music_win', 'music_stop'];
+      if (allowed.includes(msg.sfx)) {
+        broadcastFX(room, msg.sfx);
+      }
+      break;
+    }
+    case 'return_lobby': {
+      resetToLobby(room);
+      break;
+    }
+  }
+}
+
+// In-memory mtime-checked caches for static files (with gzip) & MP3 sounds for instant serving
+const staticCache = new Map();
+const soundCache = new Map();
+
+function getCachedStatic(filePath, ext) {
+  const stat = fs.statSync(filePath);
+  const hit = staticCache.get(filePath);
+  if (hit && hit.mtimeMs === stat.mtimeMs) return hit;
+  const raw = fs.readFileSync(filePath);
+  const compressible = ext === '.html' || ext === '.js' || ext === '.css' || ext === '.json' || ext === '.svg';
+  const gz = compressible ? zlib.gzipSync(raw, { level: 6 }) : null;
+  const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const entry = { mtimeMs: stat.mtimeMs, raw, gz, etag };
+  staticCache.set(filePath, entry);
+  return entry;
+}
+
+function getCachedSound(soundPath) {
+  const stat = fs.statSync(soundPath);
+  const hit = soundCache.get(soundPath);
+  if (hit && hit.mtimeMs === stat.mtimeMs) return hit;
+  const buf = fs.readFileSync(soundPath);
+  const entry = { mtimeMs: stat.mtimeMs, buf };
+  soundCache.set(soundPath, entry);
+  return entry;
+}
+
+// HTTP Server
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4'
+};
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
+
+  if (pathname === '/healthz') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) }));
+    return;
+  }
+
+  if (pathname === '/api/network') {
+    const hostHeader = req.headers.host || `localhost:${PORT}`;
+    const lanUrls = getLanUrls(PORT);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ port: PORT, lanUrls, requestOrigin: `${url.protocol}//${hostHeader}` }));
+    return;
+  }
+
+  if (pathname === '/api/qr') {
+    const text = url.searchParams.get('text') || `http://${getLanUrls(PORT)[0]}/play`;
+    try {
+      const svg = await QRCode.toString(text, {
+        type: 'svg',
+        margin: 1,
+        width: 240,
+        color: { dark: '#091944', light: '#ffffff' }
+      });
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+      res.end(svg);
+    } catch (e) {
+      res.writeHead(500);
+      res.end('QR error');
+    }
+    return;
+  }
+
+  if (pathname === '/api/questions') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(DEFAULT_DECK));
+    return;
+  }
+
+  const roomInfoMatch = pathname.match(/^\/api\/room\/([A-Z]{4})$/i);
+  if (roomInfoMatch) {
+    const r = rooms.get(roomInfoMatch[1].toUpperCase());
+    if (!r) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Not found' }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ title: r.title, teamNames: r.teamNames }));
+    return;
+  }
+
+  const photoMatch = pathname.match(/^\/api\/photo\/([A-Z]{4})\/([a-f0-9]+)$/i);
+  if (photoMatch) {
+    const r = rooms.get(photoMatch[1].toUpperCase());
+    const p = r ? findPlayer(r, photoMatch[2]) : null;
+    if (!p || !p.photoBuf) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': p.photoMime || 'image/jpeg',
+      'Cache-Control': 'no-store'
+    });
+    res.end(p.photoBuf);
+    return;
+  }
+
+  if (pathname.startsWith('/sounds/')) {
+    let decoded;
+    try {
+      decoded = decodeURIComponent(pathname.slice('/sounds/'.length));
+    } catch {
+      res.writeHead(400);
+      res.end('Bad path');
+      return;
+    }
+    const safeName = path.basename(decoded);
+    const soundPath = path.join(SOUNDS_DIR, safeName);
+    if (!soundPath.startsWith(SOUNDS_DIR) || !fs.existsSync(soundPath) || fs.statSync(soundPath).isDirectory()) {
+      res.writeHead(404);
+      res.end('Sound not found');
+      return;
+    }
+    const { buf } = getCachedSound(soundPath);
+    const ext = path.extname(soundPath).toLowerCase();
+    const mime = MIME[ext] || 'audio/mpeg';
+    const range = req.headers.range;
+    if (range) {
+      const m = range.match(/bytes=(\d*)-(\d*)/);
+      const start = m && m[1] ? Number(m[1]) : 0;
+      const end = m && m[2] ? Math.min(buf.length - 1, Number(m[2])) : buf.length - 1;
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${buf.length}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': end - start + 1,
+        'Content-Type': mime,
+        'Cache-Control': 'public, max-age=86400'
+      });
+      res.end(buf.subarray(start, end + 1));
+    } else {
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': buf.length,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'public, max-age=86400'
+      });
+      res.end(buf);
+    }
+    return;
+  }
+
+  let filePath;
+  if (pathname === '/' || pathname === '/tv') {
+    filePath = path.join(PUBLIC_DIR, 'tv.html');
+  } else if (pathname === '/play' || pathname === '/join') {
+    filePath = path.join(PUBLIC_DIR, 'play.html');
+  } else if (pathname === '/host') {
+    filePath = path.join(PUBLIC_DIR, 'host.html');
+  } else if (pathname === '/test') {
+    filePath = path.join(PUBLIC_DIR, 'test.html');
+  } else {
+    const safeRel = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, '');
+    filePath = path.join(PUBLIC_DIR, safeRel);
+  }
+
+  if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not found');
+    return;
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+  const cached = getCachedStatic(filePath, ext);
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  const useGzip = !!(cached.gz && acceptEnc.includes('gzip'));
+  const body = useGzip ? cached.gz : cached.raw;
+  const headers = {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Content-Length': body.length,
+    'Cache-Control': ext === '.html' ? 'no-store' : 'no-cache'
+  };
+  if (ext !== '.html') {
+    if (req.headers['if-none-match'] === cached.etag) {
+      res.writeHead(304, { ETag: cached.etag });
+      res.end();
+      return;
+    }
+    headers.ETag = cached.etag;
+  }
+  if (useGzip) headers['Content-Encoding'] = 'gzip';
+  res.writeHead(200, headers);
+  res.end(body);
+});
+
+// WebSocket Server
+const wss = new WebSocketServer({ server });
+
+wss.on('connection', ws => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+  let role = null; // 'tv' | 'host' | 'player'
+  let roomCode = null;
+  let playerId = null;
+
+  ws.on('message', raw => {
+    let msg;
+    try {
+      msg = JSON.parse(raw.toString());
+    } catch {
+      return;
+    }
+
+    if (msg.type === 'create_room') {
+      const existing = msg.roomCode ? rooms.get(String(msg.roomCode).toUpperCase()) : null;
+      const room = existing || createRoom(msg.roomCode, msg.hostPin);
+      role = 'tv';
+      roomCode = room.code;
+      room.tvSockets.add(ws);
+      ws.send(JSON.stringify({ type: 'room_created', roomCode: room.code, state: sanitizeRoomState(room, 'tv') }));
+      return;
+    }
+
+    if (msg.type === 'join_host') {
+      const code = String(msg.roomCode || '').trim().toUpperCase();
+      const pin = String(msg.pin || '').trim();
+      const room = rooms.get(code);
+      if (!room) {
+        ws.send(JSON.stringify({ type: 'error', message: `Room "${code}" not found. Open the TV screen first.` }));
+        return;
+      }
+      if (pin !== room.hostPin) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Incorrect 4-digit Host PIN. Check the TV Host badge.' }));
+        return;
+      }
+      role = 'host';
+      roomCode = room.code;
+      room.hostSockets.add(ws);
+      const hostName = String(msg.name || '').trim().slice(0, 20) || 'Game Host';
+      room.hostOwner = { name: hostName, connected: true };
+      ws.send(JSON.stringify({ type: 'host_joined', roomCode: room.code, state: sanitizeRoomState(room, 'host') }));
+      broadcastState(room);
+      return;
+    }
+
+    if (msg.type === 'join_room') {
+      const code = String(msg.roomCode || '').trim().toUpperCase();
+      const room = rooms.get(code);
+      if (!room) {
+        ws.send(JSON.stringify({ type: 'error', message: `Room "${code}" not found. Check the code on the TV screen.` }));
+        return;
+      }
+
+      const token = String(msg.token || '').trim() || genId();
+      let player = room.players.find(p => p.token === token);
+
+      const parsePhoto = val => {
+        if (typeof val !== 'string' || val.length > 160000) return null;
+        const m = val.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+        if (!m) return null;
+        return { mime: m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase(), buf: Buffer.from(m[2], 'base64') };
+      };
+
+      if (!player) {
+        const name = String(msg.name || '').trim().slice(0, 18) || `Player ${room.players.length + 1}`;
+        const usedAvatars = new Set(room.players.map(p => p.avatar));
+        const availAvatars = AVATARS.filter(a => !usedAvatars.has(a));
+        const randomPool = availAvatars.length ? availAvatars : AVATARS;
+        const avatar = AVATARS.includes(msg.avatar) ? msg.avatar : randomPool[Math.floor(Math.random() * randomPool.length)];
+        const parsedPhoto = parsePhoto(msg.photo);
+        let team = msg.team === 0 || msg.team === 1 ? msg.team : null;
+        if (team === null) {
+          const bCount = getTeamPlayers(room, 0).length;
+          const gCount = getTeamPlayers(room, 1).length;
+          team = bCount <= gCount ? 0 : 1;
+        }
+        player = {
+          id: genId(),
+          token,
+          name,
+          avatar,
+          photoBuf: parsedPhoto ? parsedPhoto.buf : null,
+          photoMime: parsedPhoto ? parsedPhoto.mime : '',
+          photoVer: parsedPhoto ? 1 : 0,
+          team,
+          connected: true,
+          isVip: getTeamPlayers(room, team).length === 0,
+          ready: false,
+          stats: { points: 0, correct: 0, buzzWins: 0 }
+        };
+        room.players.push(player);
+        ensureTeamVips(room);
+      } else {
+        if (typeof msg.name === 'string' && msg.name.trim()) {
+          player.name = msg.name.trim().slice(0, 18);
+        }
+        if (AVATARS.includes(msg.avatar)) {
+          player.avatar = msg.avatar;
+        }
+        if (typeof msg.photo === 'string') {
+          const parsedPhoto = parsePhoto(msg.photo);
+          player.photoBuf = parsedPhoto ? parsedPhoto.buf : null;
+          player.photoMime = parsedPhoto ? parsedPhoto.mime : '';
+          player.photoVer = (player.photoVer || 0) + 1;
+        }
+        if ((msg.team === 0 || msg.team === 1) && room.phase === 'LOBBY') {
+          player.team = msg.team;
+        }
+        player.connected = true;
+      }
+
+      role = 'player';
+      roomCode = room.code;
+      playerId = player.id;
+      if (!room.playerSockets.has(player.id)) room.playerSockets.set(player.id, new Set());
+      room.playerSockets.get(player.id).add(ws);
+
+      ws.send(
+        JSON.stringify({
+          type: 'joined',
+          roomCode: room.code,
+          playerId: player.id,
+          token: player.token,
+          state: sanitizeRoomState(room, 'player')
+        })
+      );
+      broadcastState(room);
+      return;
+    }
+
+    const room = roomCode ? rooms.get(roomCode) : null;
+    if (!room) return;
+
+    if (msg.type === 'host_action') {
+      // ONLY the Game Host can start the game
+      if (msg.action === 'start_game') {
+        if (role === 'host') handleHostAction(room, msg);
+        return;
+      }
+      if (role === 'tv' || role === 'host') {
+        handleHostAction(room, msg);
+      } else if (role === 'player' && msg.action === 'start_fast_money') {
+        handleHostAction(room, msg);
+      }
+      return;
+    }
+
+    if (role !== 'player') return;
+    const player = findPlayer(room, playerId);
+    if (!player) return;
+
+    if (msg.type === 'toggle_ready' && room.phase === 'LOBBY') {
+      player.ready = typeof msg.ready === 'boolean' ? msg.ready : !player.ready;
+      broadcastState(room);
+      return;
+    }
+
+    if (msg.type === 'switch_team' && room.phase === 'LOBBY') {
+      player.isVip = false;
+      player.team = player.team === 0 ? 1 : 0;
+      ensureTeamVips(room);
+      broadcastState(room);
+      return;
+    }
+
+    if (msg.type === 'set_team_name' && room.phase === 'LOBBY') {
+      if (!player.isVip) return;
+      const clean = String(msg.name || '').trim().slice(0, 24);
+      if (!clean) return;
+      room.teamNames[player.team] = clean.toUpperCase();
+      broadcastState(room);
+      return;
+    }
+
+    if (msg.type === 'pass_vip' && room.phase === 'LOBBY') {
+      if (!player.isVip) return;
+      const target = findPlayer(room, msg.targetPlayerId);
+      if (!target || target.id === player.id || target.team !== player.team) return;
+      player.isVip = false;
+      target.isVip = true;
+      ensureTeamVips(room);
+      sendToPlayer(room, target.id, { type: 'toast', kind: 'info', message: `👑 ${player.name} passed Team VIP to you!` });
+      sendToPlayer(room, player.id, { type: 'toast', kind: 'info', message: `👑 Passed Team VIP to ${target.name}!` });
+      broadcastState(room);
+      return;
+    }
+
+    if (msg.type === 'update_photo') {
+      const val = msg.photo;
+      const m = typeof val === 'string' && val.length <= 160000
+        ? val.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i)
+        : null;
+      player.photoBuf = m ? Buffer.from(m[2], 'base64') : null;
+      player.photoMime = m ? (m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase()) : '';
+      player.photoVer = (player.photoVer || 0) + 1;
+      broadcastState(room);
+      return;
+    }
+
+    if (msg.type === 'update_avatar') {
+      if (AVATARS.includes(msg.avatar)) {
+        player.avatar = msg.avatar;
+        player.photoBuf = null;
+        player.photoMime = '';
+        player.photoVer = (player.photoVer || 0) + 1;
+        broadcastState(room);
+      }
+      return;
+    }
+
+    if (msg.type === 'buzz') {
+      handleFaceoffBuzz(room, player);
+      return;
+    }
+
+    if (msg.type === 'play_or_pass' && room.phase === 'PLAY_OR_PASS') {
+      if (player.team === room.faceoff.winnerTeam) {
+        const chosenTeam = msg.choice === 'pass' ? (room.faceoff.winnerTeam === 0 ? 1 : 0) : room.faceoff.winnerTeam;
+        startMainRound(room, chosenTeam);
+      }
+      return;
+    }
+
+    if (msg.type === 'submit_answer') {
+      const guess = String(msg.text || '').trim().slice(0, 70);
+      if (room.phase === 'FACEOFF') {
+        resolveFaceoffGuess(room, player, guess);
+      } else if (room.phase === 'MAIN_ROUND') {
+        handleMainGuess(room, player, guess, false);
+      } else if (room.phase === 'STEAL') {
+        const stealTeam = room.controlTeam === 0 ? 1 : 0;
+        if (player.team === stealTeam) {
+          resolveSteal(room, player, guess, false);
+        }
+      } else if (room.phase === 'FAST_MONEY_P1' || room.phase === 'FAST_MONEY_P2') {
+        submitFastMoneyAnswer(room, player, guess);
+      }
+      return;
+    }
+
+    if (msg.type === 'steal_suggest' && room.phase === 'STEAL') {
+      const stealTeam = room.controlTeam === 0 ? 1 : 0;
+      if (player.team === stealTeam) {
+        const txt = String(msg.text || '').trim().slice(0, 60);
+        if (txt) {
+          room.stealSuggestions.push({ playerId: player.id, playerName: player.name, text: txt });
+          if (room.stealSuggestions.length > 12) room.stealSuggestions.shift();
+          broadcastState(room);
+        }
+      }
+      return;
+    }
+
+    if (msg.type === 'set_fm_players' && room.phase === 'FAST_MONEY_PICK' && room.fastMoney) {
+      if (player.team === room.fastMoney.team || player.isVip) {
+        const p1 = findPlayer(room, msg.p1);
+        const p2 = findPlayer(room, msg.p2);
+        if (p1 && p1.team === room.fastMoney.team) room.fastMoney.players[0] = p1.id;
+        if (p2 && p2.team === room.fastMoney.team) room.fastMoney.players[1] = p2.id;
+        broadcastState(room);
+      }
+      return;
+    }
+
+    if (msg.type === 'reaction') {
+      const allowed = ['👏', '🔥', '😂', '😱', '💀', '💯'];
+      const emoji = allowed.includes(msg.emoji) ? msg.emoji : '👏';
+      broadcastFX(room, 'reaction', { emoji, name: player.name, avatar: player.avatar, team: player.team });
+      return;
+    }
+  });
+
+  ws.on('close', () => {
+    const room = roomCode ? rooms.get(roomCode) : null;
+    if (!room) return;
+    if (role === 'tv') {
+      room.tvSockets.delete(ws);
+    } else if (role === 'host') {
+      room.hostSockets.delete(ws);
+      if (room.hostSockets.size === 0) {
+        room.hostOwner.connected = false;
+        broadcastState(room);
+      }
+    } else if (role === 'player' && playerId) {
+      const set = room.playerSockets.get(playerId);
+      if (set) {
+        set.delete(ws);
+        if (set.size === 0) {
+          room.playerSockets.delete(playerId);
+          const p = findPlayer(room, playerId);
+          if (p) {
+            p.connected = false;
+            broadcastState(room);
+          }
+        }
+      }
+    }
+  });
+});
+
+// Keep WebSockets alive through Cloudflare / reverse-proxy idle timeouts (every 25s)
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    try { ws.ping(); } catch {}
+  }
+}, 25000).unref();
+
+// Clean up empty abandoned rooms older than 6 hours so RAM stays low in 24/7 hosting
+setInterval(() => {
+  const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+  for (const [code, room] of rooms.entries()) {
+    const hasSockets = room.tvSockets.size > 0 || room.hostSockets.size > 0 || room.playerSockets.size > 0;
+    if (!hasSockets && room.createdAt < cutoff) {
+      stopTimers(room);
+      rooms.delete(code);
+    }
+  }
+}, 30 * 60 * 1000).unref();
+
+server.listen(PORT, '0.0.0.0', () => {
+  const lanUrls = getLanUrls(PORT);
+  console.log('\n====================================================');
+  console.log('  SURVEY SHOWDOWN LIVE — JACKBOX-STYLE EDITION');
+  console.log('====================================================');
+  console.log(`  TV / Stream Screen : http://localhost:${PORT}`);
+  console.log(`  Game Host / Owner  : http://localhost:${PORT}/host`);
+  console.log(`  Test Studio        : http://localhost:${PORT}/test`);
+  for (const u of lanUrls) {
+    console.log(`  Phone Join URL     : ${u}/play`);
+    console.log(`  Phone Host URL     : ${u}/host`);
+  }
+  console.log('====================================================\n');
+});
+
