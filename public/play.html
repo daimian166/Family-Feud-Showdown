@@ -532,8 +532,19 @@
       <div class="room-badge" id="hdrRoom">NOT JOINED</div>
     </div>
 
+    <!-- INITIAL ROLE CHOICE (Auto-skipped if a Host is already in the room) -->
+    <section class="card accent-gold hidden" id="roleChoiceCard" style="text-align:center;padding:24px 20px">
+      <div style="font-size:44px;line-height:1;margin-bottom:10px">🎙️</div>
+      <h2 style="font-size:26px;color:var(--neon-gold);margin:0 0 6px;letter-spacing:0.04em">ARE YOU A PLAYER OR HOSTING?</h2>
+      <p id="roleChoiceSub" style="margin:0 0 20px;font-size:14px;color:var(--muted)">Choose how you'd like to join the show.</p>
+      <div style="display:grid;gap:12px">
+        <button type="button" class="btn" id="choosePlayerBtn" style="padding:16px;font-size:20px">🎮 I'm a Player</button>
+        <button type="button" class="btn gold" id="chooseHostBtn" style="padding:16px;font-size:20px">🎤 I'm Hosting</button>
+      </div>
+    </section>
+
     <!-- LOGIN CARD -->
-    <section class="card accent-gold" id="loginCard">
+    <section class="card accent-gold hidden" id="loginCard">
       <div class="profile-picker">
         <div class="profile-circle" id="loginPhotoPreview" title="Your TV avatar preview">😎</div>
         <input type="file" id="photoFileInput" accept="image/*" style="display:none" />
@@ -572,8 +583,8 @@
         <div class="err" id="joinError"></div>
         <button class="btn" type="submit" style="margin-top:16px">PLAY</button>
       </form>
-      <div style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
-        <a id="hostLoginLink" href="/host" style="font-size:13px;font-weight:800;color:var(--neon-gold);text-decoration:none">🎤 Hosting the show? Log in as Game Host / Owner →</a>
+      <div id="backToRoleWrap" class="hidden" style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
+        <button type="button" id="backToRoleBtn" style="background:none;border:none;padding:4px 8px;font-size:13px;font-weight:800;color:var(--neon-gold);cursor:pointer">← Back (Hosting the game instead?)</button>
       </div>
     </section>
 
@@ -842,25 +853,84 @@
         }
       }
 
-      function previewRoomMeta(code) {
-        const clean = String(code || '').trim().toUpperCase();
-        if (clean.length !== 4) return;
-        fetch(`/api/room/${clean}`)
-          .then(r => (r.ok ? r.json() : null))
-          .then(info => { if (info && info.title) applyShowTitle(info.title, info.teamNames); })
-          .catch(() => {});
+      let roomHasHost = false;
+
+      function syncHostChoiceUi() {
+        const backWrap = $('backToRoleWrap');
+        if (backWrap) backWrap.classList.toggle('hidden', roomHasHost);
       }
 
+      function showRoleChoice() {
+        $('loginCard').classList.add('hidden');
+        $('roleChoiceCard').classList.remove('hidden');
+        const code = ($('roomInput').value || urlRoom || '').trim().toUpperCase();
+        $('roleChoiceSub').textContent = code.length === 4
+          ? `Joining Room ${code} — choose your role to continue.`
+          : "Choose how you'd like to join the show.";
+      }
+
+      function showPlayerLogin() {
+        $('roleChoiceCard').classList.add('hidden');
+        $('loginCard').classList.remove('hidden');
+        syncHostChoiceUi();
+      }
+
+      function previewRoomMeta(code) {
+        const clean = String(code || '').trim().toUpperCase();
+        if (clean.length !== 4) {
+          roomHasHost = false;
+          syncHostChoiceUi();
+          return Promise.resolve(null);
+        }
+        return fetch(`/api/room/${clean}`)
+          .then(r => (r.ok ? r.json() : null))
+          .then(info => {
+            if (info) {
+              if (info.title) applyShowTitle(info.title, info.teamNames);
+              roomHasHost = !!info.hasHost;
+            } else {
+              roomHasHost = false;
+            }
+            syncHostChoiceUi();
+            return info;
+          })
+          .catch(() => {
+            roomHasHost = false;
+            syncHostChoiceUi();
+            return null;
+          });
+      }
+
+      $('choosePlayerBtn').onclick = () => showPlayerLogin();
+      $('chooseHostBtn').onclick = () => {
+        const code = ($('roomInput').value || urlRoom || '').trim().toUpperCase();
+        location.href = code.length === 4 ? `/host?room=${code}` : '/host';
+      };
+      $('backToRoleBtn').onclick = () => showRoleChoice();
+
       const urlRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-      if (urlRoom) {
-        $('roomInput').value = urlRoom;
-        $('hostLoginLink').href = `/host?room=${urlRoom}`;
-        previewRoomMeta(urlRoom);
-      } else if (localStorage.getItem('ss_room' + sessionSuffix)) {
-        $('roomInput').value = localStorage.getItem('ss_room' + sessionSuffix);
-        previewRoomMeta($('roomInput').value);
+      const savedRoom = (localStorage.getItem('ss_room' + sessionSuffix) || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+      const initialRoom = urlRoom || savedRoom;
+      if (initialRoom) {
+        $('roomInput').value = initialRoom;
       }
       $('roomInput').oninput = e => previewRoomMeta(e.target.value);
+
+      const willAutoJoin = (params.get('autojoin') === '1' && urlRoom && (params.get('name') || localStorage.getItem('ss_name' + sessionSuffix)))
+        || (urlRoom && urlRoom === savedRoom && myToken && localStorage.getItem('ss_name' + sessionSuffix));
+
+      if (willAutoJoin || params.get('role') === 'player') {
+        showPlayerLogin();
+        if (initialRoom) previewRoomMeta(initialRoom);
+      } else if (initialRoom.length === 4) {
+        previewRoomMeta(initialRoom).then(info => {
+          if (myId) return;
+          if (info && info.hasHost) showPlayerLogin();
+          else showRoleChoice();
+        });
+      } else {
+        showRoleChoice();
+      }
 
       if (params.get('name')) $('nameInput').value = params.get('name');
       else if (localStorage.getItem('ss_name' + sessionSuffix)) $('nameInput').value = localStorage.getItem('ss_name' + sessionSuffix);
@@ -925,7 +995,9 @@
         $('controllerSection').classList.add('hidden');
         const dock = $('teamVipDock');
         if (dock) { dock.classList.add('hidden'); dock.hidden = true; dock.style.display = 'none'; }
+        $('roleChoiceCard').classList.add('hidden');
         $('loginCard').classList.remove('hidden');
+        syncHostChoiceUi();
         $('hdrRoom').textContent = 'NOT JOINED';
         $('joinError').textContent = isWarn ? message : '';
         if (message) showToast(message, isWarn ? 'warn' : 'info');
@@ -956,6 +1028,7 @@
             localStorage.setItem('ss_room' + sessionSuffix, msg.roomCode);
             localStorage.setItem('ss_name' + sessionSuffix, name);
             state = msg.state;
+            $('roleChoiceCard').classList.add('hidden');
             $('loginCard').classList.add('hidden');
             $('controllerSection').classList.remove('hidden');
             $('hdrRoom').textContent = `ROOM ${msg.roomCode}`;
