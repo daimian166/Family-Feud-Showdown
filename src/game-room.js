@@ -1348,7 +1348,7 @@ export class GameRoom extends DurableObject {
         return Response.json({ error: 'Not found' }, { status: 404 });
       }
       return Response.json(
-        { title: this.room.title, teamNames: this.room.teamNames },
+        { title: this.room.title, teamNames: this.room.teamNames, hasHost: this.hasConnectedHost() },
         { headers: { 'Cache-Control': 'no-store' } }
       );
     }

@@ -1491,7 +1491,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ title: r.title, teamNames: r.teamNames }));
+    res.end(JSON.stringify({ title: r.title, teamNames: r.teamNames, hasHost: r.hostSockets.size > 0 }));
     return;
   }
 
