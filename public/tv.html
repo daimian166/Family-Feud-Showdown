@@ -1680,8 +1680,12 @@
               <div class="fm-rows" id="fmRows"></div>
               <div class="fm-total-wrap">
                 <div class="fm-total-box" id="fmTotalBox">
-                  <span>TOTAL</span>
+                  <span id="fmTotalLabel">TOTAL</span>
                   <span id="fmTotal"></span>
+                </div>
+                <div class="fm-total-box" id="fmTotalBox2" style="display:none">
+                  <span id="fmTotalLabel2">TEAM 2</span>
+                  <span id="fmTotal2"></span>
                 </div>
                 <button class="play-cta" id="fmActionBtn" style="display:none;padding:9px 22px;font-size:16px">Start Fast Money</button>
               </div>
@@ -2368,42 +2372,62 @@
       function renderFastMoney() {
         const fm = state.fastMoney;
         if (!fm) return;
-        const p1 = findPlayer(fm.players[0]);
-        const p2 = findPlayer(fm.players[1]);
-        const p1Name = p1?.name || 'Player 1';
-        const p2Name = p2?.name || 'Player 2';
+        const isTie = fm.mode === 'tiebreaker';
+        const p1 = findPlayer(fm.activeP1Id || fm.players[0]);
+        const p2 = findPlayer(fm.activeP2Id || fm.players[1]);
+        const p1Name = p1?.name || (isTie ? state.teamNames[0] : 'Player 1');
+        const p2Name = p2?.name || (isTie ? state.teamNames[1] : 'Player 2');
         const hostOnline = !!(state.hostOwner && state.hostOwner.connected);
         const step = fm.revealStep || 0;
         const maxSteps = fm.maxRevealSteps || (fm.prompts.length * 4);
-
         const qTotal = fm.promptCount || fm.prompts.length || 5;
+        const bonusPts = fm.bonusPoints || 150;
+        const goalPts = fm.goalPoints || 200;
+        const teamLabel = isTie ? `${state.teamNames[0]} VS ${state.teamNames[1]}` : (state.teamNames[fm.team] || 'COMEBACK TEAM');
+
         if (state.phase === 'FAST_MONEY_PLAY') {
           const qNum = Math.min((fm.currentIndex || 0) + 1, qTotal);
-          $('fmColP1').textContent = `1ST • ${p1Name}  •  ${fm.p1Locked ? '✓ LOCKED' : '⏳ ANSWERING'}`;
-          $('fmColP2').textContent = `2ND • ${p2Name}  •  ${fm.p2Locked ? '✓ LOCKED' : '⏳ ANSWERING'}`;
+          $('fmColP1').textContent = isTie
+            ? `${state.teamNames[0]} (${p1Name})  •  ${fm.p1Locked ? '✓ LOCKED' : '⏳ ANSWERING'}`
+            : `1ST • ${p1Name}  •  ${fm.p1Locked ? '✓ LOCKED' : '⏳ ANSWERING'}`;
+          $('fmColP2').textContent = isTie
+            ? `${state.teamNames[1]} (${p2Name})  •  ${fm.p2Locked ? '✓ LOCKED' : '⏳ ANSWERING'}`
+            : `2ND • ${p2Name}  •  ${fm.p2Locked ? '✓ LOCKED' : '⏳ ANSWERING'}`;
           $('fmColP1').classList.toggle('active', !fm.p1Locked);
           $('fmColP2').classList.toggle('active', !fm.p2Locked);
-          $('fmTitle').textContent = `⚡ FAST MONEY — ${state.teamNames[fm.team]} (${qNum} OF ${qTotal})`;
+          $('fmTitle').textContent = isTie
+            ? `⚡ FAST MONEY TIE-BREAKER — QUESTION ${qNum} OF ${qTotal}`
+            : `⚡ FAST MONEY COMEBACK — ${teamLabel} (HIT ${goalPts} FOR +${bonusPts} PTS!)`;
           $('fmSubtitle').textContent = `Question ${qNum}: ${fm.activePromptText || ''}`;
           $('fmActionBtn').style.display = 'none';
         } else {
-          $('fmColP1').textContent = `1ST • ${p1Name}`;
-          $('fmColP2').textContent = `2ND • ${p2Name}`;
+          $('fmColP1').textContent = isTie ? `TEAM 1 • ${state.teamNames[0]}` : `1ST • ${p1Name}`;
+          $('fmColP2').textContent = isTie ? `TEAM 2 • ${state.teamNames[1]}` : `2ND • ${p2Name}`;
           $('fmColP1').classList.toggle('active', state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 1);
           $('fmColP2').classList.toggle('active', state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 2);
 
           if (state.phase === 'FAST_MONEY_PICK') {
-            $('fmTitle').textContent = `⚡ FAST MONEY FINALE — ${state.teamNames[fm.team]}`;
-            $('fmSubtitle').textContent = `${p1Name} & ${p2Name} — Playing for 200 Points!`;
+            $('fmTitle').textContent = isTie
+              ? `⚡ FAST MONEY TIE-BREAKER — ${teamLabel}`
+              : `⚡ FAST MONEY COMEBACK — ${teamLabel}`;
+            $('fmSubtitle').textContent = isTie
+              ? 'Scores are tied! Every teammate gets a question — highest total wins!'
+              : `${p1Name} & ${p2Name} — Score ${goalPts}+ points to earn a +${bonusPts} pt comeback bonus!`;
             $('fmActionBtn').textContent = 'Start Fast Money';
             $('fmActionBtn').style.display = hostOnline ? 'none' : 'inline-flex';
           } else if (state.phase === 'FAST_MONEY_REVEAL') {
             if (step === 0) {
-              $('fmTitle').textContent = `⚡ FAST MONEY TALLY — ${state.teamNames[fm.team]}`;
-              $('fmSubtitle').textContent = 'All answers locked in! Ready to tally scores for 200 Points!';
+              $('fmTitle').textContent = isTie
+                ? `⚡ TIE-BREAKER TALLY — ${teamLabel}`
+                : `⚡ FAST MONEY TALLY — ${teamLabel} (GOAL: ${goalPts} → +${bonusPts} BONUS)`;
+              $('fmSubtitle').textContent = 'All answers locked in! Ready to tally scores!';
             } else {
               const qNum = (fm.activePromptIndex ?? 0) + 1;
-              const who = fm.activeSlot === 1 ? p1Name : p2Name;
+              const rowPr = fm.prompts[fm.activePromptIndex ?? 0];
+              const rowPl = findPlayer(fm.activeSlot === 1 ? rowPr?.p1PlayerId : rowPr?.p2PlayerId);
+              const who = isTie
+                ? `${state.teamNames[fm.activeSlot === 1 ? 0 : 1]}${rowPl ? ' • ' + rowPl.name : ''}`
+                : (rowPl?.name || (fm.activeSlot === 1 ? p1Name : p2Name));
               $('fmTitle').textContent = `⚡ FAST MONEY TALLY • ${who.toUpperCase()} (${qNum} OF ${qTotal})`;
               $('fmSubtitle').textContent = `Question ${qNum}: ${fm.activePromptText || ''}`;
             }
@@ -2412,10 +2436,27 @@
           }
         }
 
-        const runningTotal = fm.runningTotal || 0;
-        const showTotalNum = state.phase === 'FAST_MONEY_REVEAL' && step >= 2;
-        $('fmTotal').textContent = showTotalNum ? String(runningTotal) : '';
-        $('fmTotalBox').classList.toggle('winner', showTotalNum && runningTotal >= 200);
+        if (isTie) {
+          const p1Run = fm.runningP1Total || 0;
+          const p2Run = fm.runningP2Total || 0;
+          const showP1 = state.phase === 'FAST_MONEY_REVEAL' && step >= 2;
+          const showP2 = state.phase === 'FAST_MONEY_REVEAL' && step >= (qTotal * 2 + 2);
+          $('fmTotalLabel').textContent = state.teamNames[0];
+          $('fmTotal').textContent = showP1 ? String(p1Run) : '';
+          $('fmTotalBox').classList.toggle('winner', step >= maxSteps && p1Run > p2Run);
+          $('fmTotalBox2').style.display = 'flex';
+          $('fmTotalLabel2').textContent = state.teamNames[1];
+          $('fmTotal2').textContent = showP2 ? String(p2Run) : '';
+          $('fmTotalBox2').classList.toggle('winner', step >= maxSteps && p2Run > p1Run);
+        } else {
+          const runningTotal = fm.runningTotal || 0;
+          const showTotalNum = state.phase === 'FAST_MONEY_REVEAL' && step >= 2;
+          const wonBonus = showTotalNum && runningTotal >= goalPts;
+          $('fmTotalBox2').style.display = 'none';
+          $('fmTotalLabel').textContent = wonBonus ? `TOTAL (+${bonusPts} BONUS!)` : 'TOTAL';
+          $('fmTotal').textContent = showTotalNum ? String(runningTotal) : '';
+          $('fmTotalBox').classList.toggle('winner', wonBonus);
+        }
 
         const rows = $('fmRows');
         rows.innerHTML = '';

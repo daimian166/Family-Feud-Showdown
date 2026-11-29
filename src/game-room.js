@@ -300,19 +300,36 @@ export class GameRoom extends DurableObject {
         activePromptText = f.prompts[activePromptIndex]?.prompt || null;
       }
       let runningTotal = 0;
+      let runningP1Total = 0;
+      let runningP2Total = 0;
       if (isOver) {
+        runningP1Total = f.p1Total || 0;
+        runningP2Total = f.p2Total || 0;
         runningTotal = f.totalPoints || 0;
       } else if (isReveal) {
         for (let i = 0; i < n; i++) {
-          if (step >= 2 * i + 2) runningTotal += f.p1Answers[i]?.points || 0;
-          if (step >= n * 2 + 2 * i + 2) runningTotal += f.p2Answers[i]?.points || 0;
+          if (step >= 2 * i + 2) runningP1Total += f.p1Answers[i]?.points || 0;
+          if (step >= n * 2 + 2 * i + 2) runningP2Total += f.p2Answers[i]?.points || 0;
         }
+        runningTotal = runningP1Total + runningP2Total;
       }
+      const p1Sched = Array.isArray(f.p1Schedule) && f.p1Schedule.length ? f.p1Schedule : f.prompts.map(() => f.players[0]);
+      const p2Sched = Array.isArray(f.p2Schedule) && f.p2Schedule.length ? f.p2Schedule : f.prompts.map(() => f.players[1]);
+      const activeP1Id = activePromptIndex !== null ? p1Sched[activePromptIndex] : f.players[0];
+      const activeP2Id = activePromptIndex !== null ? p2Sched[activePromptIndex] : f.players[1];
       const p1Locked = isPlay && activePromptIndex !== null ? Boolean(f.p1Answers[activePromptIndex]) : false;
       const p2Locked = isPlay && activePromptIndex !== null ? Boolean(f.p2Answers[activePromptIndex]) : false;
       fm = {
+        mode: f.mode || 'comeback',
+        bonusPoints: f.bonusPoints || 150,
+        goalPoints: f.goalPoints || 200,
+        wonBonus: !!f.wonBonus,
         team: f.team,
         players: f.players,
+        p1Schedule: p1Sched,
+        p2Schedule: p2Sched,
+        activeP1Id,
+        activeP2Id,
         promptCount: n,
         revealStep: step,
         maxRevealSteps: n * 4,
@@ -324,6 +341,10 @@ export class GameRoom extends DurableObject {
         p1DuplicateWarning: f.p1DuplicateWarning || null,
         p2DuplicateWarning: f.p2DuplicateWarning || null,
         runningTotal,
+        runningP1Total,
+        runningP2Total,
+        p1Total: isHost || isOver || (isReveal && step >= n * 2) ? (f.p1Total || 0) : runningP1Total,
+        p2Total: isHost || isOver || (isReveal && step >= n * 4) ? (f.p2Total || 0) : runningP2Total,
         prompts: f.prompts.map((p, i) => {
           const p1AnsShown = isHost || isOver || (isReveal && step >= 2 * i + 1);
           const p1PtsShown = isHost || isOver || (isReveal && step >= 2 * i + 2);
@@ -334,6 +355,8 @@ export class GameRoom extends DurableObject {
           return {
             prompt: isHost ? p.prompt : ((isPlay || isReveal) && activePromptIndex === i ? p.prompt : null),
             topAnswers: isHost ? p.answers : undefined,
+            p1PlayerId: p1Sched[i],
+            p2PlayerId: p2Sched[i],
             p1Guess: p1AnsShown ? (f.p1Answers[i]?.guess ?? null) : null,
             p1Matched: isHost || p1PtsShown ? (f.p1Answers[i]?.matched ?? null) : null,
             p1Points: p1PtsShown ? (f.p1Answers[i]?.points ?? 0) : null,
@@ -865,11 +888,21 @@ export class GameRoom extends DurableObject {
       await this.startRound(this.room.roundIndex + 1);
       return;
     }
+    const isTie = this.room.scores[0] === this.room.scores[1];
+    if (isTie && this.getTeamPlayers(0).length >= 1 && this.getTeamPlayers(1).length >= 1) {
+      this.startFastMoneyPick(null, 'tiebreaker');
+      return;
+    }
     if (this.room.settings.enableFastMoney) {
-      const winnerTeam = this.room.scores[0] >= this.room.scores[1] ? 0 : 1;
-      const teamPlayers = this.getTeamPlayers(winnerTeam);
-      if (teamPlayers.length >= 1) {
-        this.startFastMoneyPick(winnerTeam);
+      const losingTeam = this.room.scores[0] < this.room.scores[1] ? 0 : 1;
+      const losingPlayers = this.getTeamPlayers(losingTeam);
+      if (losingPlayers.length >= 1) {
+        this.startFastMoneyPick(losingTeam, 'comeback');
+        return;
+      }
+      const otherTeam = losingTeam === 0 ? 1 : 0;
+      if (this.getTeamPlayers(otherTeam).length >= 1) {
+        this.startFastMoneyPick(otherTeam, 'comeback');
         return;
       }
     }
@@ -878,15 +911,36 @@ export class GameRoom extends DurableObject {
     this.broadcastState();
   }
 
-  startFastMoneyPick(winnerTeam) {
-    const teamPlayers = this.getTeamPlayers(winnerTeam);
-    const p1 = teamPlayers[0]?.id || null;
-    const p2 = teamPlayers[1]?.id || teamPlayers[0]?.id || null;
+  startFastMoneyPick(team, mode = 'comeback') {
     const set = FAST_MONEY_SETS[this.room.fastMoneySetCursor % FAST_MONEY_SETS.length];
     this.room.fastMoneySetCursor++;
+    let p1 = null;
+    let p2 = null;
+    let p1Schedule = [];
+    let p2Schedule = [];
+    if (mode === 'tiebreaker') {
+      const t0 = this.getTeamPlayers(0);
+      const t1 = this.getTeamPlayers(1);
+      p1 = t0[0]?.id || null;
+      p2 = t1[0]?.id || null;
+      p1Schedule = set.map((_, i) => t0[i % t0.length]?.id || null);
+      p2Schedule = set.map((_, i) => t1[i % t1.length]?.id || null);
+    } else {
+      const teamPlayers = this.getTeamPlayers(team);
+      p1 = teamPlayers[0]?.id || null;
+      p2 = teamPlayers[1]?.id || teamPlayers[0]?.id || null;
+      p1Schedule = set.map(() => p1);
+      p2Schedule = set.map(() => p2);
+    }
     this.room.fastMoney = {
-      team: winnerTeam,
+      mode,
+      bonusPoints: 150,
+      goalPoints: 200,
+      wonBonus: false,
+      team: mode === 'tiebreaker' ? null : team,
       players: [p1, p2],
+      p1Schedule,
+      p2Schedule,
       prompts: set,
       p1Answers: [],
       p2Answers: [],
@@ -894,6 +948,9 @@ export class GameRoom extends DurableObject {
       revealedCount: 0,
       revealStep: 0,
       scoredAwarded: false,
+      awardedDelta: [0, 0],
+      p1Total: 0,
+      p2Total: 0,
       totalPoints: 0,
       duplicateWarning: null
     };
@@ -921,29 +978,34 @@ export class GameRoom extends DurableObject {
     const promptObj = fm.prompts[idx];
     if (!promptObj) return;
 
-    const isSolo = fm.players[0] && fm.players[0] === fm.players[1];
+    const expectedP1 = fm.p1Schedule ? fm.p1Schedule[idx] : fm.players[0];
+    const expectedP2 = fm.p2Schedule ? fm.p2Schedule[idx] : fm.players[1];
+    const isSolo = expectedP1 && expectedP1 === expectedP2;
     let slot = 0;
     if (isSolo) {
-      if (player.id !== fm.players[0]) return;
+      if (player.id !== expectedP1) return;
       slot = !fm.p1Answers[idx] ? 1 : (!fm.p2Answers[idx] ? 2 : 0);
     } else {
-      if (player.id === fm.players[0]) slot = 1;
-      else if (player.id === fm.players[1]) slot = 2;
+      if (player.id === expectedP1) slot = 1;
+      else if (player.id === expectedP2) slot = 2;
       if (slot === 1 && fm.p1Answers[idx]) return;
       if (slot === 2 && fm.p2Answers[idx]) return;
     }
     if (!slot) return;
 
     const guess = String(text || '').trim().slice(0, 50);
-    const otherAns = slot === 1 ? fm.p2Answers[idx] : fm.p1Answers[idx];
-    if (otherAns && guess && isFastMoneyDuplicate(otherAns.guess, guess, promptObj)) {
-      const warn = 'Duplicate answer! Say something else!';
-      if (slot === 1) fm.p1DuplicateWarning = warn;
-      else fm.p2DuplicateWarning = warn;
-      fm.duplicateWarning = warn;
-      this.broadcastFX('buzz');
-      this.broadcastState();
-      return;
+    // Duplicate blocking applies in Comeback mode (same team combining for 200); Tie-Breaker teams answer independently!
+    if (fm.mode !== 'tiebreaker') {
+      const otherAns = slot === 1 ? fm.p2Answers[idx] : fm.p1Answers[idx];
+      if (otherAns && guess && isFastMoneyDuplicate(otherAns.guess, guess, promptObj)) {
+        const warn = 'Duplicate answer! Say something else!';
+        if (slot === 1) fm.p1DuplicateWarning = warn;
+        else fm.p2DuplicateWarning = warn;
+        fm.duplicateWarning = warn;
+        this.broadcastFX('buzz');
+        this.broadcastState();
+        return;
+      }
     }
 
     if (slot === 1) fm.p1DuplicateWarning = null;
@@ -980,6 +1042,7 @@ export class GameRoom extends DurableObject {
     fm.revealedCount = 0;
     fm.revealStep = 0;
     fm.scoredAwarded = false;
+    fm.awardedDelta = [0, 0];
     this.room.phase = 'FAST_MONEY_REVEAL';
     this.room.activePlayerId = null;
     this.broadcastState();
@@ -988,12 +1051,35 @@ export class GameRoom extends DurableObject {
   recalcFastMoneyTotal() {
     const fm = this.room.fastMoney;
     if (!fm) return 0;
-    let total = 0;
+    let p1Total = 0;
+    let p2Total = 0;
     for (let i = 0; i < fm.prompts.length; i++) {
-      total += (fm.p1Answers[i]?.points || 0) + (fm.p2Answers[i]?.points || 0);
+      p1Total += fm.p1Answers[i]?.points || 0;
+      p2Total += fm.p2Answers[i]?.points || 0;
     }
-    fm.totalPoints = total;
-    return total;
+    fm.p1Total = p1Total;
+    fm.p2Total = p2Total;
+    fm.totalPoints = p1Total + p2Total;
+    fm.wonBonus = fm.mode !== 'tiebreaker' && fm.totalPoints >= (fm.goalPoints || 200);
+    return fm.totalPoints;
+  }
+
+  applyFastMoneyFinalScore() {
+    const fm = this.room.fastMoney;
+    if (!fm) return;
+    this.recalcFastMoneyTotal();
+    const prev = Array.isArray(fm.awardedDelta) ? fm.awardedDelta : [0, 0];
+    this.room.scores[0] = Math.max(0, this.room.scores[0] - prev[0]);
+    this.room.scores[1] = Math.max(0, this.room.scores[1] - prev[1]);
+    let nextDelta = [0, 0];
+    if (fm.mode === 'tiebreaker') {
+      nextDelta = [fm.p1Total, fm.p2Total];
+    } else if (fm.wonBonus && (fm.team === 0 || fm.team === 1)) {
+      nextDelta[fm.team] = fm.bonusPoints || 150;
+    }
+    this.room.scores[0] += nextDelta[0];
+    this.room.scores[1] += nextDelta[1];
+    fm.awardedDelta = nextDelta;
   }
 
   revealNextFastMoney() {
@@ -1026,8 +1112,11 @@ export class GameRoom extends DurableObject {
         const pts = entry?.points || 0;
         const newTotal = prevTotal + pts;
         if (pts > 0) {
-          if (prevTotal < 200 && newTotal >= 200) this.broadcastFX('win');
-          else this.broadcastFX('correct');
+          if (fm.mode !== 'tiebreaker' && prevTotal < (fm.goalPoints || 200) && newTotal >= (fm.goalPoints || 200)) {
+            this.broadcastFX('win');
+          } else {
+            this.broadcastFX('correct');
+          }
         } else {
           this.broadcastFX('fm_zero');
         }
@@ -1035,8 +1124,10 @@ export class GameRoom extends DurableObject {
 
       if (nextStep === maxSteps && !fm.scoredAwarded) {
         fm.scoredAwarded = true;
-        this.recalcFastMoneyTotal();
-        this.room.scores[fm.team] += fm.totalPoints;
+        this.applyFastMoneyFinalScore();
+        if (fm.mode === 'tiebreaker' && fm.p1Total !== fm.p2Total) {
+          this.broadcastFX('win');
+        }
       }
       this.broadcastState();
     } else {
@@ -1405,11 +1496,11 @@ export class GameRoom extends DurableObject {
         const pts = Math.max(0, Math.min(100, Math.round(Number(msg.points) || 0)));
         const list = slot === 1 ? fm.p1Answers : fm.p2Answers;
         if (!Number.isNaN(idx) && list[idx]) {
-          const oldTotal = fm.totalPoints || 0;
           list[idx].points = pts;
-          const newTotal = this.recalcFastMoneyTotal();
           if (fm.scoredAwarded) {
-            this.room.scores[fm.team] = Math.max(0, this.room.scores[fm.team] - oldTotal + newTotal);
+            this.applyFastMoneyFinalScore();
+          } else {
+            this.recalcFastMoneyTotal();
           }
           this.broadcastState();
         }

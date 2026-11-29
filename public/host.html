@@ -807,10 +807,12 @@
           const local = isP1 ? next : next - n * 2;
           const rowIdx = Math.floor((local - 1) / 2);
           const isScore = local % 2 === 0;
-          const p1Obj = state.players.find(pl => pl.id === fm.players[0]);
-          const p2Obj = state.players.find(pl => pl.id === fm.players[1]);
-          const who = isP1 ? (p1Obj?.name || 'Player 1') : (p2Obj?.name || 'Player 2');
           const pr = fm.prompts[rowIdx];
+          const plId = isP1 ? (pr?.p1PlayerId || fm.players[0]) : (pr?.p2PlayerId || fm.players[1]);
+          const plObj = state.players.find(pl => pl.id === plId);
+          const who = fm.mode === 'tiebreaker'
+            ? `${state.teamNames[isP1 ? 0 : 1]}${plObj ? ' (' + plObj.name + ')' : ''}`
+            : (plObj?.name || (isP1 ? 'Player 1' : 'Player 2'));
           const guess = isP1 ? (pr?.p1Guess || '—') : (pr?.p2Guess || '—');
           const pts = isP1 ? (pr?.p1Points ?? 0) : (pr?.p2Points ?? 0);
           if (!isScore) return `▶ Show ${who} #${rowIdx + 1}: "${guess}"`;
@@ -938,32 +940,42 @@
         fmCard.classList.toggle('hidden', !showFm);
         if (showFm) {
           const fm = state.fastMoney;
-          const p1Obj = state.players.find(pl => pl.id === fm.players[0]);
-          const p2Obj = state.players.find(pl => pl.id === fm.players[1]);
-          const p1Name = p1Obj?.name || 'Player 1';
-          const p2Name = p2Obj?.name || 'Player 2';
+          const isTie = fm.mode === 'tiebreaker';
+          const bonusPts = fm.bonusPoints || 150;
+          const goalPts = fm.goalPoints || 200;
+          const nameOf = (pid, fallback) => state.players.find(pl => pl.id === pid)?.name || fallback;
+          const p1Name = nameOf(fm.activeP1Id || fm.players[0], isTie ? state.teamNames[0] : 'Player 1');
+          const p2Name = nameOf(fm.activeP2Id || fm.players[1], isTie ? state.teamNames[1] : 'Player 2');
           const fmBody = $('fmHostBody');
           fmBody.innerHTML = '';
 
           if (state.phase === 'FAST_MONEY_PICK') {
-            $('fmHostTitle').textContent = `⚡ FAST MONEY SETUP — ${state.teamNames[fm.team]}`;
-            $('fmHostTotalBadge').textContent = `${p1Name} & ${p2Name}`;
+            $('fmHostTitle').textContent = isTie
+              ? `⚡ TIE-BREAKER SETUP — ${state.teamNames[0]} VS ${state.teamNames[1]}`
+              : `⚡ COMEBACK FAST MONEY — ${state.teamNames[fm.team]}`;
+            $('fmHostTotalBadge').textContent = isTie ? 'Head-to-Head' : `Goal ${goalPts} → +${bonusPts}`;
             const wrap = document.createElement('div');
             wrap.innerHTML = `
               <div style="padding:10px 12px;border-radius:10px;background:rgba(99,226,255,0.12);border:1.5px solid var(--cyan);margin-bottom:10px;font-size:13px;font-weight:700;color:#e0f9ff">
-                ⚡ <strong>${esc(p1Name)}</strong> and <strong>${esc(p2Name)}</strong> will answer all 5 questions simultaneously! Their answers stay hidden on TV until you tally scores.
+                ${isTie
+                  ? `⚡ Scores are tied! <strong>${esc(state.teamNames[0])}</strong> vs <strong>${esc(state.teamNames[1])}</strong> — teammates rotate across all 5 questions simultaneously!`
+                  : `⚡ Losing team (<strong>${esc(state.teamNames[fm.team])}</strong>) enters Comeback Fast Money! Score <strong>${goalPts}+ pts</strong> to win a <strong>+${bonusPts} pt bonus</strong>!`}
               </div>
               <div style="display:grid;gap:6px;margin-bottom:12px">
-                ${fm.prompts.map((pr, i) => `<div style="padding:7px 10px;border-radius:8px;background:#030c2e;border:1px solid rgba(120,175,255,0.3);font-size:13px"><strong>Question ${i + 1}:</strong> ${esc(pr.prompt || '')}</div>`).join('')}
+                ${fm.prompts.map((pr, i) => {
+                  const n1 = nameOf(pr.p1PlayerId, 'P1');
+                  const n2 = nameOf(pr.p2PlayerId, 'P2');
+                  return `<div style="padding:7px 10px;border-radius:8px;background:#030c2e;border:1px solid rgba(120,175,255,0.3);font-size:13px"><strong>Q${i + 1}:</strong> ${esc(pr.prompt || '')} <span style="color:var(--gold);font-size:11px;font-weight:800">[${esc(n1)} &amp; ${esc(n2)}]</span></div>`;
+                }).join('')}
               </div>
-              <button type="button" class="btn gold" id="fmStartP1InlineBtn">▶ Start Fast Money (${esc(p1Name)} &amp; ${esc(p2Name)})</button>
+              <button type="button" class="btn gold" id="fmStartP1InlineBtn">▶ Start ${isTie ? 'Tie-Breaker' : 'Fast Money'}</button>
             `;
             fmBody.appendChild(wrap);
             wrap.querySelector('#fmStartP1InlineBtn').onclick = () => sendHost('start_fast_money');
           } else if (state.phase === 'FAST_MONEY_PLAY') {
             const curIdx = Math.min(fm.currentIndex || 0, fm.prompts.length - 1);
             const curPrompt = fm.prompts[curIdx];
-            $('fmHostTitle').textContent = `⚡ FAST MONEY LIVE — BOTH PLAYERS ANSWERING`;
+            $('fmHostTitle').textContent = isTie ? `⚡ TIE-BREAKER LIVE — BOTH TEAMS ANSWERING` : `⚡ FAST MONEY COMEBACK — BOTH PLAYERS ANSWERING`;
             $('fmHostTotalBadge').textContent = `Q${curIdx + 1} / ${fm.prompts.length}`;
 
             const wrap = document.createElement('div');
@@ -973,11 +985,11 @@
                 <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;line-height:1.25">Question ${curIdx + 1}: ${esc(curPrompt?.prompt || '')}</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
                   <div style="padding:8px 10px;border-radius:8px;background:${fm.p1Locked ? 'rgba(34,229,139,0.16)' : '#030c2e'};border:1px solid ${fm.p1Locked ? 'var(--green)' : 'rgba(120,175,255,0.3)'};font-size:12px">
-                    <div style="font-weight:800;color:var(--muted)">1ST • ${esc(p1Name)}</div>
+                    <div style="font-weight:800;color:var(--muted)">${isTie ? esc(state.teamNames[0]) + ' • ' : '1ST • '}${esc(p1Name)}</div>
                     <div style="font-weight:800;color:${fm.p1Locked ? 'var(--green)' : 'var(--gold)'};margin-top:2px">${fm.p1Locked ? '✓ Locked: "' + esc(curPrompt?.p1Guess || '') + '"' : '⏳ Typing...'}</div>
                   </div>
                   <div style="padding:8px 10px;border-radius:8px;background:${fm.p2Locked ? 'rgba(34,229,139,0.16)' : '#030c2e'};border:1px solid ${fm.p2Locked ? 'var(--green)' : 'rgba(120,175,255,0.3)'};font-size:12px">
-                    <div style="font-weight:800;color:var(--muted)">2ND • ${esc(p2Name)}</div>
+                    <div style="font-weight:800;color:var(--muted)">${isTie ? esc(state.teamNames[1]) + ' • ' : '2ND • '}${esc(p2Name)}</div>
                     <div style="font-weight:800;color:${fm.p2Locked ? 'var(--green)' : 'var(--gold)'};margin-top:2px">${fm.p2Locked ? '✓ Locked: "' + esc(curPrompt?.p2Guess || '') + '"' : '⏳ Typing...'}</div>
                   </div>
                 </div>
@@ -986,8 +998,10 @@
                 ${fm.prompts.map((pr, i) => {
                   const done = i < (fm.currentIndex || 0);
                   const active = i === curIdx;
+                  const n1 = nameOf(pr.p1PlayerId, 'P1');
+                  const n2 = nameOf(pr.p2PlayerId, 'P2');
                   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:${active ? 'rgba(56,189,248,0.18)' : '#030c2e'};border:1px solid ${active ? 'var(--cyan)' : 'rgba(120,175,255,0.25)'};font-size:12px">
-                    <span><strong>Q${i + 1}:</strong> ${esc(pr.prompt || '')}</span>
+                    <span><strong>Q${i + 1}:</strong> ${esc(pr.prompt || '')} <em style="color:var(--muted)">(${esc(n1)} / ${esc(n2)})</em></span>
                     <span style="font-weight:800;color:${done ? 'var(--green)' : (active ? 'var(--gold)' : 'var(--muted)')};white-space:nowrap">${done ? '✓ Both Locked' : (active ? '● LIVE' : 'Pending')}</span>
                   </div>`;
                 }).join('')}
@@ -997,8 +1011,10 @@
           } else if (state.phase === 'FAST_MONEY_REVEAL') {
             const step = fm.revealStep || 0;
             const maxSteps = fm.maxRevealSteps || fm.prompts.length * 4;
-            $('fmHostTitle').textContent = `⚡ FAST MONEY TALLY — HOST REVEAL CONTROL`;
-            $('fmHostTotalBadge').textContent = `TV: ${fm.runningTotal || 0} • Final: ${fm.totalPoints || 0} / 200`;
+            $('fmHostTitle').textContent = isTie ? `⚡ TIE-BREAKER TALLY — HOST REVEAL CONTROL` : `⚡ FAST MONEY COMEBACK TALLY — HOST CONTROL`;
+            $('fmHostTotalBadge').textContent = isTie
+              ? `${state.teamNames[0]}: ${fm.p1Total || 0} vs ${state.teamNames[1]}: ${fm.p2Total || 0}`
+              : `TV: ${fm.runningTotal || 0} • Final: ${fm.totalPoints || 0}/${goalPts} (${(fm.totalPoints || 0) >= goalPts ? '+' + bonusPts + ' BONUS!' : '+0'})`;
 
             const stepBtn = document.createElement('button');
             stepBtn.type = 'button';
@@ -1026,8 +1042,8 @@
               const cols = document.createElement('div');
               cols.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
               [
-                { slot: 1, who: p1Name, guess: pr.p1Guess, pts: pr.p1Points ?? 0, shown: step >= 2 * i + 2 },
-                { slot: 2, who: p2Name, guess: pr.p2Guess, pts: pr.p2Points ?? 0, shown: step >= fm.prompts.length * 2 + 2 * i + 2 }
+                { slot: 1, who: (isTie ? state.teamNames[0] + ' • ' : '') + nameOf(pr.p1PlayerId, 'P1'), guess: pr.p1Guess, pts: pr.p1Points ?? 0, shown: step >= 2 * i + 2 },
+                { slot: 2, who: (isTie ? state.teamNames[1] + ' • ' : '') + nameOf(pr.p2PlayerId, 'P2'), guess: pr.p2Guess, pts: pr.p2Points ?? 0, shown: step >= fm.prompts.length * 2 + 2 * i + 2 }
               ].forEach(c => {
                 const box = document.createElement('div');
                 box.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:7px;background:${c.shown ? 'rgba(34,229,139,0.12)' : 'rgba(255,255,255,0.04)'};border:1px solid ${c.shown ? 'rgba(34,229,139,0.4)' : 'rgba(255,255,255,0.12)'}`;

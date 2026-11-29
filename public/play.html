@@ -1544,35 +1544,47 @@
 
         if (state.phase.startsWith('FAST_MONEY')) {
           const fm = state.fastMoney;
+          const isTie = fm.mode === 'tiebreaker';
+          const bonusPts = fm.bonusPoints || 150;
+          const goalPts = fm.goalPoints || 200;
           const card = document.createElement('div');
           card.className = 'card accent-gold';
           if (state.phase === 'FAST_MONEY_PICK') {
             const p1 = playerById(fm.players[0]);
             const p2 = playerById(fm.players[1]);
-            card.innerHTML = `
-              <div style="text-align:center">
-                <h2>⚡ Fast Money Finale</h2>
-                <p style="color:var(--neon-gold);font-weight:700">${esc(state.teamNames[fm.team])} plays for 200 pts!</p>
-                <p style="font-size:13px;color:var(--muted)">${p1 ? esc(p1.name) : 'P1'} &amp; ${p2 ? esc(p2.name) : 'P2'} answer 5 questions simultaneously!</p>
-                ${p.id === fm.players[0] ? '<button class="btn gold" id="startFmBtn">Start Fast Money</button>' : ''}
-              </div>`;
+            card.innerHTML = isTie
+              ? `<div style="text-align:center">
+                  <h2>⚡ Fast Money Tie-Breaker!</h2>
+                  <p style="color:var(--neon-gold);font-weight:700">${esc(state.teamNames[0])} vs ${esc(state.teamNames[1])}</p>
+                  <p style="font-size:13px;color:var(--muted)">Every teammate gets a question! Highest total breaks the tie and wins!</p>
+                  ${p.id === fm.players[0] ? '<button class="btn gold" id="startFmBtn">Start Tie-Breaker</button>' : ''}
+                </div>`
+              : `<div style="text-align:center">
+                  <h2>⚡ Fast Money Comeback!</h2>
+                  <p style="color:var(--neon-gold);font-weight:700">${esc(state.teamNames[fm.team])} plays for ${goalPts} pts → +${bonusPts} pt Bonus!</p>
+                  <p style="font-size:13px;color:var(--muted)">${p1 ? esc(p1.name) : 'P1'} &amp; ${p2 ? esc(p2.name) : 'P2'} answer 5 questions simultaneously!</p>
+                  ${p.id === fm.players[0] ? '<button class="btn gold" id="startFmBtn">Start Fast Money</button>' : ''}
+                </div>`;
             root.appendChild(card);
             const b = card.querySelector('#startFmBtn');
             if (b) b.onclick = () => send({ type: 'host_action', action: 'start_fast_money' });
           } else if (state.phase === 'FAST_MONEY_PLAY') {
             const totalQ = fm.promptCount || fm.prompts.length || 5;
-            const qNum = Math.min((fm.currentIndex || 0) + 1, totalQ);
-            const isSolo = fm.players[0] && fm.players[0] === fm.players[1];
-            const isP1 = fm.players[0] === p.id;
-            const isP2 = !isSolo && fm.players[1] === p.id;
+            const curIdx = Math.min(fm.currentIndex || 0, totalQ - 1);
+            const qNum = curIdx + 1;
+            const activeP1 = fm.activeP1Id || fm.players[0];
+            const activeP2 = fm.activeP2Id || fm.players[1];
+            const isSolo = activeP1 && activeP1 === activeP2;
+            const isP1 = activeP1 === p.id;
+            const isP2 = !isSolo && activeP2 === p.id;
             const isParticipant = isP1 || isP2;
-            const p1Obj = playerById(fm.players[0]);
-            const p2Obj = playerById(fm.players[1]);
+            const p1Obj = playerById(activeP1);
+            const p2Obj = playerById(activeP2);
 
             if (isParticipant) {
               const myLocked = isSolo ? (fm.p1Locked && fm.p2Locked) : (isP1 ? fm.p1Locked : fm.p2Locked);
               const myWarn = isSolo ? (fm.p2DuplicateWarning || fm.p1DuplicateWarning) : (isP1 ? fm.p1DuplicateWarning : fm.p2DuplicateWarning);
-              const otherName = isP1 ? (p2Obj?.name || 'your teammate') : (p1Obj?.name || 'your teammate');
+              const otherName = isP1 ? (p2Obj?.name || 'the other player') : (p1Obj?.name || 'the other player');
 
               if (myLocked) {
                 card.innerHTML = `
@@ -1582,11 +1594,13 @@
                     <p style="color:var(--cyan);font-weight:700;margin:8px 0 0">⏳ Waiting for ${esc(otherName)} to lock in...</p>
                   </div>`;
               } else {
-                const subNote = isSolo && fm.p1Locked
-                  ? 'Give a 2nd DIFFERENT answer for this question!'
-                  : 'Both players answer at the same time — your answer stays hidden until the tally!';
+                const subNote = isTie
+                  ? `Representing ${esc(state.teamNames[isP1 ? 0 : 1])} — lock in your best survey answer!`
+                  : (isSolo && fm.p1Locked
+                      ? 'Give a 2nd DIFFERENT answer for this question!'
+                      : `Score ${goalPts}+ combined pts for a +${bonusPts} comeback bonus! Answers stay hidden until tally.`);
                 card.innerHTML = `
-                  <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ FAST MONEY • QUESTION ${qNum} OF ${totalQ}</div>
+                  <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ ${isTie ? 'TIE-BREAKER' : 'FAST MONEY'} • QUESTION ${qNum} OF ${totalQ}</div>
                   <h2 style="margin-top:6px;color:#fff">Question ${qNum}: ${esc(fm.activePromptText || '')}</h2>
                   <p style="margin:4px 0 8px;font-size:12px;color:var(--muted)">${subNote}</p>
                   ${myWarn ? `<div class="err" style="margin-bottom:8px">🚨 ${esc(myWarn)}</div>` : ''}
@@ -1594,22 +1608,40 @@
                 renderAnswerForm(card, isSolo && fm.p1Locked ? `2nd Answer for Q${qNum}` : `Your Answer for Q${qNum}`, 'Type fast...', txt => send({ type: 'submit_answer', text: txt }));
               }
             } else {
+              const mySched = p.team === 0 ? (fm.p1Schedule || []) : (fm.p2Schedule || []);
+              const nextTurnIdx = mySched.findIndex((id, i) => i > curIdx && id === p.id);
+              const nextNote = isTie && nextTurnIdx >= 0
+                ? `<p style="color:var(--cyan);font-weight:700;margin:6px 0 0">🎯 Get ready — you are up on Question ${nextTurnIdx + 1}!</p>`
+                : '';
               card.innerHTML = `
                 <div style="text-align:center">
-                  <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ FAST MONEY • QUESTION ${qNum} OF ${totalQ}</div>
+                  <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ ${isTie ? 'TIE-BREAKER' : 'FAST MONEY'} • QUESTION ${qNum} OF ${totalQ}</div>
                   <h2 style="margin-top:6px;color:#fff">Question ${qNum}: ${esc(fm.activePromptText || '')}</h2>
                   <p style="color:var(--muted);margin:8px 0 0">${p1Obj ? esc(p1Obj.name) : 'Player 1'} (${fm.p1Locked ? '✓ Locked' : '⏳ Typing'}) &amp; ${p2Obj ? esc(p2Obj.name) : 'Player 2'} (${fm.p2Locked ? '✓ Locked' : '⏳ Typing'})</p>
+                  ${nextNote}
                 </div>`;
             }
             root.appendChild(card);
           } else if (state.phase === 'FAST_MONEY_REVEAL') {
-            const running = fm.runningTotal || 0;
-            card.innerHTML = `
-              <div style="text-align:center">
-                <h2>⚡ Fast Money Tally</h2>
-                <div style="font-family:'Oswald',sans-serif;font-size:34px;font-weight:700;color:${running >= 200 ? 'var(--green)' : 'var(--neon-gold)'};margin:4px 0">${running} / 200</div>
-                <p style="color:var(--muted);margin:0">${fm.activePromptText ? esc(fm.activePromptText) : 'Watch the TV screen as the Host reveals each answer!'}</p>
-              </div>`;
+            if (isTie) {
+              card.innerHTML = `
+                <div style="text-align:center">
+                  <h2>⚡ Tie-Breaker Tally</h2>
+                  <div style="font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;color:var(--neon-gold);margin:6px 0">
+                    ${esc(state.teamNames[0])}: ${fm.runningP1Total || 0} &nbsp;—&nbsp; ${esc(state.teamNames[1])}: ${fm.runningP2Total || 0}
+                  </div>
+                  <p style="color:var(--muted);margin:0">${fm.activePromptText ? esc(fm.activePromptText) : 'Watch the TV screen as the Host reveals each answer!'}</p>
+                </div>`;
+            } else {
+              const running = fm.runningTotal || 0;
+              card.innerHTML = `
+                <div style="text-align:center">
+                  <h2>⚡ Fast Money Comeback Tally</h2>
+                  <div style="font-family:'Oswald',sans-serif;font-size:34px;font-weight:700;color:${running >= goalPts ? 'var(--green)' : 'var(--neon-gold)'};margin:4px 0">${running} / ${goalPts}</div>
+                  <p style="font-size:12px;font-weight:800;color:${running >= goalPts ? 'var(--green)' : 'var(--cyan)'};margin:0 0 6px">${running >= goalPts ? `🎉 +${bonusPts} BONUS POINTS EARNED!` : `Hit ${goalPts} pts for a +${bonusPts} pt bonus!`}</p>
+                  <p style="color:var(--muted);margin:0">${fm.activePromptText ? esc(fm.activePromptText) : 'Watch the TV screen as the Host reveals each answer!'}</p>
+                </div>`;
+            }
             root.appendChild(card);
           }
           return;
