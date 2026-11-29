@@ -135,8 +135,9 @@
         <button class="btn" id="sizePcBtn" title="Full PC width">💻 PC</button>
         <span style="opacity:0.3">|</span>
         <button class="btn gold" id="newTestBtn">↻ Fresh Room</button>
-        <button class="btn" id="stageFastMoneyBtn" style="background:linear-gradient(180deg,#a855f7,#7e22ce);border-color:#d8b4fe;color:#fff" title="Jump straight past Lobby into Fast Money Player 1 answering screen">⚡ Stage Fast Money</button>
-        <button class="btn" id="stageTallyBtn" style="background:linear-gradient(180deg,#0ea5e9,#0369a1);border-color:#7dd3fc;color:#fff" title="Auto-fill 5 P1 + 5 P2 answers and jump straight to the Fast Money LCD Tally Board">⚡ Stage FM Tally</button>
+        <button class="btn" id="stageFastMoneyBtn" style="background:linear-gradient(180deg,#a855f7,#7e22ce);border-color:#d8b4fe;color:#fff" title="Jump straight into Comeback Fast Money (losing team playing for +150 bonus)">⚡ Comeback FM</button>
+        <button class="btn" id="stageTieBtn" style="background:linear-gradient(180deg,#f59e0b,#b45309);border-color:#fde68a;color:#fff" title="Jump straight into Tie-Breaker Fast Money (Team Blue vs Team Gold)">⚡ Tie-Breaker</button>
+        <button class="btn" id="stageTallyBtn" style="background:linear-gradient(180deg,#0ea5e9,#0369a1);border-color:#7dd3fc;color:#fff" title="Auto-fill 5 P1 + 5 P2 answers and jump straight to the Fast Money LCD Tally Board">⚡ FM Tally</button>
         <a class="btn" id="openHostTab" href="/host" target="_blank">Host ↗</a>
         <a class="btn" id="openPlayTab" href="/play" target="_blank">Player ↗</a>
         <a class="btn" href="/" target="_blank">TV ↗</a>
@@ -217,17 +218,20 @@
     function runFastMoneyStager(code, pin, targetMode) {
       if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
       const fmBtn = document.getElementById('stageFastMoneyBtn');
+      const tieBtn = document.getElementById('stageTieBtn');
       const tallyBtn = document.getElementById('stageTallyBtn');
-      const activeBtn = targetMode === 'tally' ? tallyBtn : fmBtn;
-      const origText = targetMode === 'tally' ? '⚡ Stage FM Tally' : '⚡ Stage Fast Money';
+      const activeBtn = targetMode === 'tally' ? tallyBtn : (targetMode === 'tiebreaker' ? tieBtn : fmBtn);
       activeBtn.textContent = '⚡ Staging...';
       fmBtn.disabled = true;
+      tieBtn.disabled = true;
       tallyBtn.disabled = true;
 
       function finishStaging(tab) {
-        fmBtn.textContent = '⚡ Stage Fast Money';
-        tallyBtn.textContent = '⚡ Stage FM Tally';
+        fmBtn.textContent = '⚡ Comeback FM';
+        tieBtn.textContent = '⚡ Tie-Breaker';
+        tallyBtn.textContent = '⚡ FM Tally';
         fmBtn.disabled = false;
+        tieBtn.disabled = false;
         tallyBtn.disabled = false;
         if (tab) setTab(tab);
         if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
@@ -272,10 +276,16 @@
             }
           } else if ((st.phase === 'ROUND_INTRO' || st.phase === 'FACEOFF') && !sentAward) {
             sentAward = true;
-            ws.send(JSON.stringify({ type: 'host_action', action: 'toggle_tile', tileIndex: 0 }));
-            setTimeout(() => {
+            if (targetMode === 'tiebreaker') {
+              // Tie 0-0 -> enters Tie-Breaker Fast Money!
               ws.send(JSON.stringify({ type: 'host_action', action: 'award_round', team: 0 }));
-            }, 100);
+            } else {
+              // Award Round 1 to Team Gold so Team Blue (Alex & Jordan) is the losing team -> Comeback Fast Money!
+              ws.send(JSON.stringify({ type: 'host_action', action: 'toggle_tile', tileIndex: 0 }));
+              setTimeout(() => {
+                ws.send(JSON.stringify({ type: 'host_action', action: 'award_round', team: 1 }));
+              }, 100);
+            }
           } else if (st.phase === 'ROUND_END' && !sentNext) {
             sentNext = true;
             setTimeout(() => {
@@ -287,7 +297,7 @@
               ws.send(JSON.stringify({ type: 'host_action', action: 'start_fast_money' }));
             }, 100);
           } else if (st.phase === 'FAST_MONEY_PLAY') {
-            if (targetMode === 'fastmoney') {
+            if (targetMode === 'fastmoney' || targetMode === 'tiebreaker') {
               finishStaging('players');
               return;
             }
@@ -335,18 +345,19 @@
     function loadStudio(opts = {}) {
       if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
       const stageMode = opts.stageMode || '';
-      const isFm = stageMode === 'fastmoney' || stageMode === 'tally';
+      const isStaged = stageMode === 'fastmoney' || stageMode === 'tally' || stageMode === 'tiebreaker';
+      const isComeback = stageMode === 'fastmoney' || stageMode === 'tally';
       const code = randomCode();
       const pin = randomPin();
       const bust = Date.now();
-      const p2Team = isFm ? 0 : 1;
-      const readyFlag = isFm ? '&autoready=1' : '';
+      const p2Team = isComeback ? 0 : 1;
+      const readyFlag = isStaged ? '&autoready=1' : '';
       document.getElementById('codeLbl').textContent = code;
       document.getElementById('pinLbl').textContent = pin;
-      document.getElementById('p2Lbl').textContent = isFm
+      document.getElementById('p2Lbl').textContent = isComeback
         ? '📱 Phone 2 — Jordan (Team Blue)'
         : '📱 Phone 2 — Jordan (Team Gold)';
-      document.getElementById('p2Lbl').className = 'phone-lbl ' + (isFm ? 'blue' : 'gold');
+      document.getElementById('p2Lbl').className = 'phone-lbl ' + (isComeback ? 'blue' : 'gold');
       document.getElementById('openHostTab').href = `/host?room=${code}&pin=${pin}`;
       document.getElementById('openPlayTab').href = `/play?room=${code}`;
       document.getElementById('tvFrame').src = `/tv?room=${code}&pin=${pin}&v=${bust}`;
@@ -355,15 +366,17 @@
         document.getElementById('hostFrame').src = `/host?room=${code}&pin=${pin}&name=Steve&autojoin=1&v=${bust}`;
         document.getElementById('p1Frame').src = `/play?room=${code}&slot=1&name=Alex&team=0&autojoin=1${readyFlag}&v=${bust}`;
         document.getElementById('p2Frame').src = `/play?room=${code}&slot=2&name=Jordan&team=${p2Team}&autojoin=1${readyFlag}&v=${bust}`;
-        if (isFm) setTimeout(() => runFastMoneyStager(code, pin, stageMode), 350);
+        if (isStaged) setTimeout(() => runFastMoneyStager(code, pin, stageMode), 350);
       });
     }
     document.getElementById('newTestBtn').onclick = () => loadStudio({ stageMode: '' });
     document.getElementById('stageFastMoneyBtn').onclick = () => loadStudio({ stageMode: 'fastmoney' });
+    document.getElementById('stageTieBtn').onclick = () => loadStudio({ stageMode: 'tiebreaker' });
     document.getElementById('stageTallyBtn').onclick = () => loadStudio({ stageMode: 'tally' });
 
     const qs = new URLSearchParams(location.search);
-    const initStage = qs.get('stage') === 'tally' ? 'tally' : (qs.get('stage') === 'fastmoney' ? 'fastmoney' : '');
+    const sParam = qs.get('stage');
+    const initStage = ['tally', 'fastmoney', 'tiebreaker'].includes(sParam) ? sParam : '';
     loadStudio({ stageMode: initStage });
   </script>
 </body>
