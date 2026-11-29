@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Survey Showdown Live — Game Host / Owner Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet" media="print" onload="this.media='all'" />
+  <style>
+    :root {
+      --bg: #020822;
+      --card: rgba(6, 17, 56, 0.92);
+      --cyan: #22d3ee;
+      --gold: #ffd45c;
+      --orange: #ff921c;
+      --red: #ff2b4a;
+      --green: #22e58b;
+      --text: #ffffff;
+      --muted: #9ebae3;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: radial-gradient(ellipse 100% 50% at 50% 0%, #0d3296 0%, #041247 50%, #020822 100%);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      touch-action: manipulation;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2.5px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 12px 14px max(32px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .host-login-wrap {
+      width: 100%;
+      max-width: 480px;
+      margin: 10px auto;
+    }
+
+    .host-console-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .host-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    @media (max-width: 390px) {
+      .grid4 {
+        grid-template-columns: 1fr 1fr;
+      }
+      .hud-score strong {
+        font-size: 22px;
+      }
+    }
+
+    @media (min-width: 860px) {
+      .shell {
+        max-width: 1180px;
+        padding: 18px 24px 40px;
+        gap: 16px;
+      }
+      .host-login-wrap {
+        margin: 28px auto;
+      }
+      .host-console-grid {
+        display: grid;
+        grid-template-columns: 1.18fr 1fr;
+        align-items: start;
+        gap: 16px;
+      }
+      .host-full-span {
+        grid-column: 1 / -1;
+      }
+      .card {
+        padding: 18px;
+      }
+      .ans-text {
+        font-size: 16px;
+      }
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(4, 12, 42, 0.92);
+      border: 2px solid var(--cyan);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.25);
+    }
+
+    .brand {
+      font-family: 'Oswald', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .badge {
+      background: rgba(34, 211, 238, 0.16);
+      border: 1.5px solid var(--cyan);
+      color: #cffafe;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.1em;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid rgba(96, 165, 250, 0.4);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .card.highlight {
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.18), 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .card.warn {
+      border-color: var(--red);
+      background: rgba(64, 10, 26, 0.92);
+    }
+
+    .sec-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .input,
+    select.input {
+      width: 100%;
+      background: #020924;
+      border: 1.5px solid #4a7ee0;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .input:focus {
+      border-color: var(--cyan);
+    }
+
+    .input.code {
+      text-align: center;
+      font-family: 'Oswald', sans-serif;
+      font-size: 26px;
+      letter-spacing: 0.24em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    label.lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 10px 0 5px;
+    }
+
+    label.lbl:first-child {
+      margin-top: 0;
+    }
+
+    .btn {
+      border: 1.5px solid #6ba6ff;
+      background: linear-gradient(180deg, #2563eb, #0c2f8a);
+      color: #fff;
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.08s, filter 0.12s;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.gold {
+      background: linear-gradient(180deg, #ffe787, #e0820d);
+      color: #1b0e00;
+      border-color: #fff6c2;
+    }
+
+    .btn.green {
+      background: linear-gradient(180deg, #34d399, #059669);
+      color: #032114;
+      border-color: #a7f3d0;
+    }
+
+    .btn.red {
+      background: linear-gradient(180deg, #ff4763, #b90b28);
+      border-color: #ffc2cc;
+    }
+
+    .btn.ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn.sm {
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 7px;
+    }
+
+    .grid4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    /* Live Score & Timer Strip */
+    .hud-strip {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+      text-align: center;
+    }
+
+    .hud-score {
+      background: rgba(2, 9, 36, 0.78);
+      border: 1.5px solid rgba(96, 165, 250, 0.35);
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    .hud-score small {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .hud-score strong {
+      font-family: 'Oswald', sans-serif;
+      font-size: 26px;
+      color: #fff;
+    }
+
+    .hud-center {
+      background: linear-gradient(180deg, #1b65ff, #0729a6);
+      border: 2px solid #bae6fd;
+      border-radius: 12px;
+      padding: 6px 14px;
+    }
+
+    .hud-center small {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      color: #dbeafe;
+    }
+
+    .hud-center strong {
+      font-family: 'Oswald', sans-serif;
+      font-size: 24px;
+      color: #fff;
+    }
+
+    /* Secret Answer Key Cue Card */
+    .ans-key-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-top: 6px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(125, 185, 255, 0.35);
+      background: rgba(3, 11, 44, 0.85);
+      cursor: pointer;
+    }
+
+    .ans-key-row.revealed {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.25), rgba(14, 68, 204, 0.45));
+      border-color: var(--green);
+    }
+
+    .ans-rank {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #0d2b82;
+      border: 1.5px solid #96c5ff;
+      display: grid;
+      place-items: center;
+      font-family: 'Oswald', sans-serif;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .ans-text {
+      flex: 1;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .ans-pts {
+      font-family: 'Oswald', sans-serif;
+      font-size: 18px;
+      color: var(--gold);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .ans-state {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .ans-state.on {
+      background: rgba(34, 229, 139, 0.2);
+      color: #86efac;
+      border: 1px solid var(--green);
+    }
+
+    .ans-state.off {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+
+    /* Roster Row */
+    .roster-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(2, 9, 36, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-top: 6px;
+    }
+
+    .r-av {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.08);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .r-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .r-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .r-name {
+      font-weight: 800;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .r-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .chip-btn.danger {
+      border-color: rgba(255, 43, 74, 0.6);
+      color: #fda4af;
+    }
+
+    .err {
+      color: #ff9aa8;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand" id="hostBrand">🎤 GAME HOST CONSOLE</div>
+      <div class="badge" id="hdrStatus">OWNER LOGIN</div>
+    </div>
+
+    <!-- HOST LOGIN -->
+    <section class="card highlight host-login-wrap" id="loginCard">
+      <h2 style="margin:0 0 4px;font-family:'Oswald',sans-serif;font-size:24px;color:var(--gold)">Manage The Show</h2>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">
+        Log in as the <strong>Owner / Game Host</strong> to see the secret answer key, judge close answers, control
+        rounds, and trigger TV sound cues — without taking a player seat.
+      </p>
+      <form id="hostLoginForm">
+        <label class="lbl" for="roomInput">4-Letter Room Code</label>
+        <input class="input code" id="roomInput" maxlength="4" placeholder="ABCD" autocomplete="off" required />
+
+        <label class="lbl" for="pinInput">4-Digit Host PIN (shown on TV)</label>
+        <input class="input code" id="pinInput" maxlength="4" inputmode="numeric" placeholder="0000" autocomplete="off"
+          required />
+
+        <label class="lbl" for="hostNameInput">Host Name</label>
+        <input class="input" id="hostNameInput" maxlength="20" placeholder="Steve / Host" value="Game Host" />
+
+        <div class="err" id="loginErr"></div>
+        <button class="btn gold" type="submit" style="width:100%;margin-top:14px">Open Host Director Console →</button>
+      </form>
+      <div style="text-align:center;margin-top:12px">
+        <a href="/play" style="font-size:13px;font-weight:700;color:var(--cyan);text-decoration:none">← Playing on a
+          team instead? Join as Player</a>
+      </div>
+    </section>
+
+    <!-- LIVE HOST CONSOLE -->
+    <section id="consoleSection" class="host-console-grid hidden">
+      <!-- LIVE HOST APPROVAL CARD (appears whenever a player submits a guess!) -->
+      <div class="card host-full-span hidden" id="pendingJudgeCard"
+        style="border:2.5px solid var(--gold);background:linear-gradient(165deg,rgba(14,40,118,0.97),rgba(6,16,54,0.98));box-shadow:0 0 32px rgba(255,212,92,0.35)">
+        <div class="sec-title" style="color:var(--gold)">
+          <span>🎤 SURVEY SAYS... HOST APPROVAL</span>
+          <span id="pendingPhaseTag">AWAITING CALL</span>
+        </div>
+        <div id="pendingPlayerLabel"
+          style="font-size:12px;font-weight:800;color:var(--cyan);text-transform:uppercase;letter-spacing:0.08em"></div>
+        <div id="pendingGuessQuote"
+          style="font-family:'Oswald',sans-serif;font-size:26px;font-weight:700;color:#fff;margin:4px 0 10px;line-height:1.15">
+        </div>
+        <div id="pendingPrimaryAction" style="margin-bottom:8px"></div>
+        <div
+          style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin:8px 0 6px">
+          Or Override / Match To Any Board Answer:</div>
+        <div id="pendingTilesGrid" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+        <div class="grid2">
+          <button class="btn sm red" id="pendingWrongBtn">✕ Mark Wrong (Strike)</button>
+          <button class="btn sm ghost" id="pendingRetryBtn">↻ Let Try Again</button>
+        </div>
+      </div>
+
+      <!-- Judge Override Card (only shown when lastGuess is a miss!) -->
+      <div class="card warn host-full-span hidden" id="judgeCard">
+        <div class="sec-title" style="color:#fecdd3"><span>⚖️ JUDGE OVERRIDE</span><span>Undo Strike?</span></div>
+        <div id="judgeGuessText" style="font-size:14px;font-weight:800;margin-bottom:8px"></div>
+        <div id="judgeChips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+
+      <!-- LEFT COLUMN (Phone: stacked top; Tablet/PC: Primary Stage & Answer Key) -->
+      <div class="host-col">
+        <!-- Status & Score HUD -->
+        <div class="card highlight">
+          <div class="sec-title">
+            <span id="phaseLabel">LOBBY</span>
+            <span id="turnBanner" style="color:var(--gold)">Waiting...</span>
+          </div>
+          <div class="hud-strip">
+            <div class="hud-score"><small id="hBlueName">TEAM BLUE</small><strong id="hBlueScore">0</strong></div>
+            <div class="hud-center"><small>BANK • STRK <span id="hStrikes">0</span>/3</small><strong id="hBank">0</strong>
+            </div>
+            <div class="hud-score"><small id="hGoldName">TEAM GOLD</small><strong id="hGoldScore">0</strong></div>
+          </div>
+          <div id="flowBtnRow" class="grid2" style="margin-top:10px">
+            <button class="btn sm ghost hidden" id="pauseTimerBtn">❚❚ Pause Intro (<span id="hTimer">--</span>)</button>
+            <button class="btn sm gold" id="primaryFlowBtn" style="grid-column:1 / -1">▶ Start Show</button>
+          </div>
+        </div>
+
+        <!-- Secret Host Cue Card & Tap-to-Reveal Board -->
+        <div class="card" id="cueCard">
+          <div class="sec-title">
+            <span>🔒 SECRET HOST ANSWER KEY (TAP TO REVEAL ON TV)</span>
+            <span id="roundCountTag">R1</span>
+          </div>
+          <div id="hostReadPrompt"
+            style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:rgba(99,226,255,0.14);border:1.5px solid var(--cyan)">
+            <span style="font-size:12px;font-weight:800;color:#e0f9ff">🎤 READ ALOUD — Hidden on TV until first answer is
+              submitted!</span>
+            <button type="button" class="chip-btn" id="revealQuestionBtn" style="white-space:nowrap">👁 Show on
+              TV</button>
+          </div>
+          <div id="hostQuestion" style="font-size:16px;font-weight:800;color:#fff;margin-bottom:8px">Loading question...
+          </div>
+          <div id="answerKeyRows"></div>
+          <div class="grid2" style="margin-top:10px" id="cueRevealRow">
+            <button class="btn sm gold" id="cueRevealNextBtn">✨ Reveal Next</button>
+            <button class="btn sm ghost" id="cueRevealAllBtn">Reveal All</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (Phone: stacked below; Tablet/PC: Controls, Soundboard, Roster & Settings) -->
+      <div class="host-col">
+        <!-- Live Round & Scoring Controls -->
+        <div class="card">
+          <div class="sec-title"><span>🎛️ LIVE GAME CONTROLS</span></div>
+          <div class="grid3">
+            <button class="btn sm red" id="hStrikeBtn">✕ Strike</button>
+            <button class="btn sm ghost" id="hClearStrikeBtn">Clear ✕</button>
+            <button class="btn sm ghost" id="hSkipBtn">⏭ Skip Turn</button>
+          </div>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn sm" id="hAwardBlueBtn">Award → Blue</button>
+            <button class="btn sm gold" id="hAwardGoldBtn">Award → Gold</button>
+          </div>
+          <div class="grid2" style="margin-top:8px" id="forcePlayPassRow">
+            <button class="btn sm green" id="hForcePlayBtn">Force PLAY</button>
+            <button class="btn sm red" id="hForcePassBtn">Force PASS</button>
+          </div>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn sm gold" id="hRevealNextBtn">✨ Reveal Next</button>
+            <button class="btn sm ghost" id="hRevealAllBtn">Reveal All</button>
+          </div>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn sm" id="hNextRoundBtn">Next Round →</button>
+            <button class="btn sm ghost" id="hLobbyBtn">Lobby</button>
+          </div>
+          <div class="grid4" style="margin-top:8px">
+            <button class="btn sm ghost" id="hBMinus">Blue −10</button>
+            <button class="btn sm ghost" id="hBPlus">Blue +10</button>
+            <button class="btn sm ghost" id="hGMinus">Gold −10</button>
+            <button class="btn sm ghost" id="hGPlus">Gold +10</button>
+          </div>
+          <label class="lbl" for="jumpRoundSelect">Jump to Specific Round</label>
+          <select class="input" id="jumpRoundSelect" style="padding:8px 10px;font-size:13px"></select>
+        </div>
+
+        <!-- TV Soundboard Remote -->
+        <div class="card">
+          <div class="sec-title"><span>🔊 TV SOUNDBOARD REMOTE</span><span>Plays on TV</span></div>
+          <div class="grid3">
+            <button class="btn sm" data-sfx="buzz">🔔 Buzzer</button>
+            <button class="btn sm green" data-sfx="correct">✓ Ding</button>
+            <button class="btn sm red" data-sfx="wrong">✕ Wrong</button>
+          </div>
+          <div class="grid4" style="margin-top:7px">
+            <button class="btn sm ghost" data-sfx="music_intro">♪ Intro</button>
+            <button class="btn sm ghost" data-sfx="music_bed">▶ Think</button>
+            <button class="btn sm ghost" data-sfx="music_win">★ Win</button>
+            <button class="btn sm ghost" data-sfx="music_stop">■ Stop</button>
+          </div>
+        </div>
+
+        <!-- Players & Teams Roster Management -->
+        <div class="card">
+          <div class="sec-title"><span>👥 PLAYERS &amp; TEAMS</span><span id="hPlayerCount">0 joined</span></div>
+          <div id="hostRosterList"></div>
+        </div>
+
+        <!-- Settings & Branding -->
+        <div class="card">
+          <div class="sec-title"><span>⚙️ SHOW SETTINGS &amp; BRANDING</span></div>
+          <label class="lbl">Rounds</label>
+          <select class="input" id="hRoundsSel" style="padding:8px">
+            <option value="5">5 Rounds</option>
+            <option value="8">8 Rounds</option>
+            <option value="12">12 Rounds</option>
+            <option value="24">All 24</option>
+          </select>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700">
+            <input type="checkbox" id="hFastMoneyChk" /> Enable Fast Money Finale
+          </label>
+          <label class="lbl">Show Title</label>
+          <input class="input" id="hTitleInp" maxlength="44" style="padding:8px 10px" />
+          <div class="grid2" style="margin-top:6px">
+            <div>
+              <label class="lbl">Team Blue Name</label>
+              <input class="input" id="hBlueInp" maxlength="24" style="padding:8px 10px" />
+            </div>
+            <div>
+              <label class="lbl">Team Gold Name</label>
+              <input class="input" id="hGoldInp" maxlength="24" style="padding:8px 10px" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      let ws = null;
+      let state = null;
+      let connectedCode = '';
+      let connectedPin = '';
+      let connectedName = 'Game Host';
+
+      const params = new URLSearchParams(location.search);
+      const qRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+      const qPin = (params.get('pin') || '').replace(/[^0-9]/g, '').slice(0, 4);
+      if (qRoom) $('roomInput').value = qRoom;
+      else if (localStorage.getItem('ss_host_room')) $('roomInput').value = localStorage.getItem('ss_host_room');
+      if (qPin) $('pinInput').value = qPin;
+      else if (localStorage.getItem('ss_host_pin')) $('pinInput').value = localStorage.getItem('ss_host_pin');
+      if (localStorage.getItem('ss_host_name')) $('hostNameInput').value = localStorage.getItem('ss_host_name');
+
+      function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+      function sendHost(action, extra = {}) {
+        if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'host_action', action, ...extra }));
+      }
+
+      function connectHost(code, pin, name) {
+        $('loginErr').textContent = '';
+        if (ws) { try { ws.close(); } catch { } }
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${proto}//${location.host}`);
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name }));
+        };
+        ws.onmessage = ev => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'error') {
+            $('loginErr').textContent = msg.message;
+          } else if (msg.type === 'host_joined') {
+            connectedCode = msg.roomCode;
+            connectedPin = pin;
+            connectedName = name;
+            localStorage.setItem('ss_host_room', code);
+            localStorage.setItem('ss_host_pin', pin);
+            localStorage.setItem('ss_host_name', name);
+            state = msg.state;
+            $('loginCard').classList.add('hidden');
+            $('consoleSection').classList.remove('hidden');
+            $('hdrStatus').textContent = `HOST • ${msg.roomCode}`;
+            render();
+          } else if (msg.type === 'state') {
+            state = msg.state;
+            render();
+          }
+        };
+        ws.onclose = () => {
+          if (connectedCode) {
+            setTimeout(() => connectHost(connectedCode, connectedPin, connectedName), 1500);
+          }
+        };
+      }
+
+      $('hostLoginForm').onsubmit = e => {
+        e.preventDefault();
+        const code = $('roomInput').value.trim().toUpperCase();
+        const pin = $('pinInput').value.trim();
+        const name = $('hostNameInput').value.trim() || 'Game Host';
+        if (code.length !== 4 || pin.length !== 4) {
+          $('loginErr').textContent = 'Enter both the 4-letter Room Code and 4-digit Host PIN.';
+          return;
+        }
+        connectHost(code, pin, name);
+      };
+
+      if (params.get('autojoin') === '1' && qRoom.length === 4 && qPin.length === 4) {
+        connectHost(qRoom, qPin, params.get('name') || 'Game Host');
+      }
+
+      function findPlayer(id) { return state?.players.find(p => p.id === id) || null; }
+
+      function render() {
+        if (!state) return;
+        const shortTitle = (state.title || 'SURVEY SHOWDOWN').replace(/\s*[—-].*$/, '').trim() || 'SURVEY SHOWDOWN';
+        if ($('hostBrand')) $('hostBrand').textContent = `🎤 ${shortTitle}`;
+        $('phaseLabel').textContent = state.phase.replace(/_/g, ' ');
+        $('hBlueName').textContent = state.teamNames[0];
+        $('hGoldName').textContent = state.teamNames[1];
+        $('hBlueScore').textContent = state.scores[0];
+        $('hGoldScore').textContent = state.scores[1];
+        $('hBank').textContent = state.bank;
+        $('hStrikes').textContent = state.strikes;
+
+        const livePlayers = state.players.filter(p => p.connected);
+        const readyCount = livePlayers.filter(p => p.ready).length;
+        const allReady = livePlayers.length > 0 && readyCount === livePlayers.length;
+
+        const act = findPlayer(state.activePlayerId);
+        $('turnBanner').textContent = act
+          ? `Turn: ${act.name}`
+          : (state.phase === 'LOBBY'
+              ? (livePlayers.length ? `${readyCount}/${livePlayers.length} Ready` : 'Waiting for players')
+              : state.phase);
+
+        // Only show Pause Intro button during 28s opening sequence (no gameplay timers)
+        const t = state.timer;
+        const isIntroClock = state.phase === 'SHOW_INTRO' && t.running;
+        $('pauseTimerBtn').classList.toggle('hidden', !isIntroClock);
+        $('primaryFlowBtn').style.gridColumn = isIntroClock ? 'auto' : '1 / -1';
+        if (isIntroClock) {
+          $('pauseTimerBtn').innerHTML = t.paused
+            ? `▶ Resume Intro (<span>${t.secondsLeft}s</span>)`
+            : `❚❚ Pause Intro (<span>${t.secondsLeft}s</span>)`;
+        }
+
+        // Context-aware primary button
+        const pBtn = $('primaryFlowBtn');
+        pBtn.className = 'btn sm gold';
+        if (state.phase === 'LOBBY') {
+          pBtn.disabled = !allReady;
+          if (livePlayers.length === 0) {
+            pBtn.textContent = 'Waiting for players to join...';
+          } else if (!allReady) {
+            pBtn.textContent = `⏳ Waiting for Ready (${readyCount}/${livePlayers.length})`;
+          } else {
+            pBtn.className = 'btn sm green';
+            pBtn.textContent = `▶ Start Show — All Ready (${readyCount}/${livePlayers.length})!`;
+          }
+          pBtn.onclick = () => sendHost('start_game');
+        } else if (state.phase === 'SHOW_INTRO') {
+          pBtn.disabled = false;
+          pBtn.textContent = `⏭ Skip Intro → Round 1`;
+          pBtn.onclick = () => sendHost('skip_intro');
+        } else if (state.phase === 'ROUND_END') {
+          pBtn.disabled = false;
+          pBtn.textContent = state.roundIndex + 1 < state.totalRounds ? 'Next Round →' : 'Finish Rounds →';
+          pBtn.onclick = () => sendHost('next_round');
+        } else if (state.phase === 'FAST_MONEY_PICK') {
+          pBtn.disabled = false;
+          pBtn.textContent = '▶ Start Fast Money P1';
+          pBtn.onclick = () => sendHost('start_fast_money');
+        } else if (state.phase === 'FAST_MONEY_REVEAL') {
+          pBtn.disabled = false;
+          pBtn.textContent = '★ Reveal Next Answer';
+          pBtn.onclick = () => sendHost('reveal_fast_money');
+        } else if (state.phase === 'GAME_OVER') {
+          pBtn.disabled = false;
+          pBtn.textContent = '↻ Back to Lobby';
+          pBtn.onclick = () => sendHost('return_lobby');
+        } else {
+          pBtn.disabled = false;
+          pBtn.textContent = '⏭ Skip Active Turn';
+          pBtn.onclick = () => sendHost('skip_turn');
+        }
+
+        // Force Play/Pass row visibility
+        $('forcePlayPassRow').classList.toggle('hidden', state.phase !== 'PLAY_OR_PASS');
+
+        // LIVE HOST APPROVAL CARD (when a player has submitted a pending guess)
+        const pg = state.pendingGuess;
+        const pCard = $('pendingJudgeCard');
+        const showPending = !!(pg && state.round);
+        pCard.classList.toggle('hidden', !showPending);
+        if (showPending) {
+          $('pendingPhaseTag').textContent = pg.phase.replace(/_/g, ' ');
+          $('pendingPlayerLabel').textContent = `${pg.playerName} (${state.teamNames[pg.playerTeam]}) answered:`;
+          $('pendingGuessQuote').textContent = `"${pg.text}"`;
+
+          const prim = $('pendingPrimaryAction');
+          prim.innerHTML = '';
+          if (pg.suggestedIndex !== null && pg.suggestedIndex !== undefined && state.round.answers[pg.suggestedIndex] && !state.round.answers[pg.suggestedIndex].revealed) {
+            const ans = state.round.answers[pg.suggestedIndex];
+            const btn = document.createElement('button');
+            btn.className = 'btn green';
+            btn.style.width = '100%';
+            btn.textContent = `✓ APPROVE #${pg.suggestedIndex + 1}: ${ans.text} (${ans.points} pts)`;
+            btn.onclick = () => sendHost('judge_approve', { tileIndex: pg.suggestedIndex });
+            prim.appendChild(btn);
+          } else if (pg.duplicateAnswer) {
+            const note = document.createElement('div');
+            note.style.cssText = 'padding:8px 10px;border-radius:9px;background:rgba(255,146,28,0.2);border:1px solid var(--orange);color:#ffe269;font-size:13px;font-weight:800';
+            note.textContent = `⚠️ Matches already-revealed answer: "${pg.duplicateAnswer}" (tap "Let Try Again" or "Mark Wrong")`;
+            prim.appendChild(note);
+          } else {
+            const note = document.createElement('div');
+            note.style.cssText = 'padding:7px 10px;border-radius:9px;background:rgba(255,43,74,0.16);border:1px solid rgba(255,43,74,0.5);color:#fecdd3;font-size:12px;font-weight:700';
+            note.textContent = 'No automatic match found — pick an answer below to override, or tap Mark Wrong.';
+            prim.appendChild(note);
+          }
+
+          const grid = $('pendingTilesGrid');
+          grid.innerHTML = '';
+          state.round.answers.forEach((a, idx) => {
+            if (!a.revealed && a.text && idx !== pg.suggestedIndex) {
+              const b = document.createElement('button');
+              b.className = 'btn sm';
+              b.textContent = `#${idx + 1} ${a.text} (${a.points})`;
+              b.onclick = () => sendHost('judge_approve', { tileIndex: idx });
+              grid.appendChild(b);
+            }
+          });
+        }
+
+        // Retroactive Judge Override card (only when NO pending guess, and lastGuess was wrong)
+        const g = state.lastGuess;
+        const showJudge = !showPending && g && (g.outcome === 'miss' || g.outcome === 'steal_fail') && state.round && state.phase !== 'LOBBY';
+        $('judgeCard').classList.toggle('hidden', !showJudge);
+        if (showJudge) {
+          $('judgeGuessText').textContent = `${g.playerName} guessed: "${g.text}" — Undo strike & accept?`;
+          const jc = $('judgeChips');
+          jc.innerHTML = '';
+          state.round.answers.forEach((a, idx) => {
+            if (!a.revealed && a.text) {
+              const b = document.createElement('button');
+              b.className = 'btn sm green';
+              b.textContent = `✓ #${idx + 1} ${a.text}`;
+              b.onclick = () => sendHost('override_accept', { tileIndex: idx });
+              jc.appendChild(b);
+            }
+          });
+        }
+
+        // Secret Host Answer Key
+        const r = state.round;
+        $('cueCard').classList.toggle('hidden', !r || state.phase === 'LOBBY' || state.phase === 'SHOW_INTRO' || state.phase.startsWith('FAST_MONEY') || state.phase === 'GAME_OVER');
+        if (r) {
+          $('roundCountTag').textContent = `R${state.roundIndex + 1}/${state.totalRounds}` + (r.multiplier > 1 ? ` • ${r.multiplier}×` : '');
+          const rp = $('hostReadPrompt');
+          if (rp) rp.style.display = r.questionRevealed ? 'none' : 'flex';
+          $('hostQuestion').textContent = r.question;
+          const rows = $('answerKeyRows');
+          rows.innerHTML = '';
+          r.answers.forEach((a, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ans-key-row' + (a.revealed ? ' revealed' : '');
+            btn.innerHTML = `
+              <span class="ans-rank">${i + 1}</span>
+              <span class="ans-text">${esc(a.text)}</span>
+              <span class="ans-state ${a.revealed ? 'on' : 'off'}">${a.revealed ? 'On Board' : 'Hidden'}</span>
+              <span class="ans-pts">${a.points}</span>
+            `;
+            btn.onclick = () => sendHost('toggle_tile', { tileIndex: i });
+            rows.appendChild(btn);
+          });
+          const nextMissedIdx = r.answers.findIndex(a => !a.revealed);
+          const hasMissed = nextMissedIdx !== -1;
+          const nextLabel = hasMissed ? `✨ Reveal Next (#${nextMissedIdx + 1})` : '✓ All Revealed';
+          for (const id of ['cueRevealNextBtn', 'hRevealNextBtn']) {
+            const b = $(id);
+            if (!b) continue;
+            b.textContent = nextLabel;
+            b.disabled = !hasMissed;
+            b.style.opacity = hasMissed ? '1' : '0.45';
+          }
+          for (const id of ['cueRevealAllBtn', 'hRevealAllBtn']) {
+            const b = $(id);
+            if (!b) continue;
+            b.disabled = !hasMissed;
+            b.style.opacity = hasMissed ? '1' : '0.45';
+          }
+        }
+
+        // Award button labels
+        $('hAwardBlueBtn').textContent = `Award → ${state.teamNames[0]}`;
+        $('hAwardGoldBtn').textContent = `Award → ${state.teamNames[1]}`;
+
+        // Jump round dropdown
+        const sel = $('jumpRoundSelect');
+        if (Array.isArray(state.roundList) && sel.options.length !== state.roundList.length) {
+          sel.innerHTML = '';
+          state.roundList.forEach(rd => {
+            const op = document.createElement('option');
+            op.value = rd.index;
+            op.textContent = `Round ${rd.index + 1} (${rd.multiplier}×): ${rd.question.slice(0, 44)}`;
+            sel.appendChild(op);
+          });
+        }
+        sel.value = String(state.roundIndex);
+
+        // Players roster (skip full DOM rebuild when roster unchanged to prevent avatar re-decoding)
+        $('hPlayerCount').textContent = `${state.players.length} joined`;
+        const rl = $('hostRosterList');
+        const rosterSig = JSON.stringify(state.players.map(p => [p.id, p.name, p.team, p.photo, p.avatar, p.isVip, p.ready, p.connected, p.stats.points])) + '|' + state.teamNames.join('|') + '|' + state.phase;
+        if (rl.dataset.sig !== rosterSig) {
+          rl.dataset.sig = rosterSig;
+          rl.innerHTML = '';
+          if (!state.players.length) {
+            rl.innerHTML = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:8px">No players joined yet.</div>';
+          } else {
+            state.players.forEach(p => {
+              const row = document.createElement('div');
+              row.className = 'roster-row';
+              const avHtml = p.photo ? `<img src="${p.photo}" alt="" />` : esc(p.avatar);
+              const readyTag = state.phase === 'LOBBY'
+                ? (p.ready ? ' • <span style="color:var(--green);font-weight:800">✓ READY</span>' : ' • <span style="color:#fda4af">not ready</span>')
+                : '';
+              row.innerHTML = `
+                <div class="r-av">${avHtml}</div>
+                <div class="r-info">
+                  <div class="r-name">${esc(p.name)} ${p.isVip ? '👑' : ''} ${!p.connected ? '(offline)' : ''}</div>
+                  <div class="r-meta">${esc(state.teamNames[p.team])} • ${p.stats.points} pts${readyTag}</div>
+                </div>
+              `;
+              const swap = document.createElement('button');
+              swap.className = 'chip-btn';
+              swap.textContent = '⇄ Team';
+              swap.onclick = () => sendHost('swap_player_team', { playerId: p.id });
+              const kick = document.createElement('button');
+              kick.className = 'chip-btn danger';
+              kick.textContent = 'Kick';
+              kick.onclick = () => { if (confirm(`Remove ${p.name}?`)) sendHost('kick_player', { playerId: p.id }); };
+              row.append(swap, kick);
+              rl.appendChild(row);
+            });
+          }
+        }
+
+        // Settings sync
+        $('hRoundsSel').value = String(state.settings.roundCount);
+        $('hFastMoneyChk').checked = !!state.settings.enableFastMoney;
+        if ($('hTitleInp') !== document.activeElement) $('hTitleInp').value = state.title;
+        if ($('hBlueInp') !== document.activeElement) $('hBlueInp').value = state.teamNames[0];
+        if ($('hGoldInp') !== document.activeElement) $('hGoldInp').value = state.teamNames[1];
+      }
+
+      // Bindings
+      $('pendingWrongBtn').onclick = () => sendHost('judge_wrong');
+      $('pendingRetryBtn').onclick = () => sendHost('judge_retry');
+      $('pauseTimerBtn').onclick = () => sendHost('toggle_pause_timer');
+      $('hStrikeBtn').onclick = () => sendHost('add_strike');
+      $('hClearStrikeBtn').onclick = () => sendHost('clear_strikes');
+      $('hSkipBtn').onclick = () => sendHost('skip_turn');
+      $('hAwardBlueBtn').onclick = () => sendHost('award_round', { team: 0 });
+      $('hAwardGoldBtn').onclick = () => sendHost('award_round', { team: 1 });
+      $('hForcePlayBtn').onclick = () => sendHost('force_play_or_pass', { choice: 'play' });
+      $('hForcePassBtn').onclick = () => sendHost('force_play_or_pass', { choice: 'pass' });
+      $('cueRevealNextBtn').onclick = () => sendHost('reveal_next_missed');
+      $('cueRevealAllBtn').onclick = () => sendHost('reveal_all_missed');
+      $('revealQuestionBtn').onclick = () => sendHost('reveal_question');
+      $('hRevealNextBtn').onclick = () => sendHost('reveal_next_missed');
+      $('hRevealAllBtn').onclick = () => sendHost('reveal_all_missed');
+      $('hNextRoundBtn').onclick = () => sendHost('next_round');
+      $('hLobbyBtn').onclick = () => sendHost('return_lobby');
+      $('hBMinus').onclick = () => sendHost('adjust_score', { team: 0, delta: -10 });
+      $('hBPlus').onclick = () => sendHost('adjust_score', { team: 0, delta: 10 });
+      $('hGMinus').onclick = () => sendHost('adjust_score', { team: 1, delta: -10 });
+      $('hGPlus').onclick = () => sendHost('adjust_score', { team: 1, delta: 10 });
+      $('jumpRoundSelect').onchange = e => sendHost('jump_round', { roundIndex: Number(e.target.value) });
+
+      document.querySelectorAll('[data-sfx]').forEach(btn => {
+        btn.onclick = () => sendHost('play_sfx', { sfx: btn.dataset.sfx });
+      });
+
+      $('hRoundsSel').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
+      $('hFastMoneyChk').onchange = e => sendHost('update_settings', { settings: { enableFastMoney: e.target.checked } });
+      $('hTitleInp').oninput = e => sendHost('update_settings', { title: e.target.value });
+      $('hBlueInp').oninput = e => sendHost('update_settings', { teamNames: [e.target.value, $('hGoldInp').value] });
+      $('hGoldInp').oninput = e => sendHost('update_settings', { teamNames: [$('hBlueInp').value, e.target.value] });
+    })();
+  </script>
+</body>
+
+</html>

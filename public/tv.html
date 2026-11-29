@@ -1,0 +1,2589 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Survey Showdown Live — TV Stage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <style>
+    :root {
+      --bg-navy: #020826;
+      --neon-orange: #ff8c1a;
+      --neon-gold: #ffd45c;
+      --blue-tile-top: #5e96f5;
+      --blue-tile-mid: #2863d6;
+      --blue-tile-bot: #1542a8;
+      --blue-rev-top: #0c44b8;
+      --blue-rev-bot: #041d6b;
+      --blue-pts-top: #4f86eb;
+      --blue-pts-bot: #194cb8;
+      --silver-frame: #d8e5f7;
+      --cyan: #67e8f9;
+      --red: #ff2540;
+      --green: #22e58b;
+      --text: #ffffff;
+      --muted: #a9c4eb;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-navy);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    /* ================= LED DOT-MATRIX STUDIO WALL & BEAMS ================= */
+    .studio-wall {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 55% at 50% 45%, #0c3296 0%, #051654 55%, #020824 100%);
+      overflow: hidden;
+    }
+    /* Crisp Blue LED Dot-Matrix Wall Pattern (like the Family Feud stage!) */
+    .led-matrix {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(77, 175, 255, 0.42) 0 4px, rgba(37, 99, 235, 0.14) 5px 8px, transparent 9px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.95) 55%, rgba(0, 0, 0, 0.85) 100%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    /* Crisscrossing Bright Cyan-White Stage Spotlights (GPU-composited feathered beams — zero blur pass!) */
+    .laser-beam {
+      position: absolute;
+      bottom: -8%;
+      width: 68px;
+      height: 92vh;
+      transform-origin: bottom center;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent 0%, rgba(103, 232, 249, 0.25) 28%, rgba(224, 249, 255, 0.72) 50%, rgba(103, 232, 249, 0.25) 72%, transparent 100%);
+      mask-image: linear-gradient(0deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.55) 48%, transparent 92%);
+      opacity: 0.52;
+      will-change: transform;
+    }
+    .laser-beam.l1 { left: 10%; transform: rotate(24deg); animation: beamL1 8s ease-in-out infinite alternate; }
+    .laser-beam.l2 { left: 18%; transform: rotate(34deg); animation: beamL2 10s ease-in-out infinite alternate; }
+    .laser-beam.r1 { right: 10%; transform: rotate(-24deg); animation: beamR1 8s ease-in-out infinite alternate; }
+    .laser-beam.r2 { right: 18%; transform: rotate(-34deg); animation: beamR2 10s ease-in-out infinite alternate; }
+    @keyframes beamL1 { from { transform: rotate(20deg); } to { transform: rotate(28deg); } }
+    @keyframes beamL2 { from { transform: rotate(31deg); } to { transform: rotate(39deg); } }
+    @keyframes beamR1 { from { transform: rotate(-20deg); } to { transform: rotate(-28deg); } }
+    @keyframes beamR2 { from { transform: rotate(-31deg); } to { transform: rotate(-39deg); } }
+
+    #glitterCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ================= MAIN STAGE SHELL ================= */
+    .tv-shell {
+      position: relative;
+      z-index: 3;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 22px 14px;
+      gap: 8px;
+    }
+
+    /* Minimal Floating Top HUD */
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: clamp(38px, 3.8vh, 52px);
+    }
+    .hud-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hud-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(4, 14, 48, 0.88);
+      border: 1.5px solid rgba(96, 165, 250, 0.45);
+      border-radius: 999px;
+      padding: 6px 15px;
+      font-size: clamp(12px, 0.95vw, 16px);
+      font-weight: 800;
+      color: #dbeafe;
+    }
+    .hud-badge strong { color: var(--neon-gold); letter-spacing: 0.14em; font-size: clamp(13px, 1.05vw, 18px); }
+    .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #1b4db8, #0c2670);
+      border: 1.5px solid #5e96f5;
+      border-radius: 10px;
+      padding: 6px 15px;
+      font-size: clamp(12px, 0.95vw, 16px);
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      transition: filter 0.14s, transform 0.14s;
+    }
+    .hud-btn:hover { filter: brightness(1.18); transform: translateY(-1px); }
+    .hud-btn.accent {
+      background: linear-gradient(180deg, #ffe278, #e07b10);
+      color: #1c0f00;
+      border-color: #fff3b0;
+      font-weight: 800;
+    }
+    .hud-btn.pulse { animation: ringPulse 1.6s ease-in-out infinite alternate; border-color: #ffd45c; }
+    @keyframes ringPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    .stage-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .view { display: none; flex: 1; min-height: 0; flex-direction: column; }
+    .view.active { display: flex; }
+
+    /* ================= ICONIC OVAL FAMILY FEUD EMBLEM (LOBBY) ================= */
+    .lobby-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .feud-oval-logo {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 66px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at 50% 35%, #2284f2 0%, #0e46b8 55%, #051c6e 100%);
+      border: 6px solid #e67312;
+      box-shadow:
+        inset 0 0 0 3px #ffbe55,
+        inset 0 8px 24px rgba(147, 215, 255, 0.55),
+        0 0 0 3px #4f1c00,
+        0 0 46px rgba(56, 189, 248, 0.65),
+        0 14px 36px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+    .feud-oval-logo::after {
+      content: '';
+      position: absolute;
+      top: -40%;
+      left: -65%;
+      width: 45%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      transform: rotate(22deg);
+      animation: sheenSweep 5s ease-in-out infinite;
+    }
+    @keyframes sheenSweep {
+      0%, 60% { left: -65%; }
+      100% { left: 135%; }
+    }
+    .show-title-serif {
+      font-family: 'Cinzel', Georgia, serif;
+      font-weight: 900;
+      font-size: clamp(26px, 3.2vw, 48px);
+      line-height: 1.05;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fff59e 0%, #ffd230 48%, #f07d0a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 0 #572300) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.8));
+      text-align: center;
+    }
+    .show-logo-display { max-height: 70px; max-width: 340px; object-fit: contain; }
+    .lobby-sub {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      color: var(--neon-gold);
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    .lobby-main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 330px 1fr 1fr;
+      gap: 16px;
+    }
+    .studio-panel {
+      background: rgba(5, 16, 56, 0.94);
+      border: 2.5px solid #e67e17;
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      box-shadow: 0 0 24px rgba(255, 140, 26, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+    .join-dock {
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      text-align: center;
+      overflow-y: auto;
+    }
+    .join-dock-body {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 2vh, 26px);
+    }
+    .join-dock-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);
+    }
+    .step-label {
+      font-size: clamp(11px, 0.9vw, 14px);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .privacy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(125, 185, 255, 0.45);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #dbeafe;
+      transition: filter 0.14s, background 0.14s;
+    }
+    .privacy-btn:hover { filter: brightness(1.18); }
+    .privacy-btn.active {
+      background: rgba(255, 45, 70, 0.25);
+      border-color: #ff6b81;
+      color: #ffe4e8;
+    }
+    .qr-card {
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      border: 3.5px solid #ff9924;
+      box-shadow: 0 0 26px rgba(255, 153, 36, 0.35);
+    }
+    .qr-card svg { display: block; width: clamp(168px, 20vh, 240px); height: clamp(168px, 20vh, 240px); }
+    .qr-hidden-shield {
+      display: none;
+      width: clamp(198px, 22.5vh, 270px);
+      height: clamp(198px, 22.5vh, 270px);
+      border-radius: 16px;
+      border: 2.5px dashed rgba(255, 107, 129, 0.65);
+      background: rgba(255, 37, 64, 0.1);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px;
+      color: #ffe4e8;
+    }
+    .qr-hidden-shield.visible { display: flex; }
+    .code-display {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(48px, 5.6vh, 74px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.18em;
+      padding-left: 0.18em;
+      color: #ffe269;
+      text-shadow: 0 3px 0 #703100, 0 0 22px rgba(255, 180, 40, 0.65);
+    }
+    .url-pill {
+      width: 100%;
+      background: #020926;
+      border: 1.5px solid #3c7be0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: clamp(12px, 0.95vw, 15px);
+      font-weight: 700;
+      color: #cce8ff;
+      word-break: break-all;
+    }
+    .connect-steps {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: rgba(2, 9, 38, 0.8);
+      border: 1.5px solid rgba(96, 165, 250, 0.34);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .connect-steps-title {
+      font-size: clamp(10px, 0.85vw, 13px);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--neon-gold);
+    }
+    .connect-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: clamp(12px, 0.95vw, 15px);
+      line-height: 1.35;
+      color: #dbeafe;
+    }
+    .connect-num {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #2d74f5, #0e3ea8);
+      border: 1px solid #7dc0ff;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .team-panel.blue { border-color: #4d94ff; box-shadow: 0 0 24px rgba(59, 130, 246, 0.28), 0 16px 40px rgba(0, 0, 0, 0.65); }
+    .team-panel.gold { border-color: #ff9c24; box-shadow: 0 0 24px rgba(255, 140, 26, 0.28), 0 16px 40px rgba(0, 0, 0, 0.65); }
+    .team-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.16);
+    }
+    .team-panel-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .count-chip {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .roster-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(22, 62, 168, 0.55), rgba(8, 22, 72, 0.78));
+      border: 1.5px solid rgba(125, 185, 255, 0.38);
+      border-radius: 12px;
+      padding: 8px 12px;
+      animation: slideUp 0.22s ease-out;
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .p-av { width: 42px; height: 42px; border-radius: 50%; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 224, 130, 0.45); overflow: hidden; display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
+    .p-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .p-name { flex: 1; font-size: 16px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vip-pill { background: linear-gradient(180deg, #ffe985, #e6820e); color: #1f0e00; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 900; }
+    .swap-btn { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 700; }
+    .swap-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .empty-slot { flex: 1; display: grid; place-items: center; text-align: center; padding: 20px; border: 1.5px dashed rgba(255, 255, 255, 0.22); border-radius: 14px; color: var(--muted); font-size: 14px; }
+
+    .lobby-bar {
+      margin-top: 10px;
+      background: rgba(4, 14, 48, 0.9);
+      border: 2px solid #3c7be0;
+      border-radius: 16px;
+      padding: 9px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .lobby-controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; font-weight: 700; }
+    .lobby-controls select {
+      margin-left: 6px;
+      background: #020926;
+      border: 1.5px solid #4d86e8;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-weight: 700;
+    }
+    .play-cta {
+      background: linear-gradient(180deg, #2c78f5 0%, #0d44b8 55%, #072c82 100%);
+      color: #ffffff;
+      border: 2.5px solid #7dc0ff;
+      border-radius: 12px;
+      padding: 11px 34px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .play-cta:hover:not(:disabled) { transform: scale(1.03); filter: brightness(1.12); }
+    .play-cta:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+    /* ================= REFERENCE 2: ICONIC WINGED FAMILY FEUD BOARD ================= */
+    .game-top-row {
+      display: grid;
+      grid-template-columns: clamp(164px, 14vw, 240px) 1fr clamp(164px, 14vw, 240px);
+      align-items: stretch;
+      gap: clamp(14px, 1.4vw, 24px);
+      margin-bottom: 6px;
+    }
+    /* Left & Right Portrait Team Score Cards (like reference #2!) */
+    .team-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s;
+    }
+    .team-corner.controlling { transform: scale(1.05); }
+    .team-avatar-box {
+      width: 100%;
+      padding: clamp(8px, 0.9vh, 14px) 12px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #10328a, #051340);
+      border: 3px solid #4d94ff;
+      text-align: center;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .team-portrait {
+      width: clamp(66px, 5.4vw, 96px);
+      height: clamp(66px, 5.4vw, 96px);
+      border-radius: 14px;
+      background: rgba(2, 8, 28, 0.72);
+      border: 2.5px solid rgba(147, 197, 253, 0.6);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: clamp(34px, 3vw, 52px);
+    }
+    .team-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .turn-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mvp-photo {
+      width: 68px;
+      height: 68px;
+      margin: 8px auto 6px;
+      border-radius: 50%;
+      border: 2.5px solid var(--neon-gold);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 36px;
+      background: rgba(0, 0, 0, 0.35);
+    }
+    .mvp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .team-corner.gold .team-avatar-box {
+      border-color: #ff9c24;
+      background: linear-gradient(180deg, #5e2c09, #240f02);
+    }
+    .team-corner.controlling .team-avatar-box {
+      border-color: #fff0a8;
+      box-shadow: 0 0 24px rgba(255, 204, 72, 0.8);
+    }
+    .tc-label {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(16px, 1.4vw, 25px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .tc-score-num {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(32px, 3.2vw, 56px);
+      font-weight: 700;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Dark Navy Translucent Question Header Card (Reference #2 top center!) */
+    .question-card-top {
+      background: linear-gradient(180deg, rgba(6, 20, 56, 0.96), rgba(4, 13, 38, 0.96));
+      border: 2.5px solid #3f76c9;
+      border-radius: 18px;
+      padding: clamp(14px, 1.5vh, 24px) clamp(22px, 2.4vw, 40px);
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .q-meta-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .round-tag {
+      font-size: clamp(13px, 1.05vw, 18px);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--neon-gold);
+      text-transform: uppercase;
+    }
+    .phase-tag {
+      padding: 4px 16px;
+      border-radius: 999px;
+      font-size: clamp(13px, 1.05vw, 18px);
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1.5px solid #5ce1ff;
+      color: #e0f9ff;
+    }
+    .phase-tag.steal {
+      background: rgba(255, 37, 64, 0.28);
+      border-color: #ff6378;
+      color: #ffe4e8;
+    }
+    .q-headline {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(22px, 2.5vw, 44px);
+      font-weight: 800;
+      line-height: 1.18;
+      color: #ffffff;
+    }
+
+    /* ================= ELECTRIC CYAN-BLUE NEON FAMILY FEUD BOARD ================= */
+    .feud-stage-center {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0;
+      padding: 18px 0 10px;
+    }
+
+    .board-wings-shell {
+      position: relative;
+      width: min(1760px, 94vw);
+      height: 100%;
+      max-height: min(760px, 68vh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Left & Right Electric-Cyan Neon Wing Ears with Pure Glowing Blue LED Studio Panels */
+    .wing-ear {
+      position: relative;
+      z-index: 2;
+      width: clamp(104px, 8vw, 152px);
+      height: clamp(146px, 22vh, 236px);
+      background: linear-gradient(180deg, #1b4291 0%, #091d54 50%, #0d2a75 100%);
+      border: 5px solid #1ee8ff;
+      box-shadow:
+        0 0 28px rgba(0, 224, 255, 0.9),
+        inset 0 0 0 4px #2a5ea8,
+        inset 0 0 18px rgba(0, 224, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      flex-shrink: 0;
+    }
+    .wing-ear.left {
+      border-right: 0;
+      border-radius: 30px 0 0 30px;
+      margin-right: -22px;
+      padding-right: 24px;
+    }
+    .wing-ear.right {
+      border-left: 0;
+      border-radius: 0 30px 30px 0;
+      margin-left: -22px;
+      padding-left: 24px;
+    }
+    .mini-wing-badge {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: #1358eb;
+      background-image:
+        radial-gradient(circle, rgba(205, 242, 255, 0.92) 0 2.6px, rgba(56, 172, 255, 0.35) 3.6px 5.5px, transparent 6.5px),
+        radial-gradient(ellipse at center, rgba(96, 224, 255, 0.55) 0%, rgba(16, 72, 220, 0.25) 62%, rgba(6, 24, 96, 0.8) 100%);
+      background-size: 14px 14px, 100% 100%;
+      background-position: center, center;
+      border: 5px solid #8aa4cc;
+      box-shadow:
+        inset 0 0 22px rgba(0, 14, 60, 0.65),
+        0 0 18px rgba(56, 189, 248, 0.45),
+        0 4px 12px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mini-wing-badge::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 45%, rgba(30, 232, 255, 0.22) 100%);
+      animation: wingPulse 2.8s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    @keyframes wingPulse {
+      from { opacity: 0.45; }
+      to { opacity: 1; }
+    }
+
+    /* Giant Electric-Cyan Double-Neon Stadium Arch with Steel Truss & Gleaming Pearl-White Studio Bulbs */
+    .board-stadium-ring {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      height: 100%;
+      border-radius: 260px / 52%;
+      padding: clamp(44px, 5.2vh, 66px) clamp(64px, 6.2vw, 110px) clamp(44px, 5.2vh, 66px);
+      background-color: #041038;
+      /* Layered: 1) Pearl-white glowing studio bulbs, 2) Metallic truss lattice rods, 3) Glowing royal-blue stage columns */
+      background-image:
+        radial-gradient(circle, #ffffff 0 3.2px, #fff4cc 3.8px 5.8px, rgba(255, 232, 165, 0.32) 6.5px 9px, transparent 10.5px),
+        linear-gradient(90deg, rgba(148, 179, 224, 0.28) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(148, 179, 224, 0.28) 1px, transparent 1px),
+        repeating-linear-gradient(90deg, rgba(14, 68, 204, 0.65) 0 36px, rgba(3, 15, 58, 0.9) 36px 68px, rgba(37, 130, 255, 0.5) 68px 98px);
+      background-size: 28px 28px, 28px 28px, 28px 28px, 100% 100%;
+      background-position: 14px 14px, 0 0, 0 0, 0 0;
+      border: 6px solid #1ee8ff;
+      box-shadow:
+        0 0 0 4px #1d4fb8,
+        0 0 40px rgba(0, 224, 255, 0.9),
+        inset 0 0 0 6px #2a5aa8,
+        inset 0 0 0 11px #1ee8ff,
+        inset 0 0 34px rgba(0, 212, 255, 0.68),
+        0 26px 64px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Iconic Matte Silver-Beveled Blue LED Score Pod ("120" in screenshot!) */
+    .bank-pod-top {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      min-width: clamp(176px, 14vw, 240px);
+      padding: 6px 32px;
+      border-radius: 10px;
+      background-color: #1659f0;
+      background-image:
+        radial-gradient(circle, rgba(165, 228, 255, 0.75) 0 3px, rgba(56, 165, 255, 0.2) 4px 6px, transparent 7px);
+      background-size: 16px 16px;
+      border: 6px solid #8ba4c7;
+      box-shadow:
+        0 6px 22px rgba(0, 0, 0, 0.75),
+        inset 0 2px 10px rgba(0, 16, 68, 0.65),
+        0 0 22px rgba(56, 189, 248, 0.5);
+      text-align: center;
+    }
+    .bank-val {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(30px, 3.4vw, 56px);
+      font-weight: 700;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 3px 10px rgba(0, 12, 52, 0.85), 0 0 14px rgba(255, 255, 255, 0.45);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Inner Electric-Cyan Double-Neon Monitor Frame around Pitch-Black Cavity */
+    .board-inner-neon {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      margin-top: 0;
+      padding: 10px;
+      border-radius: 22px;
+      background: #02050c;
+      border: 5px solid #1ee8ff;
+      box-shadow:
+        0 0 28px rgba(0, 224, 255, 0.95),
+        inset 0 0 0 4px #1045b5,
+        inset 0 0 0 7px #1ee8ff,
+        inset 0 0 18px rgba(0, 212, 255, 0.5);
+      display: flex;
+    }
+
+    /* Pitch-Black Monitor Cavity with Distinct Chrome-Beveled Tiles */
+    .board-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 10px 10px;
+      padding: 10px;
+      background: #02040a;
+      border-radius: 10px;
+    }
+
+    /* Individual 3D Chrome-Beveled Glossy Blue Tiles (Exact Screenshot Match!) */
+    .tile-wrap { perspective: 1000px; min-width: 0; min-height: 0; }
+    .tile-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .tile-card.revealed { transform: rotateX(180deg); }
+    .tile-card.empty { pointer-events: none; }
+    .tile-card.empty .rank-oval { display: none; }
+    .tile-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      /* Crisp 3D Chrome Metallic Bevel Frame around EVERY individual tile */
+      border: 4px solid #cbd5e1;
+      border-top-color: #ffffff;
+      border-left-color: #e2e8f0;
+      border-right-color: #64748b;
+      border-bottom-color: #475569;
+      box-shadow: inset 0 0 0 2px #050d21, 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+    .tile-front {
+      justify-content: center;
+      /* Glossy Royal-Blue with Horizontal Specular Highlight Band (exact screenshot match!) */
+      background: linear-gradient(180deg, #4b8ae6 0%, #7cb8ff 26%, #2965cc 52%, #0e3a91 78%, #1549ad 100%);
+    }
+    .tile-front:hover { filter: brightness(1.1); }
+    /* Glossy 3D Dark-Navy Oval Number Medallion with Chrome Rim */
+    .rank-oval {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(64px, 5.8vw, 108px);
+      height: clamp(42px, 4vw, 72px);
+      border-radius: 50%;
+      background: radial-gradient(ellipse at 50% 24%, #2d66cc 0%, #0d2875 48%, #041038 100%);
+      border: 2.5px solid #dbeafe;
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.78),
+        inset 0 2px 5px rgba(255, 255, 255, 0.55),
+        inset 0 -3px 6px rgba(0, 6, 26, 0.85);
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(22px, 2.5vw, 44px);
+      font-weight: 700;
+      line-height: 1;
+      padding-bottom: 2px;
+      color: #ffffff;
+      text-shadow: 1px 2px 0 #000000;
+    }
+
+    .tile-back {
+      transform: rotateX(180deg);
+      background: linear-gradient(180deg, #3a7be0 0%, #1c53b8 30%, #0b3080 70%, #061c54 100%);
+      color: #ffffff;
+    }
+    .tile-back::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
+      pointer-events: none;
+    }
+    .tile-card.revealed .tile-back::after { animation: tileSweep 0.68s ease-out 0.14s; }
+    @keyframes tileSweep { from { left: -55%; } to { left: 130%; } }
+    .tile-ans {
+      flex: 1;
+      padding: 0 14px;
+      text-align: center;
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(20px, 2.5vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 2px 3px 0 #000000, 0 0 8px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tile-pts {
+      height: 100%;
+      min-width: 19%;
+      padding: 0 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #5c98f0 0%, #2a66cc 45%, #123f99 100%);
+      color: #ffffff;
+      border-left: 2.5px solid #e2ecf9;
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(24px, 2.7vw, 46px);
+      font-weight: 700;
+      text-shadow: 2px 3px 0 #000000;
+    }
+
+    /* Electric Strike Camera Shake */
+    .tv-shell.shake { animation: stageShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+    @keyframes stageShake {
+      10%, 90% { transform: translate3d(-4px, 0, 0); }
+      20%, 80% { transform: translate3d(7px, -2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-9px, 2px, 0); }
+      40%, 60% { transform: translate3d(9px, -2px, 0); }
+    }
+
+    /* Footer Spotlight Bar */
+    .stage-footer {
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: clamp(14px, 1.5vw, 24px);
+      padding: clamp(10px, 1.1vh, 16px) clamp(20px, 2vw, 32px);
+      border-radius: 18px;
+      background: rgba(4, 14, 48, 0.92);
+      border: 2.5px solid #3c7be0;
+      min-height: clamp(72px, 8.5vh, 112px);
+    }
+    .turn-spot { display: flex; align-items: center; gap: clamp(12px, 1.2vw, 18px); min-width: 0; }
+    .turn-av {
+      width: clamp(48px, 4.2vw, 72px);
+      height: clamp(48px, 4.2vw, 72px);
+      border-radius: 50%;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2.5px solid #5e96f5;
+      display: grid;
+      place-items: center;
+      font-size: clamp(24px, 2.2vw, 38px);
+      flex-shrink: 0;
+    }
+    .turn-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .turn-lbl { font-size: clamp(11px, 0.95vw, 16px); font-weight: 800; letter-spacing: 0.14em; color: var(--neon-gold); text-transform: uppercase; }
+    .turn-name { font-family: 'Oswald', sans-serif; font-size: clamp(24px, 2.2vw, 38px); font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .strikes-bar { display: flex; gap: clamp(12px, 1.2vw, 20px); align-items: center; justify-content: center; justify-self: center; }
+    .strike-box {
+      width: clamp(50px, 4.4vw, 76px);
+      height: clamp(50px, 4.4vw, 76px);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(28px, 2.6vw, 46px);
+      font-weight: 700;
+      line-height: 1;
+      background: rgba(2, 8, 30, 0.85);
+      border: 3px solid rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.18);
+      transition: all 0.22s;
+    }
+    .strike-box.active {
+      background: linear-gradient(180deg, #ff334b, #b8061e);
+      border-color: #fff2f4;
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(255, 37, 64, 0.9);
+      transform: scale(1.08);
+    }
+
+    .footer-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .timer-chip {
+      min-width: 80px;
+      text-align: center;
+      padding: 5px 14px;
+      border-radius: 10px;
+      background: #020926;
+      border: 2px solid #ff9924;
+      font-family: 'Oswald', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffe269;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-chip.urgent { border-color: var(--red); color: #ff99a8; box-shadow: 0 0 18px rgba(255, 37, 64, 0.65); }
+
+    /* Authentic Family Feud 3D Glossy Metallic Transparent-Interior Red [X] Overlay Centered on Board */
+    .strike-flash {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 1.8vw, 24px);
+      padding: 0 14px;
+      transform: scale(0.75);
+      z-index: 45;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .strike-flash.flash { animation: strikeStamp 1.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .strike-x-svg {
+      width: clamp(130px, 19vw, 310px);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      max-width: 30%;
+      max-height: 82%;
+      flex-shrink: 0;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 16px rgba(255, 18, 36, 0.45));
+    }
+    @keyframes strikeStamp {
+      0% { opacity: 0; transform: scale(1.55); }
+      14% { opacity: 1; transform: scale(0.96); }
+      22% { opacity: 1; transform: scale(1.02); }
+      78% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.06); }
+    }
+
+    /* Live Player Guess Banner (Picture on Left + "Name: SURVEY SAYS... - \"Answer\"") */
+    .guess-toast {
+      position: fixed;
+      left: 50%;
+      bottom: clamp(96px, 11.5vh, 146px);
+      transform: translateX(-50%);
+      z-index: 25;
+      display: none;
+      align-items: center;
+      gap: 14px;
+      max-width: 90vw;
+      padding: 10px 26px 10px 12px;
+      border-radius: 999px;
+      background: rgba(4, 14, 48, 0.96);
+      border: 2.5px solid #ff9c24;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), 0 0 24px rgba(255, 156, 36, 0.28);
+    }
+    .guess-toast.visible { display: flex; animation: slideUp 0.2s ease-out; }
+    .guess-toast.hit { border-color: var(--green); }
+    .guess-av {
+      width: clamp(48px, 4vw, 66px);
+      height: clamp(48px, 4vw, 66px);
+      border-radius: 50%;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2.5px solid var(--neon-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 2vw, 34px);
+      flex-shrink: 0;
+    }
+    .guess-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .guess-text {
+      font-size: clamp(18px, 1.7vw, 30px);
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+    }
+    .override-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .override-btn {
+      background: linear-gradient(180deg, #1d54c9, #0c2b7a);
+      border: 1px solid #7dc0ff;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .override-btn:hover { filter: brightness(1.2); }
+
+    /* Center Callout Overlay */
+    .callout-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 8, 32, 0.84);
+    }
+    .callout-overlay.visible { display: flex; }
+    .callout-box {
+      background: radial-gradient(ellipse at 50% 25%, #1d64e0, #082170 72%, #04103c);
+      border: 5px solid #ff921c;
+      border-radius: 36px;
+      padding: 34px 58px;
+      text-align: center;
+      box-shadow: 0 0 0 3px #ffe08a, 0 0 60px rgba(255, 146, 28, 0.7);
+      animation: slideUp 0.25s ease-out;
+    }
+    .callout-box h2 {
+      margin: 0 0 6px;
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(32px, 4vw, 54px);
+      font-weight: 900;
+      color: #ffe269;
+      text-shadow: 0 3px 0 #5c2500;
+    }
+    .callout-box p { margin: 0; font-family: 'Oswald', sans-serif; font-size: 22px; letter-spacing: 0.1em; color: #dbeafe; }
+
+    /* Fast Money */
+    .fm-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: rgba(4, 14, 48, 0.92);
+      border: 4px solid #ff921c;
+      box-shadow: 0 0 36px rgba(255, 146, 28, 0.45);
+      border-radius: 22px;
+      padding: 18px 24px;
+    }
+    .fm-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .fm-title { font-family: 'Cinzel', Georgia, serif; font-size: clamp(22px, 2.7vw, 36px); font-weight: 900; color: #ffe269; }
+    .fm-total {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(24px, 2.8vw, 38px);
+      font-weight: 700;
+      background: #020926;
+      border: 2.5px solid #ff9924;
+      border-radius: 10px;
+      padding: 5px 20px;
+      color: #fff;
+    }
+    .fm-rows { flex: 1; display: grid; grid-template-rows: repeat(5, 1fr); gap: 8px; }
+    .fm-row { display: grid; grid-template-columns: 1.3fr 1fr 76px 1fr 76px; gap: 8px; align-items: center; }
+    .fm-prompt { font-size: clamp(13px, 1.3vw, 17px); font-weight: 700; color: #dbeafe; }
+    .fm-cell {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #0d44b8, #051e6e);
+      border: 2px solid #96c5ff;
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(16px, 1.8vw, 25px);
+      text-transform: uppercase;
+    }
+    .fm-pts {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #4f86eb, #194cb8);
+      border: 2px solid #d5e6fb;
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(20px, 2vw, 30px);
+      font-weight: 700;
+    }
+
+    /* Game Over */
+    .gameover-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
+    .winner-headline {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(34px, 4.4vw, 62px);
+      font-weight: 900;
+      background: linear-gradient(180deg, #fff59e, #ffd030 50%, #f07b08);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 0 #572300) drop-shadow(0 0 28px rgba(255, 180, 40, 0.7));
+    }
+    .mvp-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    .mvp-box {
+      background: rgba(5, 16, 56, 0.9);
+      border: 2.5px solid #ff9924;
+      border-radius: 16px;
+      padding: 16px 26px;
+      min-width: 220px;
+    }
+
+    /* Reactions */
+    .reactions-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 35; }
+
+    /* ================= 28-SECOND CINEMATIC SHOW OPENING ================= */
+    .intro-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      padding: 16px 24px 8px;
+      position: relative;
+    }
+    .intro-center {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      animation: introPop 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes introPop {
+      from { opacity: 0; transform: scale(0.88) translateY(18px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .intro-eyebrow {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(16px, 2vw, 26px);
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.8);
+    }
+    .intro-hero-headline {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(34px, 5vw, 72px);
+      font-weight: 900;
+      line-height: 1.05;
+      background: linear-gradient(180deg, #fff6a8 0%, #ffd230 50%, #f07b08 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 5px 0 #572300) drop-shadow(0 0 32px rgba(255, 204, 72, 0.7));
+    }
+    .intro-hero-headline.blue {
+      background: linear-gradient(180deg, #ffffff 0%, #93c5fd 55%, #2563eb 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 5px 0 #081d5c) drop-shadow(0 0 32px rgba(56, 189, 248, 0.85));
+    }
+    .intro-emblem-big {
+      transform: scale(1.22);
+      animation: emblemPulse 2.2s ease-in-out infinite alternate;
+    }
+    @keyframes emblemPulse {
+      from { transform: scale(1.16); }
+      to { transform: scale(1.26); }
+    }
+    .intro-cast-row {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 980px;
+    }
+    .intro-cast-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 18px;
+      border-radius: 20px;
+      background: rgba(5, 16, 56, 0.86);
+      border: 3px solid #1ee8ff;
+      box-shadow: 0 0 28px rgba(0, 220, 255, 0.45), 0 12px 30px rgba(0, 0, 0, 0.7);
+      min-width: 146px;
+      animation: introPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .intro-cast-card.gold {
+      border-color: #ff9924;
+      box-shadow: 0 0 28px rgba(255, 153, 36, 0.45), 0 12px 30px rgba(0, 0, 0, 0.7);
+    }
+    .intro-cast-av {
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3.5px solid #e0f2fe;
+      background: rgba(2, 8, 28, 0.85);
+      display: grid;
+      place-items: center;
+      font-size: 56px;
+    }
+    .intro-cast-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .intro-cast-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .intro-vs-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 28px;
+      width: min(1040px, 94vw);
+    }
+    .intro-vs-side {
+      background: rgba(5, 16, 56, 0.88);
+      border: 3px solid #1ee8ff;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 0 34px rgba(0, 212, 255, 0.35);
+    }
+    .intro-vs-side.gold {
+      border-color: #ff9924;
+      box-shadow: 0 0 34px rgba(255, 153, 36, 0.35);
+    }
+    .intro-vs-badge {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff4a8, #ff991f 60%, #994500);
+      border: 4px solid #fff8d1;
+      display: grid;
+      place-items: center;
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 36px;
+      font-weight: 900;
+      color: #1f0e00;
+      box-shadow: 0 0 42px rgba(255, 180, 40, 0.85);
+    }
+    .intro-countdown-num {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(92px, 14vw, 180px);
+      font-weight: 700;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 0 40px #1ee8ff, 0 8px 0 #072670;
+      animation: introPop 0.35s ease-out;
+    }
+    .intro-host-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(90deg, rgba(4, 14, 48, 0.9), rgba(24, 72, 184, 0.9), rgba(4, 14, 48, 0.9));
+      border: 2px solid #ffd45c;
+      border-radius: 999px;
+      padding: 8px 28px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #ffe269;
+    }
+    .intro-bottom-bar {
+      width: min(860px, 94vw);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(4, 14, 48, 0.88);
+      border: 1.5px solid rgba(30, 232, 255, 0.5);
+      border-radius: 999px;
+      padding: 8px 16px;
+    }
+    .intro-prog-track {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .intro-prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #1ee8ff, #ffd45c);
+      transition: width 0.5s linear;
+    }
+    .float-react {
+      position: absolute;
+      bottom: 24px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(4, 14, 48, 0.9);
+      border: 1.5px solid #5e96f5;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 16px;
+      font-weight: 800;
+      animation: floatUp 3s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(15px) scale(0.85); }
+      15% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-280px) scale(1.05); }
+    }
+
+    /* Host Drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 20, 0.8); z-index: 50; display: none; justify-content: flex-end; }
+    .drawer-backdrop.open { display: flex; }
+    .drawer { width: min(430px, 95vw); height: 100%; background: #061136; border-left: 2px solid #ff9924; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .drawer-card { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(125, 185, 255, 0.25); border-radius: 14px; padding: 13px; }
+    .drawer-card h3 { margin: 0 0 9px; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--neon-gold); }
+    .drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .drawer-grid .hud-btn { justify-content: center; }
+    .field { width: 100%; background: #020820; border: 1px solid #4d86e8; border-radius: 8px; padding: 7px 10px; margin-top: 5px; outline: none; }
+    label.lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 8px; }
+    .key-item { display: flex; justify-content: space-between; padding: 5px 9px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); margin-top: 4px; font-size: 13px; }
+    #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+
+    @media (max-width: 960px) {
+      .wing-ear { display: none; }
+      .board-stadium-ring { border-radius: 28px; padding: 20px 18px 16px; }
+      .game-top-row { grid-template-columns: 110px 1fr 110px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-wall">
+    <div class="led-matrix"></div>
+    <div class="laser-beam l1"></div>
+    <div class="laser-beam l2"></div>
+    <div class="laser-beam r1"></div>
+    <div class="laser-beam r2"></div>
+  </div>
+  <canvas id="glitterCanvas"></canvas>
+  <canvas id="confettiCanvas"></canvas>
+  <div class="reactions-layer" id="reactionsLayer" aria-hidden="true"></div>
+
+  <div class="tv-shell">
+    <!-- Top HUD -->
+    <div class="hud-bar">
+      <div class="hud-group">
+        <button class="hud-badge" id="topRoomBadge" title="Click to hide/show Room Code (Stream-Safe Mode)" style="cursor:pointer"><span class="live-dot"></span> ROOM <strong id="topRoomCode">----</strong></button>
+        <div class="hud-badge" id="topPlayersCount">0 Players</div>
+        <button class="hud-btn" id="hostPinBadge" title="Click to show/hide 4-digit Owner/Host PIN">🎤 Host PIN: ••••</button>
+      </div>
+      <div class="hud-group">
+        <button class="hud-btn" id="muteBtn">🔊 Sound On</button>
+        <button class="hud-btn" id="fullscreenBtn">⛶ Fullscreen</button>
+        <button class="hud-btn accent" id="openHostDrawerBtn">⚙️ Options</button>
+      </div>
+    </div>
+
+    <div class="stage-body">
+      <!-- 1. LOBBY VIEW -->
+      <section class="view active" id="lobbyView">
+        <div class="lobby-hero">
+          <div class="feud-oval-logo">
+            <span class="show-title-serif" id="lobbyTitleText">SURVEY SHOWDOWN</span>
+            <img class="show-logo-display" id="lobbyLogoImg" alt="Show Logo" hidden />
+          </div>
+          <div class="lobby-sub">✦ Log In On Your Phone To Join The Show ✦</div>
+        </div>
+
+        <div class="lobby-main">
+          <div class="studio-panel join-dock">
+            <div class="join-dock-head">
+              <span class="step-label">📱 Join On Phone</span>
+              <button type="button" class="privacy-btn" id="toggleJoinPrivacyBtn" title="Hide QR & Room Code from stream">🙈 Hide Code</button>
+            </div>
+            <div class="join-dock-body">
+              <div class="qr-card" id="qrContainer">Loading QR...</div>
+              <div class="qr-hidden-shield" id="qrHiddenShield">
+                <div style="font-size:38px;line-height:1">🛡️</div>
+                <div style="font-size:14px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase">Stream-Safe Mode</div>
+                <div style="font-size:12px;color:#fecdd3;line-height:1.35">QR &amp; Room Code hidden.<br>Click <strong>Show Code</strong> to reveal.</div>
+              </div>
+              <div>
+                <div class="step-label" style="margin-bottom:5px">Room Code</div>
+                <div class="code-display" id="lobbyRoomCode">----</div>
+              </div>
+              <div class="url-pill" id="lobbyJoinUrl">Loading join URL...</div>
+              <div class="connect-steps">
+                <div class="connect-steps-title">How To Connect</div>
+                <div class="connect-step"><span class="connect-num">1</span><span>Join the same <strong>Wi-Fi</strong> or open the link on your phone.</span></div>
+                <div class="connect-step"><span class="connect-num">2</span><span><strong>Scan the QR code</strong> or enter the 4-letter Room Code.</span></div>
+                <div class="connect-step"><span class="connect-num">3</span><span>Type your name, <strong>snap a headshot</strong>, and pick a team!</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="studio-panel team-panel blue">
+            <div class="team-panel-head">
+              <div class="team-panel-title" id="lobbyBlueName">TEAM BLUE</div>
+              <div class="count-chip" id="lobbyBlueCount">0 players</div>
+            </div>
+            <div class="roster-list" id="lobbyBlueRoster"></div>
+          </div>
+
+          <div class="studio-panel team-panel gold">
+            <div class="team-panel-head">
+              <div class="team-panel-title" id="lobbyGoldName">TEAM GOLD</div>
+              <div class="count-chip" id="lobbyGoldCount">0 players</div>
+            </div>
+            <div class="roster-list" id="lobbyGoldRoster"></div>
+          </div>
+        </div>
+
+        <div class="lobby-bar">
+          <div class="lobby-controls">
+            <label>Rounds
+              <select id="lobbyRoundsSelect">
+                <option value="5">5 Rounds</option>
+                <option value="8" selected>8 Rounds</option>
+                <option value="12">12 Rounds</option>
+                <option value="24">All 24 Rounds</option>
+              </select>
+            </label>
+            <label style="display:flex;align-items:center;gap:7px">
+              <input type="checkbox" id="lobbyFastMoneyCheck" checked /> Fast Money Finale
+            </label>
+          </div>
+          <button class="play-cta" id="lobbyStartBtn" disabled>Waiting for players...</button>
+        </div>
+      </section>
+
+      <!-- 1.5 CINEMATIC 28-SECOND SHOW OPENING VIEW -->
+      <section class="view" id="showIntroView">
+        <div class="intro-stage">
+          <div class="intro-center" id="introSceneContent"></div>
+          <div class="intro-bottom-bar">
+            <span style="font-family:'Oswald',sans-serif;font-size:15px;letter-spacing:0.1em;color:var(--cyan);white-space:nowrap" id="introClockLbl">OPENING • 28s</span>
+            <div class="intro-prog-track"><div class="intro-prog-fill" id="introProgFill" style="width:0%"></div></div>
+            <button class="hud-btn accent" id="skipIntroTvBtn">⏭ Skip Intro</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. GAME BOARD VIEW (EXACT WINGED FAMILY FEUD BOARD STYLE) -->
+      <section class="view" id="gameView">
+        <div class="game-top-row">
+          <div class="team-corner blue" id="teamBox0">
+            <div class="team-avatar-box">
+              <div class="team-portrait" id="boardBluePortrait">😎</div>
+              <div class="tc-label" id="boardBlueName">TEAM BLUE</div>
+            </div>
+            <div class="tc-score-num" id="boardBlueScore">0</div>
+          </div>
+
+          <div class="question-card-top">
+            <div class="q-meta-line">
+              <span class="round-tag" id="boardRoundMeta">ROUND 1 OF 8</span>
+              <span class="phase-tag" id="boardPhasePill">FACE-OFF</span>
+            </div>
+            <div class="q-headline" id="boardQuestion">Loading question...</div>
+          </div>
+
+          <div class="team-corner gold" id="teamBox1">
+            <div class="team-avatar-box">
+              <div class="team-portrait" id="boardGoldPortrait">🦊</div>
+              <div class="tc-label" id="boardGoldName">TEAM GOLD</div>
+            </div>
+            <div class="tc-score-num" id="boardGoldScore">0</div>
+          </div>
+        </div>
+
+        <div class="feud-stage-center">
+          <div class="board-wings-shell">
+            <div class="wing-ear left" aria-hidden="true">
+              <div class="mini-wing-badge"></div>
+            </div>
+
+            <div class="board-stadium-ring">
+              <div class="bank-pod-top">
+                <div class="bank-val" id="boardBank">0</div>
+              </div>
+              <div class="board-inner-neon">
+                <div class="board-grid" id="answerBoard"></div>
+                <div class="strike-flash" id="strikeFlash" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <div class="wing-ear right" aria-hidden="true">
+              <div class="mini-wing-badge"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-footer">
+          <div class="turn-spot">
+            <div class="turn-av" id="turnAvatar">🎤</div>
+            <div style="min-width:0">
+              <div class="turn-lbl" id="turnLabel">CURRENT TURN</div>
+              <div class="turn-name" id="turnName">Waiting...</div>
+            </div>
+          </div>
+
+          <div class="strikes-bar" id="strikesRow">
+            <div class="strike-box">✕</div>
+            <div class="strike-box">✕</div>
+            <div class="strike-box">✕</div>
+          </div>
+
+          <div class="footer-right">
+            <button class="play-cta" id="boardNextBtn" style="display:none;padding:7px 20px;font-size:16px">Next Round →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. FAST MONEY VIEW -->
+      <section class="view" id="fastMoneyView">
+        <div class="fm-panel">
+          <div class="fm-head">
+            <div>
+              <div class="fm-title" id="fmTitle">⚡ FAST MONEY FINALE</div>
+              <div style="color:var(--cyan);font-weight:700" id="fmSubtitle">Get ready!</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <div class="fm-total" id="fmTotal">0 / 200</div>
+            </div>
+          </div>
+          <div class="fm-rows" id="fmRows"></div>
+          <div style="display:flex;justify-content:flex-end">
+            <button class="play-cta" id="fmActionBtn">Start Fast Money</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. GAME OVER VIEW -->
+      <section class="view" id="gameOverView">
+        <div class="gameover-wrap">
+          <div style="font-size:74px;line-height:1;filter:drop-shadow(0 0 24px rgba(255,208,89,0.75))">🏆</div>
+          <div class="winner-headline" id="winnerBanner">TEAM BLUE WINS!</div>
+          <div style="font-size:22px;font-weight:800;color:#dbeafe" id="finalScoreLine">0 — 0</div>
+          <div class="mvp-row" id="mvpGrid"></div>
+          <button class="play-cta" id="playAgainBtn" style="margin-top:8px">↻ Play Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Live Guess Broadcast Banner (Spoiler-Free: Overrides live only on Host Phone!) -->
+  <div class="guess-toast" id="guessBanner">
+    <div class="guess-av" id="guessBannerAv">🎤</div>
+    <div class="guess-text" id="guessBannerText"></div>
+  </div>
+
+  <!-- Round Intro Callout -->
+  <div class="callout-overlay" id="centerCallout">
+    <div class="callout-box">
+      <h2 id="calloutTitle">ROUND 1</h2>
+      <p id="calloutSub">1× POINTS</p>
+      <button class="play-cta" id="calloutBtn" style="display:none;margin-top:16px">Continue →</button>
+    </div>
+  </div>
+
+  <!-- Starting Page Options Drawer (Only accessible in Lobby — Add Custom Questions, Branding & Audio) -->
+  <div class="drawer-backdrop" id="hostDrawerBackdrop">
+    <div class="drawer" role="dialog" aria-label="Show Options">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="margin:0;font-family:'Oswald',sans-serif;font-size:20px;color:#ffe269;letter-spacing:0.06em">⚙️ SHOW OPTIONS</h2>
+        <button class="hud-btn" id="closeHostDrawerBtn">✕ Close</button>
+      </div>
+
+      <div class="drawer-card">
+        <h3>➕ Add Custom Question &amp; Survey Results</h3>
+        <form id="customQuestionForm">
+          <label class="lbl" style="margin-top:2px">Survey Question</label>
+          <input class="field" id="customQInput" maxlength="140" placeholder="Name something people do on a road trip..." required />
+          <label class="lbl">Points Multiplier</label>
+          <select class="field" id="customQMult">
+            <option value="1">1× Single Points</option>
+            <option value="2">2× Double Points</option>
+            <option value="3">3× Triple Points</option>
+          </select>
+          <label class="lbl">Survey Answers &amp; Points (up to 8)</label>
+          <div id="customAnsRows" style="display:flex;flex-direction:column;gap:5px;margin-top:5px"></div>
+          <button type="submit" class="hud-btn accent" style="margin-top:10px;width:100%;justify-content:center">＋ Add Question to Show</button>
+          <div id="customQStatus" style="font-size:12px;font-weight:700;color:var(--green);margin-top:6px;min-height:16px"></div>
+        </form>
+      </div>
+
+      <div class="drawer-card">
+        <h3>Import Full Question Deck (JSON)</h3>
+        <input type="file" id="importDeckInput" accept=".json,application/json" class="field" />
+        <div id="deckCountNote" style="font-size:12px;color:var(--muted);margin-top:6px">Loaded deck: 24 questions</div>
+      </div>
+
+      <div class="drawer-card">
+        <h3>Owner / Game Host Phone Access</h3>
+        <div style="font-size:13px;color:#dbeafe">Open <strong id="drawerHostUrl" style="color:var(--cyan)">/host</strong> on the Host's phone to manage rounds, judge answers, and see the secret answer key:</div>
+        <div style="margin-top:8px;font-size:15px;font-weight:800">Room: <strong id="drawerRoomCode" style="color:var(--neon-gold)">----</strong> &nbsp;•&nbsp; Host PIN: <strong id="drawerHostPin" style="color:var(--neon-gold)">----</strong></div>
+      </div>
+
+      <div class="drawer-card">
+        <h3>TV Audio Volume</h3>
+        <label class="lbl">Master Volume: <span id="volPct">70%</span></label>
+        <input type="range" id="volRange" min="0" max="100" value="70" style="width:100%" />
+        <div class="drawer-grid">
+          <button class="hud-btn" id="cueIntroBtn">♪ Intro</button>
+          <button class="hud-btn" id="cueBedBtn">▶ Thinking</button>
+          <button class="hud-btn" id="cueWinBtn">★ Victory</button>
+          <button class="hud-btn" id="cueStopBtn">■ Stop</button>
+        </div>
+      </div>
+
+      <div class="drawer-card">
+        <h3>Show Branding</h3>
+        <label class="lbl">Show Title</label>
+        <input class="field" id="hostTitleInput" maxlength="44" />
+        <label class="lbl">Team Blue Name</label>
+        <input class="field" id="hostBlueInput" maxlength="24" />
+        <label class="lbl">Team Gold Name</label>
+        <input class="field" id="hostGoldInput" maxlength="24" />
+        <label class="lbl">Custom Logo</label>
+        <input class="field" type="file" id="hostLogoInput" accept="image/*" />
+        <button class="hud-btn" id="hostClearLogoBtn" style="margin-top:8px;width:100%;justify-content:center">Remove Logo</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/audio.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const audio = new ShowAudio();
+      let ws = null;
+      let state = null;
+      let lanOrigin = location.origin;
+      let lastGuessSeenAt = 0;
+      let guessBannerTimeout = null;
+      let lastPhase = null;
+
+      /* ================= LIVE GLITTER & STUDIO SPARKLE ENGINE (HALF-RES SPRITE-CACHED 30FPS) ================= */
+      const glitter = (function initGlitter() {
+        const canvas = $('glitterCanvas');
+        const ctx = canvas.getContext('2d');
+        let w = 0, h = 0;
+        const particles = [];
+        const bursts = [];
+
+        function resize() {
+          w = canvas.width = Math.max(320, Math.round(window.innerWidth * 0.5));
+          h = canvas.height = Math.max(180, Math.round(window.innerHeight * 0.5));
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const palette = [
+          '255, 226, 115',
+          '255, 166, 43',
+          '224, 249, 255',
+          '96, 195, 255'
+        ];
+
+        // Pre-render tiny star & soft-orb sprite stamps ONCE (0 per-frame gradient allocations!)
+        const starSprites = palette.map(col => {
+          const c = document.createElement('canvas');
+          c.width = c.height = 24;
+          const g = c.getContext('2d');
+          g.translate(12, 12);
+          g.fillStyle = `rgb(${col})`;
+          g.beginPath();
+          for (let i = 0; i < 4; i++) {
+            const ang = (i * Math.PI) / 2;
+            g.lineTo(Math.cos(ang) * 11, Math.sin(ang) * 11);
+            g.lineTo(Math.cos(ang + Math.PI / 4) * 1.8, Math.sin(ang + Math.PI / 4) * 1.8);
+          }
+          g.closePath();
+          g.fill();
+          return c;
+        });
+
+        const orbSprites = palette.map(col => {
+          const c = document.createElement('canvas');
+          c.width = c.height = 32;
+          const g = c.getContext('2d');
+          const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+          grad.addColorStop(0, `rgba(${col}, 0.35)`);
+          grad.addColorStop(1, `rgba(${col}, 0)`);
+          g.fillStyle = grad;
+          g.fillRect(0, 0, 32, 32);
+          return c;
+        });
+
+        for (let i = 0; i < 36; i++) {
+          const isStar = i < 20;
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: isStar ? 5 + Math.random() * 8 : 10 + Math.random() * 18,
+            vy: -(0.16 + Math.random() * 0.38),
+            vx: (Math.random() - 0.5) * 0.18,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.04 + Math.random() * 0.06,
+            isStar,
+            colIdx: Math.floor(Math.random() * palette.length)
+          });
+        }
+
+        function spawnBurst(count = 28) {
+          const cx = w * 0.5;
+          const cy = h * 0.52;
+          for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 2.0 + Math.random() * 5.2;
+            bursts.push({
+              x: cx + (Math.random() - 0.5) * 140,
+              y: cy + (Math.random() - 0.5) * 80,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 1.2,
+              life: 1,
+              size: 7 + Math.random() * 9,
+              colIdx: Math.floor(Math.random() * 3)
+            });
+          }
+        }
+
+        let lastFrame = 0;
+        function loop(ts) {
+          requestAnimationFrame(loop);
+          if (document.hidden) return;
+          if (ts - lastFrame < 33) return; // Cap smoothly at ~30fps
+          lastFrame = ts;
+
+          ctx.clearRect(0, 0, w, h);
+          for (const p of particles) {
+            p.y += p.vy;
+            p.x += p.vx;
+            p.phase += p.speed;
+            if (p.y < -20) { p.y = h + 14; p.x = Math.random() * w; }
+            if (p.x < -20) p.x = w + 14;
+            if (p.x > w + 20) p.x = -14;
+
+            const twinkle = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(p.phase));
+            ctx.globalAlpha = p.isStar ? twinkle * 0.82 : twinkle * 0.7;
+            const spr = p.isStar ? starSprites[p.colIdx] : orbSprites[p.colIdx];
+            const sz = p.r;
+            ctx.drawImage(spr, p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+          }
+          for (let i = bursts.length - 1; i >= 0; i--) {
+            const b = bursts[i];
+            b.x += b.vx; b.y += b.vy; b.vy += 0.16; b.life -= 0.04;
+            if (b.life <= 0) { bursts.splice(i, 1); continue; }
+            ctx.globalAlpha = b.life;
+            const sz = b.size * b.life;
+            ctx.drawImage(starSprites[b.colIdx], b.x - sz * 0.5, b.y - sz * 0.5, sz, sz);
+          }
+          ctx.globalAlpha = 1;
+        }
+        requestAnimationFrame(loop);
+        return { burst: spawnBurst };
+      })();
+
+      function refreshAudioBtn() {
+        $('muteBtn').textContent = audio.muted ? '🔇 Muted' : '🔊 Sound On';
+      }
+      document.addEventListener('pointerdown', () => { if (!audio.isUnlocked()) audio.unlock().then(refreshAudioBtn); }, { once: true });
+      $('muteBtn').onclick = () => { audio.setMuted(!audio.muted); refreshAudioBtn(); };
+      $('fullscreenBtn').onclick = () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      };
+
+      $('openHostDrawerBtn').onclick = () => $('hostDrawerBackdrop').classList.add('open');
+      $('closeHostDrawerBtn').onclick = () => $('hostDrawerBackdrop').classList.remove('open');
+      $('hostDrawerBackdrop').onclick = e => { if (e.target === $('hostDrawerBackdrop')) $('hostDrawerBackdrop').classList.remove('open'); };
+
+      fetch('/api/network')
+        .then(r => r.json())
+        .then(info => {
+          const best = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+            ? (info.lanUrls[0] || location.origin)
+            : location.origin;
+          lanOrigin = best;
+          if (state) updateJoinInfo();
+        })
+        .catch(() => {});
+
+      let hideJoinCode = false;
+      function applyJoinPrivacy() {
+        const btn = $('toggleJoinPrivacyBtn');
+        if (btn) {
+          btn.classList.toggle('active', hideJoinCode);
+          btn.textContent = hideJoinCode ? '👁 Show Code' : '🙈 Hide Code';
+        }
+        $('qrContainer').style.display = hideJoinCode ? 'none' : 'block';
+        $('qrHiddenShield').classList.toggle('visible', hideJoinCode);
+        if (!state) return;
+        const joinUrl = `${lanOrigin}/play?room=${state.code}`;
+        $('lobbyRoomCode').textContent = hideJoinCode ? '••••' : state.code;
+        $('topRoomCode').textContent = hideJoinCode ? '••••' : state.code;
+        $('lobbyJoinUrl').textContent = hideJoinCode ? `${lanOrigin}/play (code hidden)` : joinUrl;
+      }
+      $('toggleJoinPrivacyBtn').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
+      $('topRoomBadge').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
+
+      function updateJoinInfo() {
+        if (!state) return;
+        const joinUrl = `${lanOrigin}/play?room=${state.code}`;
+        const hostUrl = `${lanOrigin}/host?room=${state.code}`;
+        applyJoinPrivacy();
+        if ($('drawerHostUrl')) $('drawerHostUrl').textContent = hostUrl;
+        if ($('drawerRoomCode')) $('drawerRoomCode').textContent = state.code;
+        if ($('drawerHostPin')) $('drawerHostPin').textContent = state.hostPin || '----';
+        fetch(`/api/qr?text=${encodeURIComponent(joinUrl)}`)
+          .then(r => r.text())
+          .then(svg => { $('qrContainer').innerHTML = svg; })
+          .catch(() => { $('qrContainer').textContent = joinUrl; });
+      }
+
+      let showPinOnTv = false;
+      $('hostPinBadge').onclick = () => {
+        showPinOnTv = !showPinOnTv;
+        updateHostBadge();
+      };
+      function updateHostBadge() {
+        if (!state) return;
+        const b = $('hostPinBadge');
+        if (state.hostOwner && state.hostOwner.connected) {
+          b.textContent = `🎤 Host: ${state.hostOwner.name}`;
+        } else {
+          b.textContent = showPinOnTv ? `🎤 Host PIN: ${state.hostPin || '----'}` : '🎤 Host PIN: •••• (tap)';
+        }
+      }
+
+      function sendHost(action, extra = {}) {
+        if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'host_action', action, ...extra }));
+      }
+
+      function connectWS() {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${proto}//${location.host}`);
+        ws.onopen = () => {
+          const qp = new URLSearchParams(location.search);
+          const reqCode = qp.get('room') || sessionStorage.getItem('tvRoomCode') || '';
+          const reqPin = qp.get('pin') || '';
+          ws.send(JSON.stringify({ type: 'create_room', roomCode: reqCode, hostPin: reqPin }));
+        };
+        ws.onmessage = ev => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'room_created') {
+            sessionStorage.setItem('tvRoomCode', msg.roomCode);
+            state = msg.state;
+            updateJoinInfo();
+            render();
+          } else if (msg.type === 'state') {
+            state = msg.state;
+            render();
+          } else if (msg.type === 'fx') {
+            handleFX(msg.kind, msg.payload || {});
+          }
+        };
+        ws.onclose = () => setTimeout(connectWS, 1500);
+      }
+
+      function handleFX(kind, payload) {
+        if (kind === 'wrong') { flashStrike(payload.strikes || 1); audio.playFX('wrong'); }
+        else if (kind === 'correct') { glitter.burst(34); audio.playFX('correct'); }
+        else if (kind === 'buzz') { audio.playFX('buzz'); }
+        else if (kind === 'win') { glitter.burst(65); audio.playFX('win'); }
+        else if (kind === 'tick') { audio.playFX('tick'); }
+        else if (kind === 'music_intro') { audio.unlock().then(() => audio.playIntro()); }
+        else if (kind === 'music_bed') { audio.unlock().then(() => audio.startBed()); }
+        else if (kind === 'music_win') { audio.unlock().then(() => audio.playVictory()); }
+        else if (kind === 'music_stop') { audio.stopMusic(); }
+        else if (kind === 'reaction') { spawnReaction(payload); }
+      }
+
+      function redStrikeSvg(uid) {
+        return `
+          <svg class="strike-x-svg" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="ffRedMain${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff8a8a"/>
+                <stop offset="18%" stop-color="#f21124"/>
+                <stop offset="46%" stop-color="#9c000b"/>
+                <stop offset="56%" stop-color="#ff2436"/>
+                <stop offset="82%" stop-color="#8a0009"/>
+                <stop offset="100%" stop-color="#3d0004"/>
+              </linearGradient>
+              <linearGradient id="ffRedEdge${uid}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffb8b8"/>
+                <stop offset="40%" stop-color="#d40011"/>
+                <stop offset="100%" stop-color="#450005"/>
+              </linearGradient>
+            </defs>
+            <!-- 3D Glossy Metallic Red X touching inner corners (transparent background!) -->
+            <path d="M40 24 L68 24 L110 86 L152 24 L180 24 L196 40 L196 68 L134 110 L196 152 L196 180 L180 196 L152 196 L110 134 L68 196 L40 196 L24 180 L24 152 L86 110 L24 68 L24 40 Z"
+                  fill="url(#ffRedMain${uid})" stroke="#2a0003" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M44 30 L64 30 L110 95 L156 30 L176 30 L190 44 L190 64 L125 110 L190 156 L190 176 L176 190 L156 190 L110 125 L64 190 L44 190 L30 176 L30 156 L95 110 L30 64 L30 44 Z"
+                  fill="none" stroke="rgba(255,196,196,0.55)" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Hollow Rounded Metallic Red Outer Frame -->
+            <path fill-rule="evenodd"
+                  d="M32 6 H188 A26 26 0 0 1 214 32 V188 A26 26 0 0 1 188 214 H32 A26 26 0 0 1 6 188 V32 A26 26 0 0 1 32 6 Z M38 30 A8 8 0 0 0 30 38 V182 A8 8 0 0 0 38 190 H182 A8 8 0 0 0 190 182 V38 A8 8 0 0 0 182 30 Z"
+                  fill="url(#ffRedMain${uid})" stroke="#2b0003" stroke-width="5"/>
+            <rect x="13" y="13" width="194" height="194" rx="20" fill="none" stroke="url(#ffRedEdge${uid})" stroke-width="3.5"/>
+          </svg>`;
+      }
+
+      let lastRoundIndex = -1;
+      function clearStrikeFlash() {
+        const el = $('strikeFlash');
+        if (!el) return;
+        clearTimeout(el._hideId);
+        el.classList.remove('flash');
+        el.innerHTML = '';
+      }
+
+      function flashStrike(count = 1) {
+        const el = $('strikeFlash');
+        if (!el) return;
+        clearTimeout(el._hideId);
+        const n = Math.max(1, Math.min(3, Number(count) || 1));
+        el.innerHTML = Array.from({ length: n }, (_, i) => redStrikeSvg(i)).join('');
+        el.classList.remove('flash');
+        void el.offsetWidth;
+        el.onanimationend = clearStrikeFlash;
+        el.classList.add('flash');
+        el._hideId = setTimeout(clearStrikeFlash, 1320);
+        const shell = document.querySelector('.tv-shell');
+        if (shell) {
+          shell.classList.remove('shake');
+          void shell.offsetWidth;
+          shell.classList.add('shake');
+        }
+      }
+
+      const numDisplay = { boardBlueScore: 0, boardGoldScore: 0, boardBank: 0 };
+      function animateNumber(id, target) {
+        const el = $(id);
+        if (!el) return;
+        const start = numDisplay[id] ?? 0;
+        if (start === target) { el.textContent = target; return; }
+        numDisplay[id] = target;
+        const diff = target - start;
+        const steps = 16;
+        let frame = 0;
+        clearInterval(el._rollId);
+        el._rollId = setInterval(() => {
+          frame++;
+          if (frame >= steps) {
+            el.textContent = target;
+            clearInterval(el._rollId);
+          } else {
+            el.textContent = Math.round(start + (diff * frame) / steps);
+          }
+        }, 22);
+      }
+
+      function spawnReaction(p) {
+        const layer = $('reactionsLayer');
+        const chip = document.createElement('div');
+        chip.className = 'float-react';
+        chip.style.left = (8 + Math.random() * 78) + '%';
+        chip.textContent = `${p.emoji} ${p.name}`;
+        layer.appendChild(chip);
+        setTimeout(() => chip.remove(), 3100);
+      }
+
+      function esc(v) {
+        return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+      function findPlayer(id) { return state?.players.find(p => p.id === id) || null; }
+
+      function renderGuessAvatar(playerId, fallbackName) {
+        const pl = findPlayer(playerId);
+        const avEl = $('guessBannerAv');
+        if (!avEl) return;
+        if (pl && pl.photo) {
+          avEl.innerHTML = `<img src="${pl.photo}" alt="${esc(pl.name || fallbackName || '')}" />`;
+        } else {
+          avEl.textContent = pl?.avatar || '🎤';
+        }
+      }
+
+      function showGuessBanner() {
+        const banner = $('guessBanner');
+        const pg = state.pendingGuess;
+        if (pg) {
+          clearTimeout(guessBannerTimeout);
+          banner.className = 'guess-toast visible';
+          renderGuessAvatar(pg.playerId, pg.playerName);
+          $('guessBannerText').textContent = `${pg.playerName}: SURVEY SAYS... - "${pg.text}"`;
+          return;
+        }
+        const g = state.lastGuess;
+        if (!g || g.timestamp === lastGuessSeenAt) {
+          if (banner.classList.contains('visible') && $('guessBannerText').textContent.includes('SURVEY SAYS')) {
+            banner.classList.remove('visible');
+          }
+          return;
+        }
+        lastGuessSeenAt = g.timestamp;
+        clearTimeout(guessBannerTimeout);
+        // No toast for misses — the centered red [X] overlay + Wrong Buzzer already handle it!
+        if (g.outcome === 'miss' || g.outcome === 'steal_fail') {
+          banner.classList.remove('visible');
+          return;
+        }
+        banner.className = 'guess-toast visible hit';
+        renderGuessAvatar(g.playerId, g.playerName);
+        $('guessBannerText').textContent = `${g.playerName}: "${g.text}" — ✦ +${g.points} pts!`;
+        guessBannerTimeout = setTimeout(() => banner.classList.remove('visible'), 3600);
+      }
+
+      function renderLobby() {
+        const shortTitle = state.title.replace(/\s*[—-].*$/, '');
+        $('lobbyTitleText').textContent = shortTitle;
+        const hasLogo = !!state.logoData;
+        $('lobbyTitleText').hidden = hasLogo;
+        $('lobbyLogoImg').hidden = !hasLogo;
+        if (hasLogo) $('lobbyLogoImg').src = state.logoData;
+
+        $('lobbyBlueName').textContent = state.teamNames[0];
+        $('lobbyGoldName').textContent = state.teamNames[1];
+        const blue = state.players.filter(p => p.team === 0);
+        const gold = state.players.filter(p => p.team === 1);
+        $('lobbyBlueCount').textContent = `${blue.length} player${blue.length === 1 ? '' : 's'}`;
+        $('lobbyGoldCount').textContent = `${gold.length} player${gold.length === 1 ? '' : 's'}`;
+
+        const renderRoster = (list, el, emptyMsg) => {
+          el.innerHTML = '';
+          if (!list.length) { el.innerHTML = `<div class="empty-slot">${emptyMsg}</div>`; return; }
+          for (const p of list) {
+            const row = document.createElement('div');
+            row.className = 'player-row';
+            const avHtml = p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" />` : esc(p.avatar);
+            row.innerHTML = `
+              <div class="p-av">${avHtml}</div>
+              <div class="p-name">${esc(p.name)}</div>
+              ${p.isVip ? '<span class="vip-pill">VIP</span>' : ''}
+              ${p.ready ? '<span style="background:rgba(34,229,139,0.22);border:1px solid var(--green);color:#86efac;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900">✓ READY</span>' : '<span style="font-size:11px;color:var(--muted);font-weight:700">waiting</span>'}
+              ${!p.connected ? '<span style="font-size:11px;color:#fda4af">offline</span>' : ''}
+            `;
+            const swap = document.createElement('button');
+            swap.className = 'swap-btn';
+            swap.textContent = '⇄ Swap';
+            swap.onclick = () => sendHost('swap_player_team', { playerId: p.id });
+            row.appendChild(swap);
+            el.appendChild(row);
+          }
+        };
+        renderRoster(blue, $('lobbyBlueRoster'), 'Scan the QR code or open /play on your phone to join Team Blue!');
+        renderRoster(gold, $('lobbyGoldRoster'), 'Join Team Gold from your phone!');
+
+        $('lobbyRoundsSelect').value = String(state.settings.roundCount);
+        $('lobbyFastMoneyCheck').checked = !!state.settings.enableFastMoney;
+
+        const btn = $('lobbyStartBtn');
+        const livePlayers = state.players.filter(p => p.connected);
+        const readyCount = livePlayers.filter(p => p.ready).length;
+        const allReady = livePlayers.length > 0 && readyCount === livePlayers.length;
+        btn.disabled = true;
+        btn.style.cursor = 'default';
+        btn.style.opacity = allReady ? '1' : '0.78';
+        btn.style.background = allReady ? 'linear-gradient(180deg, #22e58b, #0c8a52)' : '';
+        btn.style.borderColor = allReady ? '#bbf7d0' : '';
+        btn.style.color = allReady ? '#022c19' : '';
+        btn.textContent = livePlayers.length === 0
+          ? 'WAITING FOR PLAYERS...'
+          : allReady
+            ? `✅ ALL ${readyCount}/${livePlayers.length} READY — HOST CAN START!`
+            : `⏳ ${readyCount} / ${livePlayers.length} PLAYERS READY`;
+      }
+
+      function renderBoard() {
+        const r = state.round;
+        if (!r) return;
+
+        $('boardBlueName').textContent = state.teamNames[0];
+        $('boardGoldName').textContent = state.teamNames[1];
+        animateNumber('boardBlueScore', state.scores[0]);
+        animateNumber('boardGoldScore', state.scores[1]);
+        animateNumber('boardBank', state.bank);
+
+        // Render active/featured headshot portraits in top-left & top-right team boxes (Reference #2!)
+        const pickTeamRep = team => {
+          const act = findPlayer(state.activePlayerId);
+          if (act && act.team === team) return act;
+          const fo = findPlayer(state.faceoff?.pair?.[team]);
+          if (fo) return fo;
+          return state.players.find(p => p.team === team) || null;
+        };
+        const rep0 = pickTeamRep(0);
+        const rep1 = pickTeamRep(1);
+        const setPortrait = (el, rep, fallback) => {
+          const key = rep ? `${rep.id}:${rep.photo || rep.avatar}` : fallback;
+          if (el.dataset.pkey === key) return;
+          el.dataset.pkey = key;
+          el.innerHTML = rep ? (rep.photo ? `<img src="${rep.photo}" alt="${esc(rep.name)}" />` : esc(rep.avatar)) : fallback;
+        };
+        setPortrait($('boardBluePortrait'), rep0, '🔵');
+        setPortrait($('boardGoldPortrait'), rep1, '🟡');
+
+        $('teamBox0').classList.toggle('controlling', state.controlTeam === 0 || (state.phase === 'STEAL' && state.controlTeam === 1));
+        $('teamBox1').classList.toggle('controlling', state.controlTeam === 1 || (state.phase === 'STEAL' && state.controlTeam === 0));
+
+        $('boardRoundMeta').textContent = `ROUND ${state.roundIndex + 1} OF ${state.totalRounds}` + (r.multiplier > 1 ? ` • ${r.multiplier}× POINTS` : '');
+        const qEl = $('boardQuestion');
+        if (r.questionRevealed && r.question) {
+          qEl.textContent = r.question;
+          qEl.style.color = '#ffffff';
+        } else if (state.phase === 'FACEOFF' && state.activePlayerId) {
+          const buz = findPlayer(state.activePlayerId);
+          qEl.textContent = `🔔 ${buz ? buz.name : 'Player'} buzzed in — typing answer...`;
+          qEl.style.color = 'var(--neon-gold)';
+        } else {
+          qEl.textContent = '🎤 Listen to the Host — Hands on your buzzers!';
+          qEl.style.color = 'var(--cyan)';
+        }
+
+        const pill = $('boardPhasePill');
+        pill.className = 'phase-tag';
+        if (state.phase === 'FACEOFF') {
+          const p0 = findPlayer(state.faceoff.pair[0]);
+          const p1 = findPlayer(state.faceoff.pair[1]);
+          pill.textContent = `⚡ Face-Off: ${p0 ? p0.name : '—'} vs ${p1 ? p1.name : '—'}`;
+        } else if (state.phase === 'PLAY_OR_PASS') {
+          pill.textContent = `🏆 ${state.teamNames[state.faceoff.winnerTeam]} Won Face-Off`;
+        } else if (state.phase === 'MAIN_ROUND') {
+          pill.textContent = `✦ ${state.teamNames[state.controlTeam]} Playing`;
+        } else if (state.phase === 'STEAL') {
+          const st = state.controlTeam === 0 ? 1 : 0;
+          pill.classList.add('steal');
+          pill.textContent = `🔥 ${state.teamNames[st]} Chance To Steal!`;
+        } else if (state.phase === 'ROUND_END') {
+          pill.textContent = r.awardedTo !== null ? `🏆 ${state.teamNames[r.awardedTo]} +${r.awardedPoints} pts!` : 'Round Complete';
+        }
+
+        const board = $('answerBoard');
+        if (board.children.length !== 8) {
+          board.innerHTML = '';
+          for (let i = 0; i < 8; i++) {
+            const wrap = document.createElement('div');
+            wrap.className = 'tile-wrap';
+            wrap.innerHTML = `
+              <div class="tile-card" data-idx="${i}" style="cursor:default">
+                <div class="tile-face tile-front"><span class="rank-oval">${i + 1}</span></div>
+                <div class="tile-face tile-back">
+                  <span class="tile-ans"></span>
+                  <span class="tile-pts"></span>
+                </div>
+              </div>`;
+            board.appendChild(wrap);
+          }
+        }
+
+        for (let i = 0; i < 8; i++) {
+          const card = board.children[i].querySelector('.tile-card');
+          const ans = r.answers[i];
+          if (!ans) { card.className = 'tile-card empty'; continue; }
+          card.className = 'tile-card' + (ans.revealed ? ' revealed' : '');
+          card.querySelector('.tile-ans').textContent = ans.text || '';
+          card.querySelector('.tile-pts').textContent = ans.points ?? '';
+        }
+
+        const active = findPlayer(state.activePlayerId);
+        const turnAvEl = $('turnAvatar');
+        if (state.phase === 'FACEOFF' && !active) {
+          if (turnAvEl.dataset.pkey !== 'bell') { turnAvEl.dataset.pkey = 'bell'; turnAvEl.textContent = '🔔'; }
+          $('turnLabel').textContent = 'FACE-OFF BUZZER';
+          $('turnName').textContent = 'Tap BUZZ IN on your phone!';
+        } else if (active) {
+          const key = `${active.id}:${active.photo || active.avatar}`;
+          if (turnAvEl.dataset.pkey !== key) {
+            turnAvEl.dataset.pkey = key;
+            turnAvEl.innerHTML = active.photo ? `<img src="${active.photo}" alt="${esc(active.name)}" />` : esc(active.avatar);
+          }
+          $('turnLabel').textContent = state.phase === 'STEAL' ? 'STEAL CAPTAIN' : `${state.teamNames[active.team]} TURN`;
+          $('turnName').textContent = active.name;
+        } else if (state.phase === 'ROUND_END') {
+          if (turnAvEl.dataset.pkey !== 'end') { turnAvEl.dataset.pkey = 'end'; turnAvEl.textContent = '✨'; }
+          $('turnLabel').textContent = 'ROUND OVER';
+          $('turnName').textContent = 'Waiting for Host to advance...';
+        } else {
+          if (turnAvEl.dataset.pkey !== 'mic') { turnAvEl.dataset.pkey = 'mic'; turnAvEl.textContent = '🎤'; }
+          $('turnLabel').textContent = 'STATUS';
+          $('turnName').textContent = 'Get ready!';
+        }
+
+        Array.from($('strikesRow').children).forEach((el, idx) => el.classList.toggle('active', idx < state.strikes));
+
+        $('boardNextBtn').style.display = state.phase === 'ROUND_END' ? 'inline-flex' : 'none';
+        $('boardNextBtn').textContent = state.roundIndex + 1 < state.totalRounds ? 'Next Round →' : 'Finish Rounds →';
+
+        showGuessBanner();
+      }
+
+      function renderFastMoney() {
+        const fm = state.fastMoney;
+        if (!fm) return;
+        const p1 = findPlayer(fm.players[0]);
+        const p2 = findPlayer(fm.players[1]);
+        $('fmTitle').textContent = `⚡ FAST MONEY — ${state.teamNames[fm.team]}`;
+        if (state.phase === 'FAST_MONEY_PICK') {
+          $('fmSubtitle').textContent = `${p1?.name || 'Player 1'} & ${p2?.name || 'Player 2'} — Playing for 200 pts!`;
+          $('fmActionBtn').textContent = 'Start Player 1';
+          $('fmActionBtn').style.display = 'inline-flex';
+        } else if (state.phase === 'FAST_MONEY_P1') {
+          $('fmSubtitle').textContent = `${p1?.name || 'Player 1'} is answering 5 rapid prompts!`;
+          $('fmActionBtn').style.display = 'none';
+        } else if (state.phase === 'FAST_MONEY_P2') {
+          $('fmSubtitle').textContent = `${p2?.name || 'Player 2'} is answering now!`;
+          $('fmActionBtn').style.display = 'none';
+        } else if (state.phase === 'FAST_MONEY_REVEAL') {
+          $('fmSubtitle').textContent = 'Revealing Fast Money answers — Goal: 200 Points!';
+          $('fmActionBtn').style.display = 'inline-flex';
+          $('fmActionBtn').textContent = fm.revealedCount < fm.prompts.length ? '★ Reveal Next' : '🏆 Final Results';
+        }
+
+        let runningTotal = 0;
+        if (state.phase === 'FAST_MONEY_REVEAL') {
+          for (let i = 0; i < fm.revealedCount; i++) runningTotal += (fm.prompts[i].p1Points || 0) + (fm.prompts[i].p2Points || 0);
+        }
+        $('fmTotal').textContent = `${runningTotal} / 200`;
+
+        const rows = $('fmRows');
+        rows.innerHTML = '';
+        fm.prompts.forEach((pr, i) => {
+          const rev = state.phase === 'FAST_MONEY_REVEAL' && i < fm.revealedCount;
+          const row = document.createElement('div');
+          row.className = 'fm-row';
+          const p1Txt = state.phase === 'FAST_MONEY_P2' ? '••••••' : (pr.p1Guess || '—');
+          const p2Txt = pr.p2Guess || '—';
+          row.innerHTML = `
+            <div class="fm-prompt">${i + 1}. ${esc(pr.prompt)}</div>
+            <div class="fm-cell">${esc(p1Txt)}</div>
+            <div class="fm-pts">${rev ? pr.p1Points : '?'}</div>
+            <div class="fm-cell">${esc(p2Txt)}</div>
+            <div class="fm-pts">${rev ? pr.p2Points : '?'}</div>
+          `;
+          rows.appendChild(row);
+        });
+      }
+
+      function renderGameOver() {
+        const [s0, s1] = state.scores;
+        $('winnerBanner').textContent = s0 === s1 ? `IT'S A TIE!` : `${s0 > s1 ? state.teamNames[0] : state.teamNames[1]} WINS!`;
+        $('finalScoreLine').textContent = `${state.teamNames[0]}: ${s0} pts  •  ${state.teamNames[1]}: ${s1} pts`;
+
+        const mvpGrid = $('mvpGrid');
+        mvpGrid.innerHTML = '';
+        const sorted = [...state.players].sort((a, b) => b.stats.points - a.stats.points);
+        if (sorted[0]) {
+          const av0 = sorted[0].photo ? `<img src="${sorted[0].photo}" alt="${esc(sorted[0].name)}" />` : esc(sorted[0].avatar);
+          mvpGrid.innerHTML += `
+            <div class="mvp-box">
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:var(--cyan)">👑 TOP SCORER</div>
+              <div class="mvp-photo">${av0}</div>
+              <div style="font-size:22px;font-weight:800;margin:4px 0">${esc(sorted[0].name)}</div>
+              <div style="font-size:18px;color:var(--neon-gold);font-weight:800">${sorted[0].stats.points} pts</div>
+            </div>`;
+        }
+        const fastest = [...state.players].sort((a, b) => b.stats.buzzWins - a.stats.buzzWins)[0];
+        if (fastest && fastest.stats.buzzWins > 0) {
+          const avF = fastest.photo ? `<img src="${fastest.photo}" alt="${esc(fastest.name)}" />` : esc(fastest.avatar);
+          mvpGrid.innerHTML += `
+            <div class="mvp-box">
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:var(--cyan)">⚡ FASTEST BUZZER</div>
+              <div class="mvp-photo">${avF}</div>
+              <div style="font-size:22px;font-weight:800;margin:4px 0">${esc(fastest.name)}</div>
+              <div style="font-size:18px;color:var(--neon-gold);font-weight:800">${fastest.stats.buzzWins} face-off buzzes</div>
+            </div>`;
+        }
+      }
+
+      function syncHostDrawer() {
+        if ($('hostTitleInput') !== document.activeElement) $('hostTitleInput').value = state.title;
+        if ($('hostBlueInput') !== document.activeElement) $('hostBlueInput').value = state.teamNames[0];
+        if ($('hostGoldInput') !== document.activeElement) $('hostGoldInput').value = state.teamNames[1];
+      }
+
+      let lastIntroScene = -1;
+      let lastIntroSec = -1;
+      function renderShowIntro() {
+        const total = state.timer.totalSeconds || 28;
+        const left = state.timer.secondsLeft ?? total;
+        const elapsed = Math.max(0, total - left);
+        const pct = Math.min(100, Math.round((elapsed / total) * 100));
+        $('introClockLbl').textContent = state.timer.paused ? `❚❚ PAUSED • ${left}s` : `SHOW STARTING IN ${left}s`;
+        $('introProgFill').style.width = `${pct}%`;
+
+        // 5 choreographed scenes across 28 seconds:
+        // 0: 0-5s Studio Title Reveal
+        // 1: 5-11s Meet Team Blue
+        // 2: 11-17s Meet Team Gold
+        // 3: 17-23s Versus Matchup + Host Spotlight
+        // 4: 23-28s Final 5-4-3-2-1 Countdown!
+        let scene = 0;
+        if (elapsed >= 23) scene = 4;
+        else if (elapsed >= 17) scene = 3;
+        else if (elapsed >= 11) scene = 2;
+        else if (elapsed >= 5) scene = 1;
+
+        if (scene === lastIntroScene && scene !== 4) return;
+        if (scene === 4 && left === lastIntroSec) return;
+        lastIntroScene = scene;
+        lastIntroSec = left;
+        glitter.burst(scene === 4 ? 48 : 30);
+
+        const box = $('introSceneContent');
+        const shortTitle = state.title.replace(/\s*[—-].*$/, '');
+        const blue = state.players.filter(p => p.team === 0);
+        const gold = state.players.filter(p => p.team === 1);
+        const avHtml = p => p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" />` : esc(p.avatar);
+
+        if (scene === 0) {
+          box.innerHTML = `
+            <div class="intro-eyebrow">✦ LIVE FROM THE STUDIO ✦</div>
+            <div class="feud-oval-logo intro-emblem-big">
+              ${state.logoData ? `<img class="show-logo-display" src="${state.logoData}" alt="Show Logo" />` : `<span class="show-title-serif">${esc(shortTitle)}</span>`}
+            </div>
+            <div class="intro-hero-headline" style="font-size:clamp(22px,2.8vw,40px);margin-top:8px">IT'S TIME TO PLAY!</div>
+          `;
+        } else if (scene === 1) {
+          const cards = blue.length
+            ? blue.map((p, i) => `
+                <div class="intro-cast-card" style="animation-delay:${i * 0.12}s">
+                  <div class="intro-cast-av">${avHtml(p)}</div>
+                  <div class="intro-cast-name">${esc(p.name)}</div>
+                </div>`).join('')
+            : '<div class="intro-cast-name" style="color:var(--muted)">Ready to play!</div>';
+          box.innerHTML = `
+            <div class="intro-eyebrow">PLAYING TONIGHT...</div>
+            <div class="intro-hero-headline blue">MEET ${esc(state.teamNames[0])}!</div>
+            <div class="intro-cast-row">${cards}</div>
+          `;
+        } else if (scene === 2) {
+          const cards = gold.length
+            ? gold.map((p, i) => `
+                <div class="intro-cast-card gold" style="animation-delay:${i * 0.12}s">
+                  <div class="intro-cast-av">${avHtml(p)}</div>
+                  <div class="intro-cast-name">${esc(p.name)}</div>
+                </div>`).join('')
+            : '<div class="intro-cast-name" style="color:var(--muted)">Ready to challenge!</div>';
+          box.innerHTML = `
+            <div class="intro-eyebrow">AND THEIR CHALLENGERS...</div>
+            <div class="intro-hero-headline">MEET ${esc(state.teamNames[1])}!</div>
+            <div class="intro-cast-row">${cards}</div>
+          `;
+        } else if (scene === 3) {
+          const hostLine = state.hostOwner && state.hostOwner.connected
+            ? `🎤 YOUR HOST: ${esc(state.hostOwner.name.toUpperCase())}`
+            : `⚡ ${state.totalRounds} ROUNDS • SURVEY SAYS!`;
+          const miniAvs = list => list.slice(0, 4).map(p => `<div style="width:58px;height:58px;border-radius:50%;overflow:hidden;border:2px solid #fff;display:grid;place-items:center;font-size:28px;background:#020824">${avHtml(p)}</div>`).join('');
+          box.innerHTML = `
+            <div class="intro-eyebrow">TONIGHT'S SHOWDOWN</div>
+            <div class="intro-vs-grid">
+              <div class="intro-vs-side">
+                <div class="intro-hero-headline blue" style="font-size:clamp(22px,2.8vw,38px);margin-bottom:12px">${esc(state.teamNames[0])}</div>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${miniAvs(blue)}</div>
+              </div>
+              <div class="intro-vs-badge">VS</div>
+              <div class="intro-vs-side gold">
+                <div class="intro-hero-headline" style="font-size:clamp(22px,2.8vw,38px);margin-bottom:12px">${esc(state.teamNames[1])}</div>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${miniAvs(gold)}</div>
+              </div>
+            </div>
+            <div class="intro-host-ribbon">${hostLine}</div>
+          `;
+        } else {
+          const countDisplay = left > 0 ? String(left) : 'GO!';
+          box.innerHTML = `
+            <div class="intro-eyebrow">STEP UP FOR THE FACE-OFF!</div>
+            <div class="intro-countdown-num">${countDisplay}</div>
+            <div class="intro-hero-headline" style="font-size:clamp(24px,3vw,44px)">LET'S PLAY ${esc(shortTitle)}!</div>
+          `;
+        }
+      }
+
+      function render() {
+        if (!state) return;
+        $('topPlayersCount').textContent = `${state.players.length} Player${state.players.length === 1 ? '' : 's'}`;
+        updateHostBadge();
+
+        const isLobby = state.phase === 'LOBBY';
+        const isShowIntro = state.phase === 'SHOW_INTRO';
+        const isFM = state.phase.startsWith('FAST_MONEY');
+        const isOver = state.phase === 'GAME_OVER';
+        const isBoard = !isLobby && !isShowIntro && !isFM && !isOver;
+
+        $('lobbyView').classList.toggle('active', isLobby);
+        $('showIntroView').classList.toggle('active', isShowIntro);
+        $('gameView').classList.toggle('active', isBoard);
+        $('fastMoneyView').classList.toggle('active', isFM);
+        $('gameOverView').classList.toggle('active', isOver);
+
+        // Show Options button ONLY on the starting Lobby screen; auto-close drawer once show starts
+        $('openHostDrawerBtn').style.display = isLobby ? 'inline-flex' : 'none';
+        if (!isLobby) $('hostDrawerBackdrop').classList.remove('open');
+        if ($('deckCountNote')) $('deckCountNote').textContent = `Loaded deck: ${state.deckSize || 0} questions`;
+
+        if (!isShowIntro) { lastIntroScene = -1; lastIntroSec = -1; }
+
+        const callout = $('centerCallout');
+        if (state.phase === 'ROUND_INTRO' && state.round) {
+          callout.classList.add('visible');
+          $('calloutTitle').textContent = `ROUND ${state.roundIndex + 1} OF ${state.totalRounds}`;
+          $('calloutSub').textContent = state.round.multiplier > 1 ? `${state.round.multiplier}× MULTIPLIER ROUND!` : 'SINGLE POINTS ROUND';
+          $('calloutBtn').style.display = 'none';
+        } else {
+          callout.classList.remove('visible');
+        }
+
+        if (state.phase === 'ROUND_INTRO' || isLobby || isShowIntro || state.roundIndex !== lastRoundIndex) {
+          clearStrikeFlash();
+          lastRoundIndex = state.roundIndex;
+        }
+
+        if (isLobby) renderLobby();
+        else if (isShowIntro) renderShowIntro();
+        else if (isBoard) renderBoard();
+        else if (isFM) renderFastMoney();
+        else if (isOver) renderGameOver();
+
+        if (state.phase !== lastPhase) {
+          if (state.phase === 'GAME_OVER') launchConfetti();
+          lastPhase = state.phase;
+        }
+        syncHostDrawer();
+      }
+
+      $('lobbyStartBtn').onclick = () => { audio.unlock().then(refreshAudioBtn); sendHost('start_game'); };
+      $('skipIntroTvBtn').onclick = () => sendHost('skip_intro');
+      $('lobbyRoundsSelect').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
+      $('lobbyFastMoneyCheck').onchange = e => sendHost('update_settings', { settings: { enableFastMoney: e.target.checked } });
+
+      $('boardNextBtn').onclick = () => sendHost('next_round');
+      $('fmActionBtn').onclick = () => {
+        if (state.phase === 'FAST_MONEY_PICK') sendHost('start_fast_money');
+        else if (state.phase === 'FAST_MONEY_REVEAL') sendHost('reveal_fast_money');
+      };
+      $('playAgainBtn').onclick = () => sendHost('return_lobby');
+
+      $('hostTitleInput').oninput = e => sendHost('update_settings', { title: e.target.value });
+      $('hostBlueInput').oninput = e => sendHost('update_settings', { teamNames: [e.target.value, $('hostGoldInput').value] });
+      $('hostGoldInput').oninput = e => sendHost('update_settings', { teamNames: [$('hostBlueInput').value, e.target.value] });
+
+      // Build 8 compact Answer + Points inputs for adding custom survey questions in Lobby Options
+      (function initCustomQuestionBuilder() {
+        const box = $('customAnsRows');
+        if (!box) return;
+        for (let i = 0; i < 8; i++) {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:grid;grid-template-columns:1fr 66px;gap:6px';
+          row.innerHTML = `
+            <input class="field" data-ans-text="${i}" maxlength="50" placeholder="Answer #${i + 1}${i < 4 ? '' : ' (optional)'}" style="margin-top:0;padding:6px 8px;font-size:13px" />
+            <input class="field" data-ans-pts="${i}" type="number" min="1" max="100" placeholder="Pts" style="margin-top:0;padding:6px 8px;font-size:13px;text-align:center" />
+          `;
+          box.appendChild(row);
+        }
+        $('customQuestionForm').onsubmit = e => {
+          e.preventDefault();
+          const q = $('customQInput').value.trim();
+          const mult = Number($('customQMult').value) || 1;
+          const answers = [];
+          for (let i = 0; i < 8; i++) {
+            const txt = box.querySelector(`[data-ans-text="${i}"]`).value.trim();
+            const pts = Number(box.querySelector(`[data-ans-pts="${i}"]`).value);
+            if (txt && pts > 0) answers.push([txt, pts]);
+          }
+          const st = $('customQStatus');
+          if (!q || !answers.length) {
+            st.style.color = '#fda4af';
+            st.textContent = 'Enter a question and at least 1 answer with points.';
+            return;
+          }
+          sendHost('add_custom_round', { question: q, multiplier: mult, answers });
+          $('customQInput').value = '';
+          box.querySelectorAll('input').forEach(inp => { inp.value = ''; });
+          st.style.color = 'var(--green)';
+          st.textContent = `✓ Added "${q.slice(0, 32)}${q.length > 32 ? '…' : ''}" (${answers.length} answers)!`;
+        };
+      })();
+
+      $('hostLogoInput').onchange = async e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const url = URL.createObjectURL(f);
+        try {
+          const img = new Image();
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+          const scale = Math.min(1, 900 / img.naturalWidth, 350 / img.naturalHeight);
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          sendHost('update_settings', { logoData: c.toDataURL('image/png') });
+        } finally { URL.revokeObjectURL(url); }
+      };
+      $('hostClearLogoBtn').onclick = () => sendHost('update_settings', { logoData: '' });
+
+      $('volRange').oninput = e => { const v = Number(e.target.value); $('volPct').textContent = `${v}%`; audio.setVolume(v / 100); };
+      $('cueIntroBtn').onclick = () => audio.unlock().then(() => audio.playIntro());
+      $('cueBedBtn').onclick = () => audio.unlock().then(() => audio.startBed());
+      $('cueWinBtn').onclick = () => audio.unlock().then(() => audio.playVictory());
+      $('cueStopBtn').onclick = () => audio.stopMusic();
+
+      $('importDeckInput').onchange = async e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const obj = JSON.parse(await f.text());
+          if (Array.isArray(obj.rounds) && obj.rounds.length) {
+            sendHost('import_deck', { rounds: obj.rounds });
+            alert(`Loaded ${obj.rounds.length} custom rounds!`);
+          }
+        } catch { alert('Invalid JSON deck file.'); }
+        e.target.value = '';
+      };
+
+      function launchConfetti() {
+        const canvas = $('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = innerWidth;
+        canvas.height = innerHeight;
+        const pieces = Array.from({ length: 160 }, () => ({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 240,
+          w: 8 + Math.random() * 6,
+          h: 10 + Math.random() * 8,
+          vx: (Math.random() - 0.5) * 4.5,
+          vy: 3 + Math.random() * 5.5,
+          rot: Math.random() * 6,
+          vr: (Math.random() - 0.5) * 0.22,
+          col: ['#fff1a8', '#ff9c24', '#60a5fa', '#ff3855', '#ffffff'][Math.floor(Math.random() * 5)]
+        }));
+        let frames = 0;
+        function step() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (const p of pieces) {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+          }
+          if (++frames < 240) requestAnimationFrame(step);
+          else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        requestAnimationFrame(step);
+      }
+
+      connectWS();
+      refreshAudioBtn();
+    })();
+  </script>
+</body>
+</html>

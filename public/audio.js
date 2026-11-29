@@ -1,0 +1,164 @@
+(function (global) {
+  'use strict';
+
+  const SOUND_URLS = {
+    intro: '/sounds/' + encodeURIComponent('Family Feud 2010 Present Opening Theme.mp3'),
+    bed: '/sounds/' + encodeURIComponent('Jeopardy Theme thinking song.mp3'),
+    win: '/sounds/' + encodeURIComponent('fast-money-round-win-family-feud.mp3'),
+    buzz: '/sounds/' + encodeURIComponent('family-feud-buzzer.mp3'),
+    correct: '/sounds/' + encodeURIComponent('family-feud-Ding-good-answer.mp3'),
+    wrong: '/sounds/' + encodeURIComponent('The Family Feud Wrong Buzzer.mp3')
+  };
+
+  class ShowAudio {
+    constructor() {
+      this.muted = false;
+      this.volume = 0.7;
+      this.unlocked = false;
+      this.ctx = null;
+      this.musicPlayer = null;
+      this.musicMode = null;
+      this.activeEffects = new Set();
+      this.preloaded = {};
+      this.onStatus = null;
+
+      // Preload small SFX eagerly for zero-latency dings/buzzers; lazy-metadata music tracks so initial load is instant
+      const eagerKeys = new Set(['buzz', 'correct', 'wrong']);
+      for (const [key, url] of Object.entries(SOUND_URLS)) {
+        const a = new Audio();
+        a.preload = eagerKeys.has(key) ? 'auto' : 'metadata';
+        a.src = url;
+        this.preloaded[key] = a;
+      }
+    }
+
+    ensureContext() {
+      if (this.muted) return null;
+      const AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return null;
+      if (!this.ctx) this.ctx = new AC();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    }
+
+    isUnlocked() {
+      return this.unlocked || (this.ctx && this.ctx.state === 'running');
+    }
+
+    unlock() {
+      this.unlocked = true;
+      const a = this.ensureContext();
+      if (a && a.state === 'suspended') {
+        return a.resume().then(() => true).catch(() => true);
+      }
+      return Promise.resolve(true);
+    }
+
+    setVolume(val) {
+      this.volume = Math.max(0, Math.min(1, val));
+      if (this.musicPlayer) this.musicPlayer.volume = this.volume;
+      for (const p of this.activeEffects) p.volume = this.volume;
+    }
+
+    setMuted(m) {
+      this.muted = !!m;
+      if (this.muted) {
+        this.stopMusic();
+        this.stopEffects();
+      }
+    }
+
+    stopEffects() {
+      for (const p of this.activeEffects) {
+        p.pause();
+        try { p.currentTime = 0; } catch {}
+      }
+      this.activeEffects.clear();
+    }
+
+    stopMusic() {
+      if (this.musicPlayer) {
+        this.musicPlayer.pause();
+        try { this.musicPlayer.currentTime = 0; } catch {}
+      }
+      this.musicMode = null;
+      if (this.onStatus) this.onStatus(false);
+    }
+
+    playTrack(key, loop = false) {
+      if (this.muted || !SOUND_URLS[key]) return;
+      this.stopMusic();
+      if (!this.musicPlayer) {
+        this.musicPlayer = new Audio();
+        this.musicPlayer.addEventListener('ended', () => {
+          if (!this.musicPlayer.loop) {
+            this.musicMode = null;
+            if (this.onStatus) this.onStatus(false);
+          }
+        });
+      }
+      this.musicPlayer.src = SOUND_URLS[key];
+      this.musicPlayer.loop = loop;
+      this.musicPlayer.volume = this.volume;
+      this.musicMode = key;
+      if (this.onStatus) this.onStatus(true);
+      this.musicPlayer.play().catch(() => {
+        this.musicMode = null;
+        if (this.onStatus) this.onStatus(false);
+      });
+    }
+
+    playIntro() {
+      this.playTrack('intro', false);
+    }
+
+    startBed() {
+      this.playTrack('bed', true);
+    }
+
+    playVictory() {
+      this.playTrack('win', false);
+    }
+
+    playTick() {
+      const a = this.ensureContext();
+      if (!a) return;
+      const t = a.currentTime + 0.005;
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(820, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.001, this.volume * 0.09), t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+      o.connect(g);
+      g.connect(a.destination);
+      o.start(t);
+      o.stop(t + 0.065);
+    }
+
+    playFX(kind) {
+      if (this.muted) return;
+      if (kind === 'tick') {
+        this.playTick();
+        return;
+      }
+      if (kind === 'win') {
+        this.playVictory();
+        return;
+      }
+      const url = SOUND_URLS[kind];
+      if (!url) return;
+      // Clone/instantiate so overlapping buzzers, dings, and strikes play cleanly over background music
+      const player = new Audio(url);
+      player.volume = this.volume;
+      this.activeEffects.add(player);
+      const cleanup = () => this.activeEffects.delete(player);
+      player.addEventListener('ended', cleanup, { once: true });
+      player.addEventListener('error', cleanup, { once: true });
+      player.play().catch(cleanup);
+    }
+  }
+
+  global.ShowAudio = ShowAudio;
+})(window);

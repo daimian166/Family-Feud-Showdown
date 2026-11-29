@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Survey Showdown — Party Edition</title>
+<style>
+:root{--bg:#060e25;--navy:#0b1a45;--navy2:#12285c;--cyan:#65ddff;--aqua:#c3f4ff;--gold:#f5c45a;--gold2:#ffecb5;--white:#f9fdff;--dim:#9cb3d0;--red:#fd5e73;--line:#33507c;--shadow:0 15px 45px #0007;--radius:18px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -30%,#1a4b88 0%,#071534 43%,#050b1d 90%);color:var(--white);font:500 15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.appbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;background:#061027e6;border-bottom:1px solid #365080;flex-wrap:wrap}.brand{font-size:13px;font-weight:900;letter-spacing:.16em;color:var(--gold)}.brand span{color:var(--white)}.appbar-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.btn{border:1px solid #466698;background:linear-gradient(180deg,#1c3971,#112657);border-radius:10px;min-height:36px;padding:7px 12px;font-weight:750;letter-spacing:.01em;box-shadow:inset 0 1px #ffffff16}.btn:hover{filter:brightness(1.19)}.btn:focus-visible,.tile:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.btn.primary{background:linear-gradient(180deg,#f7d37b,#e1a42a);color:#111d40;border-color:#ffd885}.btn.danger{border-color:#9f4058;background:#50203b}.btn.ghost{background:transparent;border-color:#41587c}.btn.tiny{padding:5px 9px;font-size:12px;min-height:29px}.layout{padding:16px;display:grid;grid-template-columns:minmax(570px,1fr) minmax(330px,410px);gap:17px;max-width:1740px;margin:auto;align-items:start}.panel{background:linear-gradient(160deg,#10214a,#091634);border:1px solid #3d5685;border-radius:var(--radius);padding:15px;box-shadow:var(--shadow)}.stagewrap{min-width:0}.stage{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;display:flex;align-items:stretch;justify-content:center;background:radial-gradient(ellipse at 50% -5%,#254ca1 0%,#101e4a 40%,#08122c 87%);border:3px solid #a67e2c;border-radius:22px;box-shadow:inset 0 0 0 5px #162f6d,0 20px 50px #0007}.stage:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 62px,#ffffff03 62px 63px),radial-gradient(circle at 6% 0%,#8ad7ff22,transparent 36%),radial-gradient(circle at 94% 0%,#8ad7ff22,transparent 36%)}.stage-inner{z-index:1;position:relative;width:100%;height:100%;padding:2.6% 3.3%;display:flex;flex-direction:column;gap:1.6%}.showtag{font-size:clamp(12px,1.5vw,24px);font-weight:1000;letter-spacing:.17em;color:var(--gold2);text-align:center;text-shadow:0 0 16px #f4b63b8a;line-height:1.12}.teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2.3%;min-height:17%}.team{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:14px;border:2px solid #5da6e0;background:linear-gradient(160deg,#122f76,#0b1c51);padding:2% 5%;box-shadow:inset 0 2px #ffffff21;min-width:0}.team.right{border-color:#efb960;background:linear-gradient(160deg,#5a295d,#321649)}.team-label{font-size:clamp(11px,1.45vw,22px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.team-score{font-variant-numeric:tabular-nums;font-size:clamp(19px,2.5vw,41px);font-weight:950;color:var(--gold2);margin-left:auto}.vs{font-weight:1000;font-size:clamp(12px,2vw,30px);color:#fce1a1;text-shadow:0 2px 15px #000}.question{text-align:center;min-height:14%;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 2%}.roundmeta{font-weight:900;letter-spacing:.15em;color:var(--cyan);font-size:clamp(10px,1.04vw,16px)}.qtext{font-size:clamp(16px,2.2vw,34px);line-height:1.14;font-weight:1000;text-shadow:0 3px 10px #0009}.answers{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(4,minmax(0,1fr));gap:2.1%;min-height:0;flex:1}.tile{display:flex;align-items:stretch;border:2px solid #4976ba;border-radius:10px;min-width:0;background:linear-gradient(180deg,#14366f,#0b244e);box-shadow:inset 0 1px #b7e3ff20,0 4px 8px #0004;overflow:hidden;text-align:left}.tile.number-hidden{background:linear-gradient(135deg,#234a9b,#173679);border-color:#f2c466}.tile.revealed{background:linear-gradient(180deg,#fce8b2,#e7bd58);color:#112046;border-color:#fbe6ab;box-shadow:0 0 22px #eebf5480}.tile.empty{border-style:dashed;border-color:#1f396a;opacity:.3;pointer-events:none}.tile-number{display:grid;place-items:center;font-weight:1000;flex:0 0 13%;min-width:35px;font-size:clamp(14px,2vw,31px);background:#0919418c;color:#fff;border-right:1px solid #ffffff24}.tile.revealed .tile-number{background:#b67b23;color:#fff}.tile-answer{display:flex;align-items:center;padding:0 3%;flex:1;min-width:0;font-size:clamp(11px,1.33vw,22px);font-weight:850;text-transform:uppercase;overflow:hidden;line-height:1.04}.tile.number-hidden .tile-answer{justify-content:center;color:#ffffff4d;letter-spacing:.3em;font-size:clamp(17px,2.2vw,35px)}.tile-points{min-width:12%;display:grid;place-items:center;padding:0 7px;font-weight:1000;font-size:clamp(15px,1.9vw,30px);background:#a8741f;color:white}.stage-footer{display:grid;grid-template-columns:1fr auto 1fr;gap:3%;align-items:center;min-height:9%}.bank{display:flex;gap:8px;align-items:center;font-size:clamp(11px,1.45vw,21px);font-weight:850;color:#d8eaff}.bank strong{font-size:clamp(19px,2.2vw,36px);color:var(--gold2);font-variant-numeric:tabular-nums}.strikes{display:flex;gap:4px;align-items:center}.strike{font-size:clamp(22px,3.7vw,65px);color:#476087;font-weight:1000;line-height:1}.strike.active{color:#ff4d63;text-shadow:0 0 13px #ff4d63a9}.timer{justify-self:end;background:#071630aa;border:1px solid #5383b7;border-radius:12px;padding:3px 10px;font-size:clamp(16px,2.1vw,33px);font-weight:1000;font-variant-numeric:tabular-nums}.timer.urgent{color:#ff8e9c;border-color:#f07186}.help{color:#b0c4df;font-size:12px;line-height:1.5;margin:8px 4px 0}.side{display:flex;flex-direction:column;gap:13px}.titleline{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:0 0 12px}.titleline h2{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:#e9d08a;margin:0}.controlsrow{display:flex;gap:7px;flex-wrap:wrap}.controlsrow .btn{flex:1}.rangerow{display:flex;gap:8px;align-items:center;margin-bottom:11px}.rangerow select{min-width:0;flex:1}.field,select,textarea{width:100%;color:white;background:#091733;border:1px solid #49628e;border-radius:9px;padding:8px 10px;min-height:36px;outline:none}.field::placeholder,textarea::placeholder{color:#8193b3}label{display:block;color:#c0d0e5;font-size:12px;font-weight:750;margin-bottom:5px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px}.scorecontrol{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}.scorecontrol span{font-size:12px;font-weight:850}.smallnote{font-size:12px;color:#9bb1d2}.editgrid{display:grid;grid-template-columns:1fr 70px 29px;gap:5px;margin:5px 0}.editgrid input{min-width:0}.labelrow{display:grid;grid-template-columns:1fr 70px 29px;gap:5px;margin-top:10px;color:#adc8e8;font-size:11px}.status{color:var(--cyan);font-size:12px;margin:10px 0 0;min-height:16px}.cheats{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.kbd{border:1px solid #526487;background:#091733;color:#c9dcf2;border-radius:5px;padding:2px 6px;font-size:11px}.audience-only .appbar,.audience-only .side,.audience-only .help{display:none!important}.audience-only{overflow:hidden;background:black}.audience-only .layout{padding:0;display:block;width:100%;max-width:none}.audience-only .stagewrap{width:100%}.audience-only .stage{border:0;border-radius:0;box-shadow:none;aspect-ratio:auto;width:100vw;height:100vh}.audience-only .showtag{font-size:clamp(20px,2.35vw,40px)}.audience-only .team-label{font-size:clamp(15px,2vw,33px)}.audience-only .team-score{font-size:clamp(26px,3vw,52px)}.audience-only .qtext{font-size:clamp(24px,3.15vw,52px)}.audience-only .roundmeta{font-size:clamp(13px,1.4vw,24px)}.audience-only .tile-number{font-size:clamp(22px,2.4vw,41px)}.audience-only .tile-answer{font-size:clamp(17px,2vw,35px)}.audience-only .tile-points{font-size:clamp(22px,2.2vw,40px)}.audience-only .tile.number-hidden .tile-answer{font-size:clamp(23px,2.7vw,45px)}.audience-only .stage-footer .bank{font-size:clamp(18px,2vw,30px)}.audience-only .stage-footer .bank strong{font-size:clamp(28px,3vw,50px)}.audience-only .strike{font-size:clamp(37px,4.3vw,76px)}.audience-only .timer{font-size:clamp(26px,2.7vw,47px)}.audience-only .stage-inner{padding:2% 4%;gap:1.5%}.overlay-note{display:none;position:fixed;inset:auto 10% 10px;background:#061836ec;color:#e6faff;text-align:center;padding:10px;border:1px solid #70dfff;border-radius:10px;font-size:12px}.audience-only .overlay-note{display:block;opacity:.78;pointer-events:none}.overlay-note.connected{display:none!important}
+@media(max-width:1080px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;align-items:start}.stage .qtext{font-size:clamp(16px,2.6vw,34px)}.stage .tile-answer{font-size:clamp(12px,1.9vw,22px)}}@media(max-width:650px){.layout{padding:9px}.side{display:flex}.stage{border-radius:10px;border-width:2px}.stage-inner{padding:2.5%}.tile{border-radius:5px;border-width:1px}.tile-number{min-width:21px}.showtag{font-size:10px}.team{padding:2% 4%;border-width:1px;border-radius:5px}.team-label{font-size:9px}.team-score{font-size:16px}.qtext{font-size:13px!important}.roundmeta{font-size:8px}.tile-answer{font-size:9px!important}.tile-points{font-size:12px}.tile-number{font-size:11px}.stage-footer{min-height:11%}.stage-footer .bank{font-size:9px}.stage-footer .bank strong{font-size:16px}.strike{font-size:19px}.stage-footer .timer{font-size:15px}.appbar{padding:10px}.appbar-actions .btn{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Classic television survey-game aesthetic. Original branding, no show assets. */
+:root{--gold:#ffd26a;--gold2:#fff0af;--cyan:#8ceaff;--red:#ff334a}
+body{background:radial-gradient(ellipse at 50% -15%,#2544a6 0,#0b163f 43%,#050917 88%)}
+.stage{border:8px solid #ad6b14;border-radius:25px;background:radial-gradient(ellipse at 50% -22%,#4d83f5 0%,#112a83 29%,#071447 68%,#040a25 100%);box-shadow:inset 0 0 0 4px #ffe4a0,inset 0 0 0 8px #7e4a05,0 0 0 2px #ffe29b,0 15px 55px #000a}
+.stage:before{inset:12px;background:repeating-conic-gradient(from 0deg at 50% 30%,#fff1 0 4deg,transparent 4deg 16deg);opacity:.19;mask-image:linear-gradient(#0009,transparent 85%)}
+.stage:after{content:'';position:absolute;inset:12px;border:2px solid #ffffff3c;border-radius:10px;pointer-events:none;z-index:0}
+.theater-lights{position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:15px;background:radial-gradient(circle,#fff9da 0 2.6px,#ffba36 3px 4.6px,transparent 5.5px) top left/27px 12px repeat-x,radial-gradient(circle,#fff9da 0 2.6px,#ffba36 3px 4.6px,transparent 5.5px) bottom left/27px 12px repeat-x,radial-gradient(circle,#fff9da 0 2.6px,#ffba36 3px 4.6px,transparent 5.5px) top left/12px 27px repeat-y,radial-gradient(circle,#fff9da 0 2.6px,#ffba36 3px 4.6px,transparent 5.5px) top right/12px 27px repeat-y;filter:drop-shadow(0 0 4px #ffd269a0);opacity:.85}
+.stage-inner{padding:2.5% 4.0%;gap:1.3%}
+.showtag{width:fit-content;max-width:82%;margin:0 auto;line-height:1.0;padding:.5% 4.7% 1%;border:3px solid #fff0b0;border-radius:100%/100%;background:radial-gradient(ellipse at 45% 20%,#367ae4 0,#17359a 44%,#0a1957 100%);box-shadow:inset 0 0 0 3px #c98825,0 0 19px #ffe1817e,0 4px 9px #0008;font-family:'Arial Black',Impact,system-ui,sans-serif;font-style:italic;letter-spacing:.075em;font-size:clamp(14px,1.6vw,25px);color:#ffedb2;text-shadow:1px 2px 0 #70451a,0 0 15px #fbd679c5;transform:skew(-3deg)}
+.teams{min-height:14%;gap:2.8%}
+.team,.team.right{border-radius:3px;border:2px solid #f6d178;background:linear-gradient(180deg,#164db3 0,#091d61 100%);box-shadow:0 0 0 2px #502b09,inset 0 2px #fff6,0 5px 13px #0008;padding:1.5% 4%;}
+.team.right{background:linear-gradient(180deg,#572fae,#24125d)}
+.team-label{font-family:'Arial Black',Impact,system-ui,sans-serif;letter-spacing:.04em;text-shadow:2px 2px #0008}
+.team-score{font-family:'Arial Black',Impact,system-ui,sans-serif;font-weight:900;color:#ffeb92;text-shadow:0 0 12px #ffdb70a1}
+.vs{border-radius:50%;border:2px solid #ffd679;background:radial-gradient(circle,#ffdd8a,#9c550e);color:#1c1c4d;font-family:Impact,'Arial Black',sans-serif;padding:2px 7px;text-shadow:0 1px #fff4}
+.question{min-height:15%;gap:3px;padding:1% 2%;border-radius:8px;background:linear-gradient(90deg,#0003,#163d8b33,#0003)}
+.roundmeta{color:#ffe48e;letter-spacing:.14em;text-shadow:0 0 11px #000}
+.qtext{font-family:'Arial Black',Impact,system-ui,sans-serif;font-size:clamp(16px,2.1vw,33px);letter-spacing:.01em;line-height:1.15;color:#fff;text-shadow:0 3px 0 #06112a,0 0 16px #000c}
+.answers{gap:2% 3%;margin:0 1.2%;background:radial-gradient(ellipse at 40% 15%,#2054a9,#071e63 80%);border:3px solid #e6b450;padding:1.1%;border-radius:14px;box-shadow:inset 0 0 0 3px #623c16,0 4px 0 #713d0d,0 0 25px #0008}
+.tile,.tile.number-hidden{position:relative;border:2px solid #c08a2e;border-radius:5px;background:linear-gradient(180deg,#1a56a8 0%,#16358b 28%,#092367 83%,#06194d 100%);box-shadow:inset 0 2px #89c7ff7a,inset 0 -3px #030e30,0 2px 4px #0006;justify-content:center;align-items:center;cursor:pointer}
+.tile.number-hidden:hover{filter:brightness(1.2)}
+.tile.number-hidden:before{content:'';inset:5px;position:absolute;border:1px solid #62b2ee3d;pointer-events:none}
+.tile-hidden-rank{display:grid;place-items:center;width:clamp(29px,3.5vw,56px);height:clamp(29px,3.5vw,56px);border-radius:50%;background:radial-gradient(circle at 35% 25%,#5ea5ee,#1e4ba5 60%,#0a2565);border:2px solid #e3c16a;box-shadow:0 2px 4px #0009,inset 0 1px 5px #fff6;color:#fff5ce;font-family:Impact,'Arial Black',sans-serif;font-size:clamp(22px,2.7vw,44px);text-shadow:0 3px #102a64}
+.tile.revealed{background:linear-gradient(180deg,#fff7df,#f5d68b 56%,#dca84c 100%);color:#121f52;border-color:#fff2b0;box-shadow:inset 0 2px #fff,0 0 15px #f8d27a90}
+.tile.revealed .tile-number{background:linear-gradient(#245bb5,#0e2774);color:#fff6cb;min-width:13%;font-family:Impact,'Arial Black',sans-serif;font-size:clamp(18px,2.2vw,34px)}
+.tile.revealed .tile-answer{font-family:Impact,'Arial Narrow','Arial Black',system-ui,sans-serif;font-weight:950;letter-spacing:.01em;font-size:clamp(11px,1.55vw,25px);text-shadow:0 1px #fff}
+.tile.revealed .tile-points{background:linear-gradient(180deg,#1c58b7,#0b2a7a);color:#ffedb2;border-left:2px solid #9bc9ff;font-family:Impact,'Arial Black',sans-serif;min-width:13%;font-size:clamp(17px,2vw,34px)}
+.tile.empty{visibility:visible;pointer-events:none;opacity:.27;border:2px solid #2861ab;background:#09295b;box-shadow:inset 0 1px #639eff33}
+.stage-footer{min-height:10%;background:linear-gradient(180deg,#04103540,#04103580);border:1px solid #ffffff1c;border-radius:8px;padding:0 2%}
+.bank{font-family:'Arial Black',system-ui,sans-serif;letter-spacing:.03em;color:#fff3c6}.bank strong{color:#ffe18d}
+.strike{font-family:Impact,system-ui,sans-serif;font-weight:1000;color:#53609b}.strike.active{color:#ff3557;text-shadow:0 0 17px #ff5365,1px 2px #290216}
+.timer{border:2px solid #dda94d;background:#081447;color:#ffe4a2;border-radius:5px}
+.strike-flash{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);font-family:Impact,'Arial Black',sans-serif;font-weight:1000;font-size:min(30vw,390px);line-height:1;color:#ff334d;-webkit-text-stroke:6px #fff2cc;text-shadow:0 0 30px #ff0015,5px 10px 0 #2c0311;z-index:9;opacity:0;pointer-events:none}
+.strike-flash.flash{animation:bigStrike .85s ease-out both}@keyframes bigStrike{0%{opacity:0;transform:translate(-50%,-50%) scale(2)}15%{opacity:1;transform:translate(-50%,-50%) scale(.87)}75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
+.music-panel{border-color:#826331;background:linear-gradient(155deg,#152752,#0a1436)}
+.music-indicator{font-size:10px;color:#b2c3df;letter-spacing:.08em;border:1px solid #45628a;padding:4px 7px;border-radius:5px}
+.music-indicator.on{color:#fae7a6;border-color:#dcab4c;box-shadow:0 0 12px #d2a74951}
+.music-note{margin-top:-4px;margin-bottom:12px}
+.music-buttons .btn{min-width:0;font-size:12px}
+.volume-row{display:flex;align-items:center;gap:10px;margin-top:14px;margin-bottom:10px}.volume-row label{white-space:nowrap;margin:0}.volume-row input{flex:1;min-width:50px;accent-color:#eac36f}.volume-row strong{font-size:12px;min-width:34px;text-align:right;color:#eed187}
+.inline-check{display:flex;align-items:center;gap:7px;margin:7px 0 12px;color:#cce0fa;font-size:12px}.inline-check input{accent-color:#e9ba5b}
+.music-upload{background:#0815318c;padding:10px;border:1px dashed #51668c;border-radius:9px}.music-upload input{display:block;max-width:100%;width:100%;font-size:12px;margin-bottom:6px}.music-upload label{line-height:1.45}
+.audience-only .stage{border:10px solid #9b580c;border-radius:0}.audience-only .tile-hidden-rank{width:clamp(42px,4.2vw,80px);height:clamp(42px,4.2vw,80px);font-size:clamp(32px,3.5vw,68px)}
+.audience-only .showtag{font-size:clamp(23px,2.4vw,44px);padding:0.4% 5% 0.9%}
+.audience-only .tile.revealed .tile-answer{font-size:clamp(17px,2vw,35px)}
+@media(max-width:650px){.stage{border-width:4px;border-radius:10px}.stage-inner{padding:2%}.answers{margin:0;padding:1%;border-radius:6px}.tile{border-width:1px}.tile-hidden-rank{width:23px;height:23px;font-size:17px;border-width:1px}.showtag{font-size:11px;padding:1% 5%;border-width:2px}.music-buttons .btn{font-size:11px}.theater-lights{opacity:.45}}
+
+
+/* Custom showtime edition: intro holding screen, editable logo and music uploads. */
+.header-logo{height:31px;width:auto;max-width:185px;object-fit:contain;vertical-align:middle;margin-left:9px}
+.header-logo[hidden],.show-logo-image[hidden],#introLogoImage[hidden],#introTitleText[hidden],#showTitleText[hidden],.brand-title[hidden]{display:none!important}
+.show-logo-image{display:block;max-height:clamp(23px,4.3vw,54px);max-width:100%;object-fit:contain;margin:auto}
+.showtag:has(.show-logo-image:not([hidden])){border-radius:16px;min-height:45px;width:min(70%,640px);background:linear-gradient(170deg,#0b1e62dd,#16389a88);padding:0.3% 2%;display:grid;place-items:center}
+.showtag:has(.show-logo-image:not([hidden])) #showTitleText{display:none}
+.show-flow-panel{border-color:#d7aa58;background:linear-gradient(150deg,#222a57,#101d48)}
+.start-show{font-size:14px;min-height:45px;letter-spacing:.04em;background:linear-gradient(180deg,#ffe39b,#dfaa41);color:#141b38;border-color:#ffe8a9}
+.cue-upload{border-top:1px solid #ffffff26;padding:10px 0}
+.cue-upload:first-of-type{border-top:0}.cue-upload label{color:#e9debc;font-weight:850}
+.cue-upload input,.logo-upload input{display:block;width:100%;font-size:12px;margin:5px 0;color:#bed5f7}
+.cue-foot{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:11px;color:#bdcfee}
+.cue-foot span{overflow-wrap:anywhere;min-width:0}
+.music-setup-title{font-weight:900;color:#ffe1a0;letter-spacing:.09em;margin-bottom:7px}
+.logo-upload{border:1px dashed #b38d4e;border-radius:9px;background:#0b1e47;padding:11px;margin-bottom:12px}
+.logo-upload .smallnote{margin-top:6px}
+.intro-screen{position:absolute;inset:12px;z-index:5;display:none;align-items:center;justify-content:center;overflow:hidden;border:2px solid #f2c264;border-radius:10px;background:radial-gradient(ellipse at 50% 20%,#285bbd 0,#112a81 35%,#071249 72%,#050b2d 100%);text-align:center}
+.stage.is-intro .intro-screen{display:flex}.stage.is-intro .stage-inner{visibility:hidden}
+.intro-screen:before{content:'';position:absolute;inset:-30%;pointer-events:none;opacity:.23;background:repeating-conic-gradient(from 0deg at 50% 50%,#94c9ff 0 3deg,transparent 3deg 15deg);animation:introSpin 60s linear infinite}
+.intro-screen:after{content:'';position:absolute;inset:1.8%;border:3px solid #dba34c;box-shadow:inset 0 0 0 2px #f6d58a88,0 0 22px #ffc36655;pointer-events:none;border-radius:5px}
+@keyframes introSpin{to{transform:rotate(360deg)}}
+.intro-lights{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(circle,#fffad8 0 2px,#ffbb33 2.6px 4px,transparent 4.6px) top left/18px 18px repeat-x,radial-gradient(circle,#fffad8 0 2px,#ffbb33 2.6px 4px,transparent 4.6px) bottom left/18px 18px repeat-x,radial-gradient(circle,#fffad8 0 2px,#ffbb33 2.6px 4px,transparent 4.6px) top left/18px 18px repeat-y,radial-gradient(circle,#fffad8 0 2px,#ffbb33 2.6px 4px,transparent 4.6px) top right/18px 18px repeat-y}
+.intro-content{position:relative;z-index:2;width:90%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3%}
+.intro-eyebrow{color:#b6d8ff;letter-spacing:.3em;font-size:clamp(8px,.9vw,14px);font-weight:900;text-shadow:0 0 9px #000}
+.intro-name-plate{display:grid;place-items:center;min-width:65%;max-width:91%;min-height:28%;padding:3% 5%;border:4px solid #fff1bf;border-radius:100% / 88%;background:radial-gradient(ellipse at 50% 22%,#315bba 0,#11266f 70%,#070f42);box-shadow:0 0 0 8px #926023,0 0 0 12px #edc368,0 0 50px #ffc54c77,inset 0 0 35px #67b8e655}
+.intro-name-plate span{display:block;font-family:Impact,'Arial Black',system-ui,sans-serif;font-size:clamp(18px,3.5vw,65px);line-height:1;letter-spacing:.035em;color:#ffdd7d;text-shadow:2px 3px #552d12,0 0 20px #e9ba6c9c;text-transform:uppercase}
+.intro-name-plate img{display:block;max-width:100%;max-height:clamp(65px,14vw,250px);object-fit:contain}
+.intro-subtitle{font-weight:1000;color:#f4eddf;letter-spacing:.15em;font-size:clamp(9px,1.25vw,22px)}
+.intro-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:3%;width:85%;align-items:center}
+.intro-team{font-size:clamp(12px,1.7vw,30px);font-weight:1000;background:linear-gradient(180deg,#2d70e9,#062476);border:2px solid #f3c462;border-radius:6px;padding:2% 4%;box-shadow:0 3px 15px #0007;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.intro-team.purple{background:linear-gradient(180deg,#884bd6,#321067)}
+.intro-vs{border-radius:50%;padding:4px 9px;background:#e9b54e;color:#1b255b;font-family:Impact,sans-serif;font-size:clamp(12px,1.8vw,31px);border:2px solid #f7e3a0}
+.intro-holding{color:#ffe99f;font-family:Impact,'Arial Black',sans-serif;font-size:clamp(17px,2.6vw,48px);letter-spacing:.085em;text-shadow:0 0 15px #fcba4490}
+.intro-footer{position:absolute;z-index:2;bottom:5%;width:100%;color:#8ebdec;letter-spacing:.22em;font-size:clamp(7px,.9vw,15px);font-weight:900}
+.audience-only .intro-screen{inset:4px;border-width:4px}.audience-only .intro-name-plate span{font-size:clamp(42px,5vw,85px)}.audience-only .intro-eyebrow{font-size:clamp(14px,1.2vw,23px)}.audience-only .intro-subtitle{font-size:clamp(18px,1.65vw,31px)}.audience-only .intro-team{font-size:clamp(23px,2.2vw,42px)}.audience-only .intro-holding{font-size:clamp(34px,3vw,62px)}
+@media(max-width:650px){.intro-screen{inset:3px}.intro-name-plate{border-width:2px;min-width:70%;min-height:20%;box-shadow:0 0 0 3px #926023,0 0 0 5px #edc368,0 0 22px #ffc54c77}.intro-content{gap:2%}.intro-name-plate span{font-size:clamp(15px,3vw,32px)}.intro-team{font-size:9px}.intro-holding{font-size:16px}.intro-footer{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.intro-screen:before{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="appbar"><div class="brand"><span class="brand-title" id="headerBrandTitle">SURVEY SHOWDOWN — PARTY EDITION</span><img id="headerLogo" class="header-logo" alt="Custom show logo" hidden></div><div class="appbar-actions"><button class="btn ghost" id="audioBtn">🔊 Sound: On</button><button class="btn ghost" id="exportBtn">Export questions</button><button class="btn ghost" id="importBtn">Import questions</button><input id="importFile" type="file" accept=".json,application/json" style="display:none"><button class="btn primary" id="audienceBtn">⛶ Open audience screen</button></div></header>
+<main class="layout"><section class="stagewrap"><div class="stage" id="stage"><div class="theater-lights" aria-hidden="true"></div><div class="strike-flash" id="strikeFlash" aria-hidden="true">✕</div><div class="stage-inner"><div class="showtag" id="showtag"><span id="showTitleText">SURVEY SHOWDOWN — PARTY EDITION</span><img id="showLogoImage" class="show-logo-image" alt="Custom show logo" hidden></div><div class="teams"><div class="team"><span class="team-label" id="name1">TEAM BLUE</span><span class="team-score" id="score1">0</span></div><span class="vs">VS</span><div class="team right"><span class="team-label" id="name2">TEAM GOLD</span><span class="team-score" id="score2">0</span></div></div><div class="question"><div class="roundmeta" id="roundmeta">ROUND 1</div><div class="qtext" id="question">Name something guests do at weddings besides dancing.</div></div><div class="answers" id="answerBoard"></div><div class="stage-footer"><div class="bank">ROUND BANK <strong id="bank">0</strong></div><div class="strikes" id="strikes"><span class="strike">✕</span><span class="strike">✕</span><span class="strike">✕</span></div><div class="timer" id="timerText">00:30</div></div></div>
+<div class="intro-screen" id="introScreen" aria-label="Pre-show welcome screen">
+  <div class="intro-lights" aria-hidden="true"></div>
+  <div class="intro-content">
+    <div class="intro-eyebrow">WELCOME TO THE SHOW</div>
+    <div class="intro-name-plate"><span id="introTitleText">SURVEY SHOWDOWN — PARTY EDITION</span><img id="introLogoImage" alt="Custom show logo" hidden></div>
+    <div class="intro-subtitle">THE ULTIMATE SURVEY GAME NIGHT</div>
+    <div class="intro-match"><div class="intro-team"><span id="introTeam1">TEAM BLUE</span></div><span class="intro-vs">VS</span><div class="intro-team purple"><span id="introTeam2">TEAM GOLD</span></div></div>
+    <div class="intro-holding">GET READY TO PLAY!</div>
+  </div>
+  <div class="intro-footer">BIG ANSWERS. BIG LAUGHS. BIG POINTS.</div>
+</div></div><div class="help" id="hostHelp">Host view: click any answer to reveal or hide it. Intro, thinking music and sound effects play from your laptop only. Use <strong>Open audience screen</strong> and drag the new window to your projector/TV, then full-screen it. Only your laptop sees these controls. If a browser blocks pop-ups, allow them for this file.</div></section>
+<aside class="side"><section class="panel show-flow-panel"><div class="titleline"><h2>Showtime / audience display</h2><span class="music-indicator on" id="showStatus">PRE-SHOW</span></div>
+ <div class="controlsrow"><button class="btn primary" id="introAndMusicBtn">♫ Welcome + intro music</button><button class="btn" id="showIntroBtn">Show welcome screen</button></div>
+ <button class="btn start-show" id="startShowBtn" style="width:100%;margin-top:9px">▶ START THE SHOW / DISPLAY GAME BOARD</button>
+ <p class="smallnote" style="margin:9px 0 0">Leave the welcome screen up while guests arrive. Set your team names and logo below, play your chosen entrance track, then start the game. You can return to the welcome screen anytime.</p>
+ </section><section class="panel"><div class="titleline"><h2>Live game controls</h2><button class="btn tiny ghost" id="newGameBtn">Reset entire game</button></div><div class="rangerow"><button class="btn" id="prevBtn" title="Previous round">←</button><select id="roundSelect" aria-label="Select round"></select><button class="btn" id="nextBtn" title="Next round">→</button></div><div class="controlsrow"><button class="btn danger" id="strikeBtn">✕ Strike</button><button class="btn ghost" id="clearStrikeBtn">Clear strikes</button><button class="btn ghost" id="revealAllBtn">Reveal all</button></div><div class="controlsrow" style="margin-top:8px"><button class="btn primary" id="award1Btn">Award to blue</button><button class="btn primary" id="award2Btn">Award to gold</button></div><p class="smallnote" id="awardNote">Revealed answers build the round bank. Award the bank to one team after the round; you can change the awarded team if needed.</p><div class="controlsrow"><button class="btn" id="timerBtn">▶ Start 30s</button><button class="btn ghost" id="timerResetBtn">Reset timer</button><button class="btn ghost" id="clearRoundBtn">Clear round</button></div><div class="cheats"><span class="kbd">1–8 Reveal answers</span><span class="kbd">Q Buzzer · C Correct · W Wrong</span><span class="kbd">X Strike</span><span class="kbd">Space Timer</span><span class="kbd">← → Rounds</span></div></section>
+<section class="panel music-panel">
+  <div class="titleline"><h2>♫ Music &amp; show cues</h2><span class="music-indicator" id="musicIndicator">MUSIC STOPPED</span></div>
+  <p class="smallnote music-note">Customizable songs and sound effects with original fallback audio. All audio plays from <strong>this host laptop</strong> through your DJ sound system, never from the audience window.</p>
+  <div class="controlsrow music-buttons">
+    <button class="btn primary" id="musicIntroBtn" title="Play opening fanfare">♪ Intro</button>
+    <button class="btn" id="musicBedBtn" title="Start looping thinking music">▶ Thinking music</button>
+    <button class="btn ghost" id="musicStopBtn" title="Stop all music">■ Stop</button>
+  </div>
+  <div class="controlsrow" style="margin-top:8px"><button class="btn" id="musicWinBtn">★ Victory music</button><button class="btn ghost" id="musicTestBtn">♫ Test sound</button></div>
+  <div class="fx-controls" aria-label="Live sound effects">
+    <div class="smallnote music-setup-title">LIVE SOUND EFFECTS</div>
+    <div class="controlsrow fx-buttons">
+      <button class="btn" id="questionFxBtn" title="Play contestant / question buzzer (Q)">🔔 Question buzzer</button>
+      <button class="btn primary" id="correctFxBtn" title="Correct answer sound (C)">✓ Correct answer</button>
+      <button class="btn danger" id="wrongFxBtn" title="Wrong answer sound (W)">✕ Wrong answer</button>
+    </div>
+    <p class="smallnote" style="margin:6px 0 3px">Use buttons or Q / C / W. Correct plays automatically when revealing an answer; wrong plays on strikes or timeout. Question buzzer is manual, so you control when contestants hear it.</p>
+  </div>
+  <div class="volume-row"><label for="volumeSlider">Audio volume</label><input type="range" id="volumeSlider" min="0" max="100" value="60" step="1"><strong id="volumeValue">60%</strong></div>
+  <label class="inline-check"><input type="checkbox" id="autoMusicCheck"> Auto-start thinking music with round timer</label>
+  <div class="music-upload"><div class="smallnote music-setup-title">CHOOSE YOUR OWN SONGS • MP3, WAV, M4A, OGG</div>
+   <div class="cue-upload"><label for="introTrackInput">1. Intro / entrance song</label><input type="file" id="introTrackInput" accept="audio/*,.mp3,.wav,.m4a,.ogg"><div class="cue-foot"><span id="introTrackLabel">Built-in intro fanfare</span><button class="btn tiny ghost" id="clearIntroTrackBtn">Use default</button></div></div>
+   <div class="cue-upload"><label for="thinkingTrackInput">2. Thinking / question music (loops)</label><input type="file" id="thinkingTrackInput" accept="audio/*,.mp3,.wav,.m4a,.ogg"><div class="cue-foot"><span id="thinkingTrackLabel">Built-in thinking loop</span><button class="btn tiny ghost" id="clearThinkingTrackBtn">Use default</button></div></div>
+   <div class="cue-upload"><label for="winTrackInput">3. Victory / winning song</label><input type="file" id="winTrackInput" accept="audio/*,.mp3,.wav,.m4a,.ogg"><div class="cue-foot"><span id="winTrackLabel">Built-in victory fanfare</span><button class="btn tiny ghost" id="clearWinTrackBtn">Use default</button></div></div>
+   <div class="smallnote music-setup-title" style="margin-top:11px">YOUR 3 MP3 SOUND EFFECTS</div>
+   <div class="cue-upload"><label for="questionFxInput">4. Question buzzer — clip at 0:16</label><input type="file" id="questionFxInput" accept="audio/*,.mp3,.wav,.m4a,.ogg"><div class="cue-foot"><span id="questionFxLabel">Built-in question buzzer</span><button class="btn tiny ghost" id="clearQuestionFxBtn">Use default</button></div></div>
+   <div class="cue-upload"><label for="correctFxInput">5. Correct answer — clip at 0:19</label><input type="file" id="correctFxInput" accept="audio/*,.mp3,.wav,.m4a,.ogg"><div class="cue-foot"><span id="correctFxLabel">Built-in correct chime</span><button class="btn tiny ghost" id="clearCorrectFxBtn">Use default</button></div></div>
+   <div class="cue-upload"><label for="wrongFxInput">6. Wrong answer — clip at 0:21</label><input type="file" id="wrongFxInput" accept="audio/*,.mp3,.wav,.m4a,.ogg"><div class="cue-foot"><span id="wrongFxLabel">Built-in wrong buzzer</span><button class="btn tiny ghost" id="clearWrongFxBtn">Use default</button></div></div>
+  </div>
+  <div class="smallnote" style="margin-top:7px">Songs and effects play on the host laptop, not the projector. Choose your own already-trimmed MP3s; the 0:16 / 0:19 / 0:21 marks identify the three clips in your reference. Files are not uploaded. Re-select MP3s whenever you reopen this file; original fallback cues remain available.</div>
+</section><section class="panel"><div class="titleline"><h2>Teams and title</h2></div><label for="titleInput">Show title</label><input class="field" id="titleInput" maxlength="44" placeholder="SURVEY SHOWDOWN" style="margin-bottom:10px"><div class="logo-upload"><label for="logoInput">Your own logo (replaces the title on screen)</label><input type="file" id="logoInput" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif"><div class="cue-foot"><span id="logoLabel">No logo selected — the show title is shown instead</span><button class="btn tiny ghost" id="clearLogoBtn">Remove logo</button></div><div class="smallnote">Recommended: wide PNG with transparent background. Saved in this browser and included in exported question backups.</div></div><div class="pair"><div><label for="team1Input">Team blue</label><input class="field" id="team1Input" maxlength="25"></div><div><label for="team2Input">Team gold</label><input class="field" id="team2Input" maxlength="25"></div></div><div class="scorecontrol"><span>Manual score adjustments</span><span class="smallnote">10-point steps</span></div><div class="pair" style="margin-bottom:0"><div class="controlsrow"><button class="btn tiny" id="less1">−10</button><button class="btn tiny" id="plus1">+10</button></div><div class="controlsrow"><button class="btn tiny" id="less2">−10</button><button class="btn tiny" id="plus2">+10</button></div></div></section>
+<section class="panel"><div class="titleline"><h2>Edit this round</h2><button class="btn tiny" id="addRoundBtn">+ Add round</button></div><label for="questionInput">Question</label><textarea id="questionInput" rows="2" maxlength="180"></textarea><div class="pair" style="margin:8px 0"><div><label for="multSelect">Round multiplier</label><select id="multSelect"><option value="1">1× regular</option><option value="2">2× double</option><option value="3">3× triple</option></select></div><div style="display:flex;align-items:end"><button class="btn ghost" id="deleteRoundBtn" style="width:100%">Delete round</button></div></div><div class="labelrow"><span>Answers (click to edit)</span><span>Points</span><span></span></div><div id="answerEditor"></div><div class="controlsrow" style="margin-top:10px"><button class="btn" id="addAnswerBtn">+ Add answer</button><button class="btn ghost" id="sortAnswersBtn">Sort by points</button></div><div class="status" id="status" role="status"></div><p class="smallnote">24 original party rounds built for younger adults. The answers are fictional game rankings, NOT survey results. Pick 8–10 rounds for a 45-minute show; choose any round from the selector. All content is editable. Changes auto-save in this browser. Export a JSON backup before your event.</p></section></aside></main>
+<div class="overlay-note" id="overlayNote">Waiting for the host window… Open the audience screen from the host view.</div>
+<script>
+(function(){
+'use strict';
+const DEFAULT_ROUNDS=[{"question":"Name a lie people tell when they are running late.","multiplier":1,"answers":[["I’m on my way",38],["Five minutes away",22],["Traffic is crazy",15],["Just parking",12],["Leaving now",8],["Couldn’t find my keys",5]]},{"question":"Name something people do right before a group photo.","multiplier":1,"answers":[["Fix their hair",29],["Find their good side",24],["Check their outfit",19],["Hide their drink",12],["Make a weird face",10],["Suddenly disappear",6]]},{"question":"Name something people do after saying “I’m going to bed early.”","multiplier":1,"answers":[["Scroll TikTok",32],["Watch another episode",25],["Text someone",17],["Get a snack",12],["Online shop",8],["Watch random videos",6]]},{"question":"Name something you hide before your parents visit, even when you are 30.","multiplier":1,"answers":[["Dirty dishes",29],["Pile of laundry",23],["Empty drink cans",19],["Takeout bags",14],["Unmade bed",9],["Unopened bills",6]]},{"question":"Name something you could say to both your dog and your partner.","multiplier":1,"answers":[["Come here",30],["Good boy / girl",22],["Stop licking that",18],["Want a treat?",13],["Sit down",10],["I love you",7]]},{"question":"Name an excuse for not answering a text that nobody believes.","multiplier":1,"answers":[["I fell asleep",34],["My phone died",24],["I just saw this",18],["No service",12],["Busy with work",8],["I forgot to hit send",4]]},{"question":"Name something that can start an argument on a group vacation.","multiplier":1,"answers":[["Splitting the bill",28],["Someone is always late",23],["Room assignments",18],["Where to eat",14],["Terrible playlist",10],["Surprise extra guest",7]]},{"question":"Name something your friends will roast you for in the group chat.","multiplier":1,"answers":[["An embarrassing photo",30],["A bad haircut",22],["Texting an ex",18],["Cringey social post",13],["Falling in public",10],["A terrible outfit",7]]},{"question":"Name something that is never actually “just five minutes.”","multiplier":1,"answers":[["Getting ready",31],["A quick work meeting",24],["Being on the way",19],["Picking a restaurant",12],["One more video",9],["Waiting for a ride",5]]},{"question":"Name something that makes a date suddenly “need to take a call.”","multiplier":1,"answers":[["They got catfished",28],["Awkward silence",23],["Their date talks nonstop",19],["Bad table manners",14],["An ex shows up",10],["Terrible jokes",6]]},{"question":"Name something people pretend to know how to use at work.","multiplier":2,"answers":[["Excel",31],["The office printer",25],["Zoom or Teams",18],["The projector",12],["Expense software",9],["The coffee machine",5]]},{"question":"Name something you can hear at a party that makes everyone turn around.","multiplier":2,"answers":[["Glass breaking",33],["Smoke alarm",22],["Someone screaming",18],["The doorbell",13],["A police siren",9],["“Who ordered pizza?”",5]]},{"question":"Name something from the 2000s someone born after 2010 might not recognize.","multiplier":2,"answers":[["A flip phone",27],["CD burner",23],["MapQuest printout",19],["An iPod click wheel",14],["AIM away message",10],["Dial-up internet",7]]},{"question":"Name something people suddenly become experts on at a wedding.","multiplier":2,"answers":[["The DJ’s playlist",27],["How to take photos",23],["The seating chart",19],["The open bar",15],["The first dance",10],["Cutting the cake",6]]},{"question":"Name something you would love to unsubscribe from in real life.","multiplier":2,"answers":[["Work meetings",28],["Group chats",22],["Paying bills",19],["Family drama",15],["Awkward small talk",10],["Gym guilt",6]]},{"question":"Name something people pretend not to care about but secretly check.","multiplier":2,"answers":[["An ex’s profile",26],["Likes on their post",23],["Who viewed their story",18],["Who was invited",15],["Fantasy sports score",11],["LinkedIn profile views",7]]},{"question":"Name something you do when your partner says, “We need to talk.”","multiplier":2,"answers":[["Immediately panic",30],["Replay the past week",24],["Ask “about what?”",18],["Apologize for anything",13],["Text your best friend",9],["Check your browser tabs",6]]},{"question":"Name something suspicious to find in a new date’s glove compartment.","multiplier":2,"answers":[["Another person’s photo",27],["A wedding ring",23],["Someone else’s lipstick",19],["Baby toys",15],["A stack of parking tickets",10],["A list of exes",6]]},{"question":"Name something a 30-year-old gets excited about that a teenager would not.","multiplier":3,"answers":[["A new vacuum",29],["Canceled plans",24],["A good mattress",18],["Grocery coupons",13],["Going to bed early",10],["A quiet weekend",6]]},{"question":"Name something a person could say to both their boss and their mom.","multiplier":3,"answers":[["I’m on my way",29],["I already did it",23],["Sorry I’m late",19],["I didn’t see your message",14],["Can I leave early?",9],["Please don’t yell",6]]},{"question":"Name something that mysteriously disappears at every house party.","multiplier":3,"answers":[["Phone charger",30],["Bottle opener",24],["All the ice",19],["Toilet paper",12],["Someone’s shoes",9],["The host",6]]},{"question":"Name something people would rather do than call customer support.","multiplier":3,"answers":[["Google the problem",28],["Restart the device",23],["Ask a friend",18],["Complain online",15],["Watch a 30-minute tutorial",10],["Buy a whole new one",6]]},{"question":"Name something someone would do after accidentally liking their ex’s old photo.","multiplier":3,"answers":[["Unlike it immediately",29],["Panic",24],["Block them",18],["Throw the phone",13],["Pretend it never happened",10],["Like three more photos",6]]},{"question":"Name something people say they will split that never gets split fairly.","multiplier":3,"answers":[["The dinner bill",30],["The rideshare",23],["The vacation rental",18],["A pizza",13],["Streaming subscriptions",10],["A birthday gift",6]]}];
+const storeKey='survey-showdown-party-cues-v2';
+const audience=new URLSearchParams(location.search).get('screen')==='audience';
+if(audience)document.body.classList.add('audience-only');
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+function fresh(){return {title:'SURVEY SHOWDOWN — PARTY EDITION',teamNames:['TEAM BLUE','TEAM GOLD'],scores:[0,0],roundIndex:0,strikes:0,time:30,running:false,muted:false,volume:60,autoMusic:false,screen:'intro',logoData:'',rounds:DEFAULT_ROUNDS.map(r=>({...clone(r),revealed:[],awardedTo:null,awardedPoints:0}))};}
+function normalize(raw){
+ if(!raw||typeof raw!=='object'||!Array.isArray(raw.rounds)||!raw.rounds.length)return fresh();
+ const s=fresh();s.title=String(raw.title||s.title).slice(0,44);s.teamNames=Array.isArray(raw.teamNames)?[0,1].map(i=>String(raw.teamNames[i]||s.teamNames[i]).slice(0,25)):s.teamNames;
+ s.scores=Array.isArray(raw.scores)?[0,1].map(i=>Math.max(0,Number(raw.scores[i])||0)):s.scores;
+ s.rounds=raw.rounds.slice(0,32).map(r=>({question:String(r.question||'Untitled question').slice(0,180),multiplier:[1,2,3].includes(Number(r.multiplier))?Number(r.multiplier):1,answers:(Array.isArray(r.answers)?r.answers:[]).slice(0,8).map(a=>[String(Array.isArray(a)?a[0]:'Answer').slice(0,55),Math.max(0,Math.min(999,Math.round(Number(Array.isArray(a)?a[1]:0)||0)))]),revealed:Array.isArray(r.revealed)?r.revealed.filter(n=>Number.isInteger(n)&&n>=0&&n<8):[],awardedTo:[0,1].includes(r.awardedTo)?r.awardedTo:null,awardedPoints:Number(r.awardedPoints)||0}));
+ s.roundIndex=Math.min(s.rounds.length-1,Math.max(0,Math.floor(Number(raw.roundIndex)||0)));s.strikes=Math.min(3,Math.max(0,Math.floor(Number(raw.strikes)||0)));s.time=Math.min(999,Math.max(0,Math.floor(Number(raw.time)||30)));s.muted=!!raw.muted;s.volume=Math.min(100,Math.max(0,Math.round(Number(raw.volume??60))));s.autoMusic=!!raw.autoMusic;s.screen=raw.screen==='game'?'game':'intro';s.logoData=typeof raw.logoData==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/i.test(raw.logoData)&&raw.logoData.length<1900000?raw.logoData:'';s.running=false;return s;
+}
+let state=fresh();if(!audience){try{const saved=localStorage.getItem(storeKey);if(saved)state=normalize(JSON.parse(saved));}catch(e){}}
+let audienceWin=null,clock=null,audioCtx=null,audioMaster=null,musicInterval=null,musicMode=null,musicStep=0,musicNext=0,customAudio=null, musicBus=null, musicCueGenerating=false;
+const cueUrls={intro:null,bed:null,win:null,question:null,correct:null,wrong:null};
+const cueNames={intro:'',bed:'',win:'',question:'',correct:'',wrong:''};
+const activeEffects=new Set();
+function stopEffects(){for(const p of activeEffects){p.pause();try{p.currentTime=0}catch(e){}}activeEffects.clear()}
+function playEffectFile(key){
+ if(!cueUrls[key]||audience||state.muted)return false;
+ const player=new Audio(cueUrls[key]);player.volume=state.volume/100;
+ activeEffects.add(player);
+ player.addEventListener('ended',()=>activeEffects.delete(player),{once:true});
+ player.addEventListener('error',()=>{activeEffects.delete(player);setStatus('Could not play the '+key+' effect. Try another MP3.')},{once:true});
+ player.play().catch(()=>{activeEffects.delete(player);setStatus('Sound effect blocked. Click its play button and check audio settings.')});
+ return true;
+}
+function bindEffectCue(key,inputId,labelId,clearId,fallback){
+ $(inputId).addEventListener('change',e=>{
+  const f=e.target.files?.[0];if(!f)return;
+  if(!f.type.startsWith('audio/')&&!/\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(f.name)){setStatus('Choose a supported audio file (MP3 recommended).');e.target.value='';return}
+  stopEffects();if(cueUrls[key])URL.revokeObjectURL(cueUrls[key]);
+  cueUrls[key]=URL.createObjectURL(f);cueNames[key]=f.name;
+  $(labelId).textContent='Selected: '+f.name;setStatus(key+' effect ready. Press its button to test.');
+ });
+ $(clearId).onclick=()=>{stopEffects();if(cueUrls[key])URL.revokeObjectURL(cueUrls[key]);cueUrls[key]=null;cueNames[key]='';$(inputId).value='';$(labelId).textContent=fallback;setStatus('Restored built-in '+key+' sound.')};
+}
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function round(){return state.rounds[state.roundIndex]||state.rounds[0]}
+function bank(){const r=round();return r.answers.reduce((sum,a,i)=>sum+(r.revealed.includes(i)?Number(a[1]||0):0),0)*r.multiplier;}
+function timeFormat(){return String(Math.floor(state.time/60)).padStart(2,'0')+':'+String(state.time%60).padStart(2,'0')}
+function renderStage(){
+ const r=round();if(!r)return;
+ $('stage').classList.toggle('is-intro',state.screen==='intro');
+ const logo=!!state.logoData;
+ $('showTitleText').textContent=state.title;$('introTitleText').textContent=state.title;
+ $('showTitleText').hidden=logo;$('introTitleText').hidden=logo;
+ $('showLogoImage').hidden=!logo;$('introLogoImage').hidden=!logo;
+ $('headerBrandTitle').hidden=logo;$('headerLogo').hidden=!logo;
+ if(logo){for(const id of ['showLogoImage','introLogoImage','headerLogo']){const img=$(id);if(img.src!==state.logoData)img.src=state.logoData;}}
+ if(!audience){$('headerBrandTitle').textContent=state.title;$('showStatus').textContent=state.screen==='intro'?'PRE-SHOW':'ON AIR';}
+ $('introTeam1').textContent=state.teamNames[0];$('introTeam2').textContent=state.teamNames[1];
+ $('name1').textContent=state.teamNames[0];$('name2').textContent=state.teamNames[1];$('score1').textContent=state.scores[0];$('score2').textContent=state.scores[1];
+ $('roundmeta').textContent='ROUND '+(state.roundIndex+1)+' OF '+state.rounds.length+(r.multiplier>1?'  •  '+r.multiplier+'× POINTS':'');
+ $('question').textContent=r.question;$('bank').textContent=bank();$('timerText').textContent=timeFormat();$('timerText').classList.toggle('urgent',state.time<=10);
+ Array.from($('strikes').children).forEach((el,i)=>el.classList.toggle('active',i<state.strikes));
+ const b=$('answerBoard');b.innerHTML='';for(let i=0;i<8;i++){
+  const a=r.answers[i],show=a&&r.revealed.includes(i);const el=document.createElement(a&&!audience?'button':'div');el.className='tile'+(!a?' empty':show?' revealed':' number-hidden');
+  if(a&&show)el.innerHTML='<span class="tile-number">'+(i+1)+'</span><span class="tile-answer">'+esc(a[0])+'</span><span class="tile-points">'+a[1]+'</span>';
+  else if(a)el.innerHTML='<span class="tile-hidden-rank">'+(i+1)+'</span>';
+  else el.innerHTML='';if(a&&!audience){el.title='Reveal/hide answer '+(i+1);el.onclick=()=>toggleAnswer(i)}b.appendChild(el);
+ }
+}
+function setWelcomeScreen(){stopTimer();state.screen='intro';update();setStatus('Welcome screen is live. Play your intro track when ready.')}
+function startShow(){stopMusic();state.screen='game';stopTimer();state.time=30;update();setStatus('Game board is live. Reveal answers from the host panel.')}
+function setStatus(s){if($('status'))$('status').textContent=s;}
+function save(){try{localStorage.setItem(storeKey,JSON.stringify({...state,running:false}))}catch(e){setStatus('Browser storage unavailable. Export questions to save them.')}}
+function push(){if(audienceWin&&!audienceWin.closed){try{audienceWin.postMessage({type:'SHOWDOWN_STATE',state:state},'*')}catch(e){}}}
+function update(){renderStage();if(!audience){save();push();refreshLiveControls();}}
+function renderRoundList(){const s=$('roundSelect');s.innerHTML='';state.rounds.forEach((r,i)=>{const op=document.createElement('option');op.value=i;op.textContent='Round '+(i+1)+': '+r.question.slice(0,42);s.appendChild(op)});s.value=state.roundIndex;}
+function refreshLiveControls(){if(audience)return;const r=round();$('award1Btn').textContent='Award to '+state.teamNames[0];$('award2Btn').textContent='Award to '+state.teamNames[1];$('awardNote').textContent=r.awardedTo!==null?'This round awarded '+r.awardedPoints+' points to '+state.teamNames[r.awardedTo]+'. Re-awarding adjusts scores.':'Revealed answers build the bank. Award points when the round ends.';$('timerBtn').textContent=state.running?'❚❚ Pause timer':'▶ Start timer';$('prevBtn').disabled=state.roundIndex===0;$('nextBtn').disabled=state.roundIndex===state.rounds.length-1;$('deleteRoundBtn').disabled=state.rounds.length===1;$('addAnswerBtn').disabled=r.answers.length>=8;}
+function renderEditor(){if(audience)return;const r=round();renderRoundList();$('titleInput').value=state.title;$('team1Input').value=state.teamNames[0];$('team2Input').value=state.teamNames[1];$('questionInput').value=r.question;$('multSelect').value=r.multiplier;$('audioBtn').textContent=state.muted?'🔇 Sound: Off':'🔊 Sound: On';updateMusicButtons();const editor=$('answerEditor');editor.innerHTML='';r.answers.forEach((a,i)=>{
+ const row=document.createElement('div');row.className='editgrid';const txt=document.createElement('input');txt.className='field';txt.maxLength=55;txt.value=a[0];txt.setAttribute('aria-label','Answer '+(i+1));txt.addEventListener('input',()=>{a[0]=txt.value;update()});const pts=document.createElement('input');pts.className='field';pts.type='number';pts.min=0;pts.max=999;pts.value=a[1];pts.setAttribute('aria-label','Points for answer '+(i+1));pts.addEventListener('input',()=>{a[1]=Math.max(0,Math.min(999,Math.round(Number(pts.value)||0)));update()});const rm=document.createElement('button');rm.className='btn tiny danger';rm.textContent='×';rm.title='Remove answer';rm.onclick=()=>{r.answers.splice(i,1);r.revealed=r.revealed.filter(n=>n!==i).map(n=>n>i?n-1:n);renderEditor();update()};row.append(txt,pts,rm);editor.appendChild(row);
+ });refreshLiveControls();}
+// Web Audio music is fully synthesized, original, and offline. No protected TV theme.
+function getAudio(){
+ if(audience||state.muted)return null;
+ try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;
+  if(!audioCtx){audioCtx=new A();audioMaster=audioCtx.createGain();audioMaster.gain.value=(state.volume/100)*.6;audioMaster.connect(audioCtx.destination);musicBus=audioCtx.createGain();musicBus.connect(audioMaster)}
+  if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;
+ }catch(e){setStatus('Audio is blocked. Try clicking Test sound and check the browser or laptop volume.');return null}
+}
+function tone(f,at,len,wave='sine',gain=.16,pan=0,filter=0){
+ const a=getAudio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=wave;o.frequency.setValueAtTime(Math.max(20,f),at);
+ const a0=Math.max(a.currentTime,at);g.gain.setValueAtTime(.0001,a0);g.gain.exponentialRampToValueAtTime(Math.max(.0002,gain),a0+.012);
+ g.gain.exponentialRampToValueAtTime(.0001,Math.max(a0+.025,at+len));
+ let target=g;if(filter){const l=a.createBiquadFilter();l.type='lowpass';l.frequency.value=filter;g.connect(l);target=l}
+ if(a.createStereoPanner&&pan){const p=a.createStereoPanner();p.pan.value=pan;target.connect(p);p.connect(musicCueGenerating?musicBus:audioMaster)}else target.connect(musicCueGenerating?musicBus:audioMaster);
+ o.connect(g);o.start(a0);o.stop(Math.max(a0+.04,at+len+.03));
+}
+function chord(notes,at,len,gain=.07){notes.forEach((f,i)=>tone(f,at,len,i===0?'triangle':'sine',gain,i%2?-.25:.25,1750))}
+function kick(at){const a=getAudio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(155,at);o.frequency.exponentialRampToValueAtTime(52,at+.13);g.gain.setValueAtTime(.3,at);g.gain.exponentialRampToValueAtTime(.0001,at+.2);o.connect(g);g.connect(musicCueGenerating?musicBus:audioMaster);o.start(at);o.stop(at+.21)}
+function snare(at){const a=getAudio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(225,at);o.frequency.exponentialRampToValueAtTime(125,at+.11);g.gain.setValueAtTime(.11,at);g.gain.exponentialRampToValueAtTime(.0001,at+.12);o.connect(g);g.connect(musicCueGenerating?musicBus:audioMaster);o.start(at);o.stop(at+.13);hat(at,.07,.09)}
+let noiseBuffer=null;
+function hat(at,len=.055,volume=.055){const a=getAudio();if(!a)return;
+ if(!noiseBuffer){noiseBuffer=a.createBuffer(1,Math.floor(a.sampleRate*.3),a.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)}
+ const src=a.createBufferSource(),hp=a.createBiquadFilter(),g=a.createGain();src.buffer=noiseBuffer;hp.type='highpass';hp.frequency.value=5500;
+ g.gain.setValueAtTime(Math.max(.0001,volume),at);g.gain.exponentialRampToValueAtTime(.0001,at+len);
+ src.connect(hp);hp.connect(g);g.connect(musicCueGenerating?musicBus:audioMaster);src.start(at);src.stop(at+len+.015);
+}
+const PROGRESSION=[
+ {chord:[164.81,196,246.94,329.63],bass:82.41}, // Em7
+ {chord:[130.81,196,246.94,329.63],bass:65.41}, // Cmaj7
+ {chord:[146.83,185,220,293.66],bass:73.42},  // D9
+ {chord:[123.47,185,246.94,311.13],bass:61.74} // B7
+];
+function updateMusicButtons(){if(audience)return;
+ const on=!!musicMode;const indicator=$('musicIndicator');indicator.textContent=on?(musicMode.startsWith('custom-')?'YOUR SONG PLAYING':'MUSIC PLAYING'):'MUSIC STOPPED';indicator.classList.toggle('on',on);
+ $('musicBedBtn').textContent=on?'■ Stop music':'▶ Thinking music';
+ $('volumeSlider').value=state.volume;$('volumeValue').textContent=state.volume+'%';$('autoMusicCheck').checked=state.autoMusic;
+}
+function stopMusic(){if(musicInterval){clearInterval(musicInterval);musicInterval=null}if(customAudio){customAudio.pause();try{customAudio.currentTime=0}catch(e){}}if(audioCtx&&musicBus){musicBus.gain.setTargetAtTime(0,audioCtx.currentTime,.012);musicBus=audioCtx.createGain();musicBus.connect(audioMaster)}musicMode=null;updateMusicButtons()}
+function playCustomCue(key,loop=false){
+ if(!cueUrls[key])return false;
+ if(state.muted){setStatus('Audio is muted. Turn sound on first.');return true}
+ stopMusic();
+ if(!customAudio){customAudio=new Audio();customAudio.addEventListener('ended',()=>{musicMode=null;updateMusicButtons()})}
+ customAudio.src=cueUrls[key];customAudio.loop=loop;customAudio.volume=state.volume/100;
+ musicMode='custom-'+key;updateMusicButtons();
+ customAudio.play().then(()=>setStatus('Playing '+cueNames[key]+' from your laptop.')).catch(err=>{musicMode=null;updateMusicButtons();setStatus('Could not play that file. Try an MP3 or WAV, and click play again.')});
+ return true;
+}
+function bindCue(key,inputId,labelId,clearId,fallback){
+ $(inputId).addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(!f.type.startsWith('audio/')&&!/\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(f.name)){setStatus('Select a supported music file, such as MP3 or WAV.');e.target.value='';return}
+  stopMusic();if(cueUrls[key])URL.revokeObjectURL(cueUrls[key]);cueUrls[key]=URL.createObjectURL(f);cueNames[key]=f.name;$(labelId).textContent='Selected: '+f.name;
+  setStatus('Saved this song for the current session. Re-select it when reopening the game.');
+ });
+ $(clearId).onclick=()=>{stopMusic();if(cueUrls[key])URL.revokeObjectURL(cueUrls[key]);cueUrls[key]=null;cueNames[key]='';$(inputId).value='';$(labelId).textContent=fallback;setStatus('Using the original built-in cue.')};
+}
+function scheduleBed(step,at){const beat=step%16,bar=Math.floor((step%64)/16),p=PROGRESSION[bar],b=60/114;
+ if(beat===0||beat===8)kick(at);
+ if(beat===4||beat===12)snare(at);
+ if(beat%2===0)hat(at,.045,beat%4===0?.055:.026);
+ if([0,6,8,14].includes(beat))tone(p.bass*(beat===14?1.5:1),at,b*.35,'triangle',.115,0,500);
+ if(beat===0||beat===8)chord(p.chord.map(f=>f*2),at,b*1.3,.046);
+ if([2,10].includes(beat))tone(p.chord[3]*2,at,b*.17,'sine',.037,.36,2300);
+}
+function startBed(){if(playCustomCue('bed',true))return;if(!getAudio())return;stopMusic();
+ musicMode='bed';musicStep=0;musicNext=audioCtx.currentTime+.06;
+ function schedule(){if(musicMode!=='bed'||!audioCtx)return;let guard=0;while(musicNext<audioCtx.currentTime+.25&&guard++<12){musicCueGenerating=true;try{scheduleBed(musicStep,musicNext)}finally{musicCueGenerating=false}musicStep++;musicNext+=(60/114)/4}}
+ schedule();musicInterval=setInterval(schedule,80);updateMusicButtons();setStatus('Original thinking music playing. Use the Stop button to cut it.')
+}
+function playIntro(){if(playCustomCue('intro',false))return;if(!getAudio())return;stopMusic();musicMode='intro';musicCueGenerating=true;const t=audioCtx.currentTime+.05,b=60/122;
+ // Original four-bar brass-and-percussion fanfare.
+ const chords=[[196,246.94,293.66,392],[174.61,220,293.66,349.23],[164.81,246.94,329.63,392],[196,246.94,293.66,392]];
+ chords.forEach((c,i)=>{const at=t+i*b*2;kick(at);kick(at+b);snare(at+b*.97);hat(at,.07,.11);hat(at+b*.5,.07,.09);chord(c.map(f=>f*2),at,b*1.6,.095);tone(c[0]/2,at,b*1.6,'sawtooth',.1,0,320)});
+ [[392,0],[493.88,.5],[587.33,1],[783.99,1.5],[739.99,2.5],[587.33,3],[783.99,3.5],[987.77,4.0],[1174.66,4.5],[1567.98,5.2]].forEach(([f,beats],i)=>tone(f,t+beats*b,b*(i===9?2:.37),'sawtooth',.09,0,1450));
+ musicCueGenerating=false;setStatus('Original intro fanfare played.');updateMusicButtons();setTimeout(()=>{if(musicMode==='intro'){musicMode=null;updateMusicButtons()}},4200)
+}
+function playVictory(){if(playCustomCue('win',false))return;if(!getAudio())return;stopMusic();musicMode='win';musicCueGenerating=true;const t=audioCtx.currentTime+.04,b=60/132;
+ [[523.25,0],[659.25,.5],[783.99,1],[1046.5,1.5],[987.77,2.5],[1174.66,3],[1318.51,3.5],[1567.98,4]].forEach(([f,n],i)=>tone(f,t+n*b,b*(i===7?2.8:.42),'sawtooth',.11,0,1800));
+ chord([261.63,329.63,392,523.25],t,b*1.4,.08);chord([293.66,369.99,440,587.33],t+2.5*b,b*1.4,.075);chord([392,493.88,587.33,783.99],t+4*b,b*3,.11);
+ for(let i=0;i<7;i++){hat(t+i*b*.5,.045,.055);if(i%2===0)kick(t+i*b*.5)}
+ musicCueGenerating=false;setStatus('Victory fanfare played.');updateMusicButtons();setTimeout(()=>{if(musicMode==='win'){musicMode=null;updateMusicButtons()}},4800)
+}
+function notePlay(kind){if(audience||state.muted)return;
+ const key=kind==='reveal'?'correct':kind==='strike'?'wrong':kind==='question'?'question':null;
+ if(key&&playEffectFile(key))return;
+ const a=getAudio();if(!a)return;const t=a.currentTime+.01;
+ if(kind==='question'){tone(523.25,t,.09,'square',.16);tone(392,t+.1,.12,'square',.15);tone(659.25,t+.22,.17,'triangle',.12)}
+ else if(kind==='reveal'){tone(659.25,t,.11,'triangle',.12);tone(987.77,t+.11,.29,'sine',.13)}
+ else if(kind==='strike'){tone(165,t,.24,'sawtooth',.21);tone(95,t+.09,.30,'sawtooth',.20)}
+ else if(kind==='win')playVictory();
+ else if(kind==='tick')tone(750,t,.045,'sine',.055);
+ else {tone(440,t,.12,'triangle',.13);tone(659.25,t+.12,.19,'sine',.12)}
+}
+function flashStrike(){const e=$('strikeFlash');if(!e)return;e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}
+function pushFX(name){if(audienceWin&&!audienceWin.closed){try{audienceWin.postMessage({type:'SHOWDOWN_FX',name},'*')}catch(e){}}}
+function toggleAnswer(i){const r=round();if(!r.answers[i])return;r.revealed=r.revealed.includes(i)?r.revealed.filter(x=>x!==i):[...r.revealed,i];if(r.revealed.includes(i))notePlay('reveal');update()}
+function stopTimer(){if(clock){clearInterval(clock);clock=null}state.running=false}
+function switchRound(i){stopTimer();if(state.autoMusic)stopMusic();state.roundIndex=Math.max(0,Math.min(state.rounds.length-1,i));state.strikes=0;state.time=30;renderEditor();update()}
+function award(i){const r=round();const current=bank();if(r.awardedTo!==null)state.scores[r.awardedTo]=Math.max(0,state.scores[r.awardedTo]-r.awardedPoints);state.scores[i]+=current;r.awardedTo=i;r.awardedPoints=current;notePlay('win');update()}
+function changeTimer(){if(state.running){stopTimer();if(state.autoMusic)stopMusic();update();return}if(state.time===0)state.time=30;state.running=true;if(state.autoMusic)startBed();update();clock=setInterval(()=>{state.time=Math.max(0,state.time-1);if(state.time<=5&&state.time>0)notePlay('tick');if(state.time===0){stopTimer();if(state.autoMusic)stopMusic();notePlay('strike')}update()},1000)}
+function clearRound(){if(!confirm('Clear revealed answers, strikes, and this round’s awarded points?'))return;const r=round();if(r.awardedTo!==null)state.scores[r.awardedTo]=Math.max(0,state.scores[r.awardedTo]-r.awardedPoints);r.revealed=[];r.awardedTo=null;r.awardedPoints=0;state.strikes=0;stopTimer();state.time=30;update()}
+function newGame(){if(!confirm('Reset ALL scores, strikes, timers and revealed answers? Your questions will remain.'))return;stopTimer();stopMusic();state.rounds.forEach(r=>{r.revealed=[];r.awardedTo=null;r.awardedPoints=0});state.scores=[0,0];state.roundIndex=0;state.strikes=0;state.time=30;state.screen='intro';renderEditor();update();setStatus('Game reset to welcome screen. Questions, teams and logo saved.')}
+function downloadJson(){const data={title:state.title,teamNames:state.teamNames,logoData:state.logoData,rounds:state.rounds.map(r=>({question:r.question,multiplier:r.multiplier,answers:r.answers}))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='survey-showdown-questions.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);setStatus('Question backup exported.')}
+function launchAudience(){try{const url=new URL(location.href);url.searchParams.set('screen','audience');audienceWin=window.open(url.href,'surveyShowdownAudience','width=1300,height=750');if(!audienceWin){alert('Your browser blocked the audience window. Allow pop-ups and try again.');return;}setStatus('Audience window opened. Move it to your external display and press F11 for full-screen.');setTimeout(push,500);setTimeout(push,1500);}catch(e){alert('Unable to open the audience window. You can open this same HTML file in another window with ?screen=audience at the end of its URL.')}}
+window.addEventListener('message',e=>{if(audience){if(e.data&&e.data.type==='SHOWDOWN_FX'){if(e.data.name==='strike')flashStrike()}else if(e.data&&e.data.type==='SHOWDOWN_STATE'){state=normalize(e.data.state);state.running=!!e.data.state.running;renderStage();$('overlayNote').classList.add('connected')}}else if(e.data&&e.data.type==='SHOWDOWN_READY'){audienceWin=e.source;push()}});
+if(audience){renderStage();if(window.opener){try{window.opener.postMessage({type:'SHOWDOWN_READY'},'*')}catch(e){}}document.addEventListener('keydown',e=>{if(e.key==='F')document.documentElement.requestFullscreen?.()});return;}
+$('audioBtn').onclick=()=>{state.muted=!state.muted;if(state.muted){stopMusic();stopEffects()}renderEditor();update();if(!state.muted)notePlay('reveal')};$('exportBtn').onclick=downloadJson;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(!Array.isArray(obj.rounds)||!obj.rounds.length)throw Error('No rounds found');if(!confirm('Replace current questions and scores with this imported game?'))return;stopTimer();state=normalize({...obj,logoData:obj.logoData??state.logoData,screen:'intro',scores:[0,0],roundIndex:0,strikes:0,time:30});renderEditor();update();setStatus('Questions imported successfully.')}catch(err){alert('Could not import that JSON file. Export a template from the game to see the expected format.')}e.target.value=''};
+$('audienceBtn').onclick=launchAudience;$('roundSelect').onchange=e=>switchRound(Number(e.target.value));$('prevBtn').onclick=()=>switchRound(state.roundIndex-1);$('nextBtn').onclick=()=>switchRound(state.roundIndex+1);$('strikeBtn').onclick=()=>{state.strikes=Math.min(3,state.strikes+1);notePlay('strike');flashStrike();pushFX('strike');update()};$('clearStrikeBtn').onclick=()=>{state.strikes=0;update()};$('revealAllBtn').onclick=()=>{round().revealed=round().answers.map((a,i)=>i);notePlay('reveal');update()};$('award1Btn').onclick=()=>award(0);$('award2Btn').onclick=()=>award(1);$('timerBtn').onclick=changeTimer;$('timerResetBtn').onclick=()=>{stopTimer();state.time=30;update()};$('clearRoundBtn').onclick=clearRound;$('newGameBtn').onclick=newGame;
+$('titleInput').oninput=e=>{state.title=e.target.value.slice(0,44)||'SURVEY SHOWDOWN';update()};$('team1Input').oninput=e=>{state.teamNames[0]=e.target.value.slice(0,25)||'TEAM BLUE';update()};$('team2Input').oninput=e=>{state.teamNames[1]=e.target.value.slice(0,25)||'TEAM GOLD';update()};$('questionInput').oninput=e=>{round().question=e.target.value.slice(0,180)||'Question';renderRoundList();update()};$('multSelect').onchange=e=>{round().multiplier=Number(e.target.value);update()};
+$('less1').onclick=()=>{state.scores[0]=Math.max(0,state.scores[0]-10);update()};$('plus1').onclick=()=>{state.scores[0]+=10;update()};$('less2').onclick=()=>{state.scores[1]=Math.max(0,state.scores[1]-10);update()};$('plus2').onclick=()=>{state.scores[1]+=10;update()};
+$('addRoundBtn').onclick=()=>{if(state.rounds.length>=32){setStatus('Maximum 32 rounds.');return}state.rounds.push({question:'Enter your question',multiplier:1,answers:[['Answer one',40],['Answer two',30],['Answer three',20],['Answer four',10]],revealed:[],awardedTo:null,awardedPoints:0});switchRound(state.rounds.length-1);setStatus('Round added. Customize its question and answers.')};
+$('deleteRoundBtn').onclick=()=>{if(state.rounds.length<=1)return;if(!confirm('Delete this round and remove any points previously awarded for it?'))return;const r=round();if(r.awardedTo!==null)state.scores[r.awardedTo]=Math.max(0,state.scores[r.awardedTo]-r.awardedPoints);state.rounds.splice(state.roundIndex,1);switchRound(Math.min(state.roundIndex,state.rounds.length-1))};
+$('addAnswerBtn').onclick=()=>{if(round().answers.length>=8)return;round().answers.push(['New answer',0]);renderEditor();update()};
+$('sortAnswersBtn').onclick=()=>{const r=round();const items=r.answers.map((a,i)=>({a,wasRevealed:r.revealed.includes(i)})).sort((x,y)=>y.a[1]-x.a[1]);r.answers=items.map(it=>it.a);r.revealed=items.flatMap((it,i)=>it.wasRevealed?[i]:[]);renderEditor();update()};
+document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)||e.ctrlKey||e.altKey||e.metaKey)return;if(/^[1-8]$/.test(e.key)){e.preventDefault();toggleAnswer(Number(e.key)-1)}else if(['q','c','w'].includes(e.key.toLowerCase())){e.preventDefault();notePlay(({q:'question',c:'reveal',w:'strike'})[e.key.toLowerCase()])}else if(e.key.toLowerCase()==='x'){e.preventDefault();$('strikeBtn').click()}else if(e.code==='Space'){e.preventDefault();changeTimer()}else if(e.key==='ArrowLeft'){e.preventDefault();switchRound(state.roundIndex-1)}else if(e.key==='ArrowRight'){e.preventDefault();switchRound(state.roundIndex+1)}});
+$('musicIntroBtn').onclick=playIntro;
+$('introAndMusicBtn').onclick=()=>{setWelcomeScreen();playIntro()};
+$('showIntroBtn').onclick=setWelcomeScreen;
+$('startShowBtn').onclick=startShow;
+$('musicBedBtn').onclick=()=>{if(musicMode)stopMusic();else startBed()};
+$('musicStopBtn').onclick=()=>{stopMusic();setStatus('Music stopped.')};
+$('musicWinBtn').onclick=playVictory;
+$('musicTestBtn').onclick=()=>notePlay('reveal');
+$('questionFxBtn').onclick=()=>notePlay('question');
+$('correctFxBtn').onclick=()=>notePlay('reveal');
+$('wrongFxBtn').onclick=()=>notePlay('strike');
+$('volumeSlider').oninput=e=>{state.volume=Number(e.target.value);if(audioMaster)audioMaster.gain.value=(state.volume/100)*.6;if(customAudio)customAudio.volume=state.volume/100;for(const player of activeEffects)player.volume=state.volume/100;updateMusicButtons();save()};
+$('autoMusicCheck').onchange=e=>{state.autoMusic=e.target.checked;updateMusicButtons();save()};
+bindCue('intro','introTrackInput','introTrackLabel','clearIntroTrackBtn','Built-in intro fanfare');
+bindCue('bed','thinkingTrackInput','thinkingTrackLabel','clearThinkingTrackBtn','Built-in thinking loop');
+bindCue('win','winTrackInput','winTrackLabel','clearWinTrackBtn','Built-in victory fanfare');
+bindEffectCue('question','questionFxInput','questionFxLabel','clearQuestionFxBtn','Built-in question buzzer');
+bindEffectCue('correct','correctFxInput','correctFxLabel','clearCorrectFxBtn','Built-in correct chime');
+bindEffectCue('wrong','wrongFxInput','wrongFxLabel','clearWrongFxBtn','Built-in wrong buzzer');
+$('logoInput').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ if(!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)){setStatus('Choose a PNG, JPG, GIF, or WebP logo.');e.target.value='';return}
+ if(file.size>10*1024*1024){setStatus('Logo too large; use an image smaller than 10 MB.');e.target.value='';return}
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});
+  const scale=Math.min(1,1100/img.naturalWidth,500/img.naturalHeight),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  let value=canvas.toDataURL('image/webp',.83);
+  if(!value.startsWith('data:image/webp'))value=canvas.toDataURL('image/png');
+  if(value.length>1850000){setStatus('Logo is too complex to store; try a smaller PNG.');return}
+  state.logoData=value;update();$('logoLabel').textContent='Logo: '+file.name+' (saved in this browser)';setStatus('Custom logo is now live on the game board and welcome screen.');
+ }catch(err){setStatus('Could not read this logo file. Try PNG or JPG.')}finally{URL.revokeObjectURL(url)}
+};
+$('clearLogoBtn').onclick=()=>{state.logoData='';$('logoInput').value='';$('logoLabel').textContent='No logo selected — the show title is shown instead';update();setStatus('Logo removed. Show title restored.')};
+if(state.logoData)$('logoLabel').textContent='Custom logo loaded from saved game';
+
+renderEditor();update();
+})();
+</script>
+</body>
+</html>

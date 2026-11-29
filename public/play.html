@@ -1,0 +1,1508 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Survey Showdown Live — Controller</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <style>
+    :root {
+      --bg: #020824;
+      --neon-orange: #ff921c;
+      --neon-gold: #ffe066;
+      --blue-btn-top: #2c78f5;
+      --blue-btn-bot: #09359c;
+      --cyan: #67e8f9;
+      --red: #ff2744;
+      --green: #22e58b;
+      --text: #ffffff;
+      --muted: #a9c4eb;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(ellipse 100% 60% at 50% 0%, #0d349e 0%, #051552 48%, #020824 100%);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle, rgba(77, 175, 255, 0.34) 0 3px, rgba(37, 99, 235, 0.1) 4px 7px, transparent 8px);
+      background-size: 28px 28px;
+      opacity: 0.7;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2.5px solid var(--cyan);
+      outline-offset: 2px;
+    }
+    .shell {
+      position: relative;
+      z-index: 2;
+      max-width: 500px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 14px 14px max(22px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (max-width: 360px) {
+      .avatar-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 720px) {
+      .shell {
+        max-width: 660px;
+        padding: 24px 28px 34px;
+        gap: 16px;
+      }
+      .topbar { padding: 12px 18px; }
+      .brand { font-size: 20px; }
+      .card { padding: 24px; }
+      .score-pill { padding: 14px 18px; }
+      .score-pill strong { font-size: 28px; }
+      .q-card { padding: 18px 22px; }
+      .q-card .q { font-size: 22px; }
+      .buzzer-btn { width: 210px; height: 210px; font-size: 30px; }
+      .react-btn { font-size: 26px; padding: 10px 0; }
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(4, 14, 48, 0.88);
+      border: 1.5px solid #4d94ff;
+      border-radius: 14px;
+      padding: 9px 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+    .brand {
+      font-family: 'Cinzel', Georgia, serif;
+      font-weight: 900;
+      font-size: 16px;
+      background: linear-gradient(180deg, #fff59e, #ffd030 55%, #f07b08);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .room-badge {
+      background: #020926;
+      border: 1.5px solid var(--neon-orange);
+      color: var(--neon-gold);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .mini-emblem {
+      margin: 0 auto 12px;
+      width: fit-content;
+      padding: 10px 34px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at 50% 35%, #2284f2 0%, #0e46b8 60%, #051c6e 100%);
+      border: 4px solid #e67312;
+      box-shadow: inset 0 0 0 2px #ffbe55, 0 0 28px rgba(56, 189, 248, 0.55);
+      text-align: center;
+    }
+    .mini-emblem span {
+      font-family: 'Cinzel', Georgia, serif;
+      font-weight: 900;
+      font-size: 20px;
+      background: linear-gradient(180deg, #fff59e, #ffd030 52%, #f07b08);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 0 #4d1d00);
+    }
+
+    .card {
+      background: rgba(5, 16, 56, 0.95);
+      border: 2px solid #4d86e8;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+    .card.accent-gold { border-color: var(--neon-orange); box-shadow: 0 0 24px rgba(255, 146, 28, 0.25), 0 14px 36px rgba(0, 0, 0, 0.6); }
+    .card.accent-red { border-color: #ff445a; background: linear-gradient(180deg, rgba(64, 10, 26, 0.92), rgba(28, 6, 24, 0.95)); box-shadow: 0 0 24px rgba(255, 45, 70, 0.28), 0 14px 36px rgba(0, 0, 0, 0.65); }
+    .card.team-blue { border-color: #5ca4ff; }
+    .card.team-gold { border-color: #ff9c24; }
+    .win-emoji { display: inline-block; font-size: 46px; line-height: 1.1; animation: winPop 0.9s ease-in-out infinite alternate; }
+    @keyframes winPop { from { transform: translateY(0) scale(1); } to { transform: translateY(-6px) scale(1.12); } }
+    .snark-emoji { display: inline-block; font-size: 52px; line-height: 1.1; animation: snarkWobble 1.6s ease-in-out infinite; }
+    @keyframes snarkWobble {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-12deg) scale(1.06); }
+      40% { transform: rotate(10deg) scale(1.06); }
+      60% { transform: rotate(-7deg) scale(1.02); }
+      80% { transform: rotate(5deg) scale(1); }
+    }
+    .snark-pill {
+      display: inline-block;
+      margin: 6px 0 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 68, 90, 0.18);
+      border: 1px solid rgba(255, 120, 138, 0.45);
+      color: #fecdd3;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .win-pill {
+      display: inline-block;
+      margin: 6px 0 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 211, 56, 0.18);
+      border: 1px solid rgba(255, 211, 56, 0.55);
+      color: #fff3b0;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    h1, h2, h3 { margin: 0 0 8px; font-family: 'Oswald', sans-serif; letter-spacing: 0.03em; }
+    label.lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin: 12px 0 6px;
+    }
+    label.lbl:first-child { margin-top: 0; }
+
+    .input {
+      width: 100%;
+      background: #ffffff;
+      color: #071436;
+      border: 2.5px solid #5e96f5;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 16px;
+      font-weight: 700;
+      outline: none;
+    }
+    .input::placeholder { color: #64748b; }
+    .input:focus { border-color: var(--neon-orange); box-shadow: 0 0 0 3px rgba(255, 146, 28, 0.28); }
+    .input.code {
+      background: #020926;
+      color: #ffe269;
+      text-transform: uppercase;
+      text-align: center;
+      font-family: 'Oswald', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      padding-left: calc(14px + 0.28em);
+    }
+
+    /* Iconic Glossy Blue Family Feud Button (Reference #1 & #2!) */
+    .btn {
+      width: 100%;
+      border: 2px solid #7cc0ff;
+      background: linear-gradient(180deg, var(--blue-btn-top) 0%, #1147bd 52%, var(--blue-btn-bot) 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 6px 18px rgba(10, 48, 148, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.38);
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.12s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.gold {
+      background: linear-gradient(180deg, #ffe985 0%, #f5a016 55%, #cf6d06 100%);
+      color: #1f0e00;
+      border-color: #fff6c2;
+      box-shadow: 0 6px 20px rgba(245, 160, 22, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.55);
+    }
+    .btn.green {
+      background: linear-gradient(180deg, #34d399, #059669);
+      color: #032114;
+      border-color: #a7f3d0;
+    }
+    .btn.red {
+      background: linear-gradient(180deg, #ff4d66, #c8102e);
+      border-color: #ffc2cc;
+    }
+    .btn.ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: none;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Reference #2 style Answer Input Bar (white input + blue arrow submit!) */
+    .answer-bar {
+      display: grid;
+      grid-template-columns: 1fr 64px;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .answer-bar .btn {
+      padding: 0;
+      font-size: 26px;
+      display: grid;
+      place-items: center;
+    }
+
+    .avatar-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+    .av-btn {
+      background: #030b2c;
+      border: 1.5px solid rgba(94, 150, 245, 0.35);
+      border-radius: 10px;
+      padding: 6px 0;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .av-btn.selected { border-color: var(--neon-orange); background: rgba(255, 146, 28, 0.22); }
+
+    .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .seg-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(94, 150, 245, 0.4);
+      background: #030b2c;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.selected { border-color: var(--neon-orange); background: rgba(255, 146, 28, 0.2); color: #ffe269; }
+
+    /* Family Feud Stage Buzzer */
+    .buzzer-stage { display: flex; flex-direction: column; align-items: center; padding: 8px 0; }
+    .buzzer-ring {
+      padding: 10px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffbe55, #b85600);
+      box-shadow: 0 0 36px rgba(255, 146, 28, 0.7), 0 14px 30px rgba(0, 0, 0, 0.7);
+    }
+    .buzzer-btn {
+      width: 192px;
+      height: 192px;
+      border-radius: 50%;
+      border: 4px solid #fff3c7;
+      background: radial-gradient(circle at 35% 28%, #ff5c72 0%, #dc143c 58%, #7a061b 100%);
+      box-shadow: 0 10px 0 #4d0311, inset 0 5px 14px rgba(255, 255, 255, 0.45);
+      display: grid;
+      place-items: center;
+      font-family: 'Oswald', sans-serif;
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.08s;
+    }
+    .buzzer-btn:active { transform: translateY(7px); box-shadow: 0 3px 0 #4d0311; }
+
+    .score-pill {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      background: rgba(4, 14, 48, 0.9);
+      border: 2px solid #4d86e8;
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .score-pill strong { display: block; font-family: 'Oswald', sans-serif; font-size: 22px; color: #fff; }
+    .score-pill .bank {
+      background: linear-gradient(180deg, #1b65ff, #062ab3);
+      border: 2px solid #bce2ff;
+      border-radius: 8px;
+      padding: 4px 16px;
+      color: #dbeafe;
+    }
+    .score-pill .bank strong { color: #ffffff; }
+
+    .q-card {
+      background: rgba(4, 14, 44, 0.94);
+      border: 2px solid #3f76c9;
+      border-radius: 14px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .q-card .meta { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--neon-gold); text-transform: uppercase; }
+    .q-card .q { font-size: 17px; font-weight: 800; margin-top: 5px; line-height: 1.25; }
+    .rev-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 9px; }
+    .rev-chip {
+      background: linear-gradient(180deg, #0d44b8, #051e6e);
+      border: 1px solid #96c5ff;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+    }
+
+    .timer-track { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-top: 8px; }
+    .timer-fill { height: 100%; background: linear-gradient(90deg, #22e58b, #ffd45c); transition: width 0.3s linear; }
+    .timer-fill.urgent { background: linear-gradient(90deg, #ff2744, #ff8c1a); }
+
+    .react-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+    .react-btn {
+      background: #030b2c;
+      border: 1.5px solid rgba(94, 150, 245, 0.35);
+      border-radius: 10px;
+      padding: 9px 0;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .react-btn:active { transform: scale(0.9); }
+
+    .suggest-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #030b2c;
+      border: 1.5px solid #5e96f5;
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .suggest-item:hover { border-color: var(--neon-orange); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: #071952;
+      border: 2px solid var(--neon-orange);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 99;
+      max-width: 90vw;
+      text-align: center;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.warn { border-color: var(--red); background: #4a0a18; }
+    .err { color: #ff9aa8; font-size: 13px; font-weight: 700; margin-top: 8px; }
+    .hidden { display: none !important; }
+
+    /* Profile Photo / Headshot Picker & Cropper */
+    .profile-picker {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 12px;
+    }
+    .profile-circle {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #23c7b8, #0f766e);
+      border: 3.5px solid #a7f3d0;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45), 0 6px 18px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 44px;
+      cursor: pointer;
+    }
+    .profile-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      background: linear-gradient(180deg, #1d54c9, #0c2b7a);
+      border: 1.5px solid #7dc0ff;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+    }
+    .mini-btn.subtle {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: var(--muted);
+    }
+    .lobby-avatar-ring {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 3px solid var(--neon-orange);
+      background: rgba(3, 11, 44, 0.8);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 42px;
+      box-shadow: 0 0 20px rgba(255, 146, 28, 0.45);
+    }
+    .lobby-avatar-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Interactive Headshot Cropper Modal */
+    .crop-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 8, 30, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .crop-backdrop.open { display: flex; }
+    .crop-modal {
+      width: min(360px, 100%);
+      background: #071544;
+      border: 2.5px solid var(--neon-orange);
+      border-radius: 22px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(255, 146, 28, 0.35), 0 20px 50px rgba(0, 0, 0, 0.8);
+    }
+    .crop-stage {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 12px auto;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3.5px solid #ffe066;
+      background: #020820;
+      box-shadow: 0 0 28px rgba(255, 224, 102, 0.35);
+      touch-action: none;
+      cursor: grab;
+    }
+    .crop-stage:active { cursor: grabbing; }
+    .crop-stage canvas { display: block; width: 220px; height: 220px; }
+    .head-guide {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+    }
+    .head-guide::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 44%;
+      transform: translate(-50%, -50%);
+      width: 112px;
+      height: 138px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(255, 232, 140, 0.55);
+    }
+    .crop-hint {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0 14px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .zoom-row input { flex: 1; accent-color: var(--neon-orange); }
+    .crop-btns { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand" id="hdrBrand">SURVEY SHOWDOWN</div>
+      <div class="room-badge" id="hdrRoom">NOT JOINED</div>
+    </div>
+
+    <!-- LOGIN CARD -->
+    <section class="card accent-gold" id="loginCard">
+      <div class="mini-emblem"><span id="loginBrand">SURVEY SHOWDOWN</span></div>
+      <div class="profile-picker">
+        <div class="profile-circle" id="loginPhotoPreview" title="Your TV avatar preview">😎</div>
+        <input type="file" id="photoFileInput" accept="image/*" style="display:none" />
+      </div>
+      <form id="joinForm">
+        <label class="lbl" for="roomInput">4-Letter Room Code</label>
+        <input class="input code" id="roomInput" maxlength="4" placeholder="ABCD" autocomplete="off" required />
+
+        <label class="lbl" for="nameInput">Nickname</label>
+        <input class="input" id="nameInput" maxlength="18" placeholder="Enter your name" autocomplete="nickname" required />
+
+        <label class="lbl">Choose Your Look (Emoji or Photo)</label>
+        <div class="segmented" id="avatarModePicker" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
+          <button type="button" class="seg-btn selected" data-mode="emoji">😀 Pick Emoji</button>
+          <button type="button" class="seg-btn" data-mode="photo">📷 Upload / Take Photo</button>
+        </div>
+
+        <div id="emojiModeBox">
+          <div class="avatar-grid" id="avatarGrid"></div>
+        </div>
+        <div id="photoModeBox" class="hidden" style="text-align:center;padding:8px 0 4px">
+          <div class="photo-actions" style="justify-content:center">
+            <button type="button" class="mini-btn" id="pickPhotoBtn">📷 Upload / Take Photo</button>
+            <button type="button" class="mini-btn subtle hidden" id="clearPhotoBtn">✕ Remove Photo</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">Auto-crops your headshot for the TV! Never saved permanently.</div>
+        </div>
+
+        <label class="lbl">Team</label>
+        <div class="segmented" id="teamPicker">
+          <button type="button" class="seg-btn selected" data-team="auto">Auto</button>
+          <button type="button" class="seg-btn" data-team="0">Team Blue</button>
+          <button type="button" class="seg-btn" data-team="1">Team Gold</button>
+        </div>
+
+        <div class="err" id="joinError"></div>
+        <button class="btn" type="submit" style="margin-top:16px">PLAY</button>
+      </form>
+      <div style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
+        <a id="hostLoginLink" href="/host" style="font-size:13px;font-weight:800;color:var(--neon-gold);text-decoration:none">🎤 Hosting the show? Log in as Game Host / Owner →</a>
+      </div>
+    </section>
+
+    <!-- CONTROLLER -->
+    <section id="controllerSection" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+      <div class="score-pill">
+        <div><span id="pBlueName">BLUE</span><strong id="pBlueScore">0</strong></div>
+        <div class="bank">BANK<strong id="pBank">0</strong></div>
+        <div><span id="pGoldName">GOLD</span><strong id="pGoldScore">0</strong></div>
+      </div>
+
+      <div id="mainContent"></div>
+
+      <!-- Team VIP Controls (Rename Own Team & Pass VIP to a Teammate) -->
+      <div class="card accent-gold hidden" id="teamVipDock" style="padding:12px 14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer" id="teamVipToggle">
+          <span style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold);text-transform:uppercase">👑 Team VIP Controls</span>
+          <span id="teamVipArrow" style="font-size:11px;font-weight:800;color:var(--cyan)">▾</span>
+        </div>
+        <div id="teamVipBody" style="margin-top:10px">
+          <form id="vipTeamNameForm" style="display:flex;gap:8px;align-items:center">
+            <input class="input" id="vipTeamNameInput" maxlength="24" placeholder="Set your team name..." style="padding:9px 12px;font-size:14px" />
+            <button class="btn gold" type="submit" style="width:auto;padding:9px 14px;font-size:14px;white-space:nowrap">Save</button>
+          </form>
+          <div style="margin-top:10px">
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px">Pass Team VIP 👑</div>
+            <div id="passVipList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px 14px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase">Crowd Reactions</div>
+        <div class="react-grid" id="reactRow">
+          <button type="button" class="react-btn" data-emoji="👏">👏</button>
+          <button type="button" class="react-btn" data-emoji="🔥">🔥</button>
+          <button type="button" class="react-btn" data-emoji="😂">😂</button>
+          <button type="button" class="react-btn" data-emoji="😱">😱</button>
+          <button type="button" class="react-btn" data-emoji="💀">💀</button>
+          <button type="button" class="react-btn" data-emoji="💯">💯</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Interactive Headshot Cropper Modal -->
+  <div class="crop-backdrop" id="cropBackdrop" role="dialog" aria-label="Frame Your Headshot">
+    <div class="crop-modal">
+      <h2 style="margin:0 0 4px;color:var(--neon-gold)">Frame Your Headshot</h2>
+      <div class="crop-hint" id="cropHint">Drag &amp; zoom to center your face</div>
+      <div class="crop-stage" id="cropStage">
+        <canvas id="cropCanvas" width="220" height="220"></canvas>
+        <div class="head-guide" aria-hidden="true"></div>
+      </div>
+      <div class="zoom-row">
+        <span>Zoom</span>
+        <input type="range" id="cropZoom" min="1" max="4" step="0.02" value="1.2" />
+        <span id="cropZoomVal">1.2×</span>
+      </div>
+      <div class="crop-btns">
+        <button type="button" class="btn ghost" id="cropCancelBtn" style="font-size:15px;padding:10px">Cancel</button>
+        <button type="button" class="btn gold" id="cropSaveBtn" style="font-size:15px;padding:10px">Use Headshot</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const AVATARS = ['😎', '🔥', '🦊', '🐼', '🐸', '🦁', '🦄', '🐙', '👑', '⚡', '🎯', '🍕', '🌮', '🎸', '🚀', '💎'];
+      let ws = null;
+      let state = null;
+      let myId = null;
+      const params = new URLSearchParams(location.search);
+      const sessionSuffix = params.get('slot') ? `_${params.get('slot')}` : '';
+      let myToken = localStorage.getItem('ss_player_token' + sessionSuffix) || '';
+      // Pick a random emoji for every new entry (and scrub any legacy saved avatar/photo)
+      let selectedAvatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+      try { localStorage.removeItem('ss_photo' + sessionSuffix); localStorage.removeItem('ss_photo'); localStorage.removeItem('ss_avatar' + sessionSuffix); } catch {}
+      let selectedPhoto = '';
+      let avatarMode = 'emoji';
+      let selectedTeam = params.get('team') ?? 'auto';
+      let lastDraftPhase = '';
+
+      function setAvatarMode(mode) {
+        avatarMode = mode === 'photo' ? 'photo' : 'emoji';
+        $('avatarModePicker').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('selected', b.dataset.mode === avatarMode));
+        $('emojiModeBox').classList.toggle('hidden', avatarMode !== 'emoji');
+        $('photoModeBox').classList.toggle('hidden', avatarMode !== 'photo');
+        if (avatarMode === 'emoji') {
+          selectedPhoto = '';
+        }
+        renderLoginPreview();
+      }
+
+      function renderLoginPreview() {
+        const box = $('loginPhotoPreview');
+        if (avatarMode === 'photo' && selectedPhoto) {
+          box.innerHTML = `<img src="${selectedPhoto}" alt="Profile headshot" />`;
+          $('clearPhotoBtn').classList.remove('hidden');
+        } else {
+          box.textContent = selectedAvatar;
+          $('clearPhotoBtn').classList.add('hidden');
+        }
+      }
+
+      /* ================= SMART HEADSHOT CROPPER ================= */
+      const cropState = { img: null, baseScale: 1, zoom: 1.2, panX: 0, panY: 0, dragging: false, lastX: 0, lastY: 0 };
+
+      function drawCropCanvas() {
+        const c = $('cropCanvas');
+        const ctx = c.getContext('2d');
+        const size = c.width;
+        ctx.clearRect(0, 0, size, size);
+        if (!cropState.img) return;
+        const scale = cropState.baseScale * cropState.zoom;
+        const dw = cropState.img.naturalWidth * scale;
+        const dh = cropState.img.naturalHeight * scale;
+        const maxPanX = Math.max(0, (dw - size) / 2);
+        const maxPanY = Math.max(0, (dh - size) / 2);
+        cropState.panX = Math.max(-maxPanX, Math.min(maxPanX, cropState.panX));
+        cropState.panY = Math.max(-maxPanY, Math.min(maxPanY, cropState.panY));
+        const x = (size - dw) / 2 + cropState.panX;
+        const y = (size - dh) / 2 + cropState.panY;
+        ctx.drawImage(cropState.img, x, y, dw, dh);
+      }
+
+      async function openHeadshotCropper(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please choose an image file.', 'warn');
+          return;
+        }
+        const url = URL.createObjectURL(file);
+        try {
+          const img = new Image();
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+          const size = 220;
+          cropState.img = img;
+          cropState.baseScale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+          cropState.zoom = 1.25;
+          // Smart default: shift slightly toward top-center where faces/heads usually sit in portraits
+          const initDh = img.naturalHeight * cropState.baseScale * cropState.zoom;
+          cropState.panX = 0;
+          cropState.panY = img.naturalHeight > img.naturalWidth ? Math.min((initDh - size) / 2, (initDh - size) * 0.42) : 0;
+          $('cropHint').textContent = 'Drag & zoom to center your head inside the circle';
+
+          // Try browser native FaceDetector API to auto-frame the headshot!
+          if ('FaceDetector' in window) {
+            try {
+              const fd = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 3 });
+              const faces = await fd.detect(img);
+              if (faces && faces.length) {
+                // Pick the largest face
+                const face = faces.sort((a, b) => (b.boundingBox.width * b.boundingBox.height) - (a.boundingBox.width * a.boundingBox.height))[0].boundingBox;
+                const faceCenterX = face.x + face.width / 2;
+                const faceCenterY = face.y + face.height * 0.48;
+                const desiredFaceBox = Math.max(face.width, face.height) * 2.05;
+                const targetScale = size / desiredFaceBox;
+                const targetZoom = Math.max(1, Math.min(4, targetScale / cropState.baseScale));
+                cropState.zoom = Number(targetZoom.toFixed(2));
+                const s = cropState.baseScale * cropState.zoom;
+                cropState.panX = (img.naturalWidth / 2 - faceCenterX) * s;
+                cropState.panY = (img.naturalHeight / 2 - faceCenterY) * s;
+                $('cropHint').textContent = '✨ Headshot auto-detected! Drag or zoom to fine-tune';
+              }
+            } catch {}
+          }
+
+          $('cropZoom').value = String(cropState.zoom);
+          $('cropZoomVal').textContent = `${cropState.zoom.toFixed(1)}×`;
+          $('cropBackdrop').classList.add('open');
+          drawCropCanvas();
+        } catch {
+          showToast('Could not load that image. Try a JPG or PNG.', 'warn');
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+
+      $('cropZoom').oninput = e => {
+        cropState.zoom = Number(e.target.value);
+        $('cropZoomVal').textContent = `${cropState.zoom.toFixed(1)}×`;
+        drawCropCanvas();
+      };
+
+      const cropStage = $('cropStage');
+      cropStage.addEventListener('pointerdown', e => {
+        cropState.dragging = true;
+        cropState.lastX = e.clientX;
+        cropState.lastY = e.clientY;
+        cropStage.setPointerCapture(e.pointerId);
+      });
+      cropStage.addEventListener('pointermove', e => {
+        if (!cropState.dragging) return;
+        cropState.panX += e.clientX - cropState.lastX;
+        cropState.panY += e.clientY - cropState.lastY;
+        cropState.lastX = e.clientX;
+        cropState.lastY = e.clientY;
+        drawCropCanvas();
+      });
+      cropStage.addEventListener('pointerup', () => { cropState.dragging = false; });
+      cropStage.addEventListener('pointercancel', () => { cropState.dragging = false; });
+
+      $('cropCancelBtn').onclick = () => {
+        $('cropBackdrop').classList.remove('open');
+        cropState.img = null;
+      };
+      $('cropSaveBtn').onclick = () => {
+        if (!cropState.img) return;
+        const out = document.createElement('canvas');
+        out.width = 180;
+        out.height = 180;
+        const octx = out.getContext('2d');
+        octx.drawImage($('cropCanvas'), 0, 0, 180, 180);
+        selectedPhoto = out.toDataURL('image/jpeg', 0.84);
+        avatarMode = 'photo';
+        $('avatarModePicker').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('selected', b.dataset.mode === 'photo'));
+        $('emojiModeBox').classList.add('hidden');
+        $('photoModeBox').classList.remove('hidden');
+        $('cropBackdrop').classList.remove('open');
+        cropState.img = null;
+        renderLoginPreview();
+        if (myId) {
+          send({ type: 'update_photo', photo: selectedPhoto });
+          showToast('Headshot updated on TV!');
+        }
+      };
+
+      $('avatarModePicker').querySelectorAll('.seg-btn').forEach(btn => {
+        btn.onclick = () => {
+          setAvatarMode(btn.dataset.mode);
+          if (btn.dataset.mode === 'photo' && !selectedPhoto) {
+            $('photoFileInput').click();
+          }
+        };
+      });
+
+      $('pickPhotoBtn').onclick = () => $('photoFileInput').click();
+      $('loginPhotoPreview').onclick = () => {
+        setAvatarMode('photo');
+        $('photoFileInput').click();
+      };
+      $('photoFileInput').onchange = e => {
+        const f = e.target.files?.[0];
+        if (f) openHeadshotCropper(f);
+        e.target.value = '';
+      };
+      $('clearPhotoBtn').onclick = () => {
+        selectedPhoto = '';
+        setAvatarMode('emoji');
+        if (myId) send({ type: 'update_photo', photo: '' });
+      };
+
+      function applyShowTitle(rawTitle, teamNames) {
+        const shortTitle = (rawTitle || 'SURVEY SHOWDOWN').replace(/\s*[—-].*$/, '').trim() || 'SURVEY SHOWDOWN';
+        if ($('hdrBrand')) $('hdrBrand').textContent = shortTitle;
+        if ($('loginBrand')) $('loginBrand').textContent = shortTitle;
+        document.title = `${shortTitle} — Controller`;
+        if (Array.isArray(teamNames) && teamNames.length === 2) {
+          const b0 = $('teamPicker')?.querySelector('[data-team="0"]');
+          const b1 = $('teamPicker')?.querySelector('[data-team="1"]');
+          if (b0) b0.textContent = teamNames[0];
+          if (b1) b1.textContent = teamNames[1];
+        }
+      }
+
+      function previewRoomMeta(code) {
+        const clean = String(code || '').trim().toUpperCase();
+        if (clean.length !== 4) return;
+        fetch(`/api/room/${clean}`)
+          .then(r => (r.ok ? r.json() : null))
+          .then(info => { if (info && info.title) applyShowTitle(info.title, info.teamNames); })
+          .catch(() => {});
+      }
+
+      const urlRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+      if (urlRoom) {
+        $('roomInput').value = urlRoom;
+        $('hostLoginLink').href = `/host?room=${urlRoom}`;
+        previewRoomMeta(urlRoom);
+      } else if (localStorage.getItem('ss_room' + sessionSuffix)) {
+        $('roomInput').value = localStorage.getItem('ss_room' + sessionSuffix);
+        previewRoomMeta($('roomInput').value);
+      }
+      $('roomInput').oninput = e => previewRoomMeta(e.target.value);
+
+      if (params.get('name')) $('nameInput').value = params.get('name');
+      else if (localStorage.getItem('ss_name' + sessionSuffix)) $('nameInput').value = localStorage.getItem('ss_name' + sessionSuffix);
+
+      const avGrid = $('avatarGrid');
+      AVATARS.forEach(av => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'av-btn' + (av === selectedAvatar ? ' selected' : '');
+        b.textContent = av;
+        b.onclick = () => {
+          selectedAvatar = av;
+          selectedPhoto = '';
+          avatarMode = 'emoji';
+          avGrid.querySelectorAll('.av-btn').forEach(x => x.classList.toggle('selected', x === b));
+          renderLoginPreview();
+        };
+        avGrid.appendChild(b);
+      });
+      renderLoginPreview();
+
+      $('teamPicker').querySelectorAll('.seg-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.team === selectedTeam);
+        btn.onclick = () => {
+          selectedTeam = btn.dataset.team;
+          $('teamPicker').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('selected', x === btn));
+        };
+      });
+
+      function showToast(msg, kind = 'info') {
+        const t = $('toast');
+        t.textContent = msg;
+        t.className = 'toast show' + (kind === 'warn' ? ' warn' : '');
+        clearTimeout(showToast._tid);
+        showToast._tid = setTimeout(() => t.classList.remove('show'), 3200);
+      }
+
+      function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+      function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+      function connectAndJoin(roomCode, name, avatar, team, isReconnect = false) {
+        $('joinError').textContent = '';
+        if (ws) { try { ws.close(); } catch {} }
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${proto}//${location.host}`);
+        ws.onopen = () => {
+          const payload = { type: 'join_room', roomCode, name, avatar, team: team === 'auto' ? null : Number(team), token: myToken };
+          if (!isReconnect) payload.photo = avatarMode === 'photo' ? selectedPhoto : '';
+          else if (selectedPhoto) payload.photo = selectedPhoto;
+          send(payload);
+        };
+        ws.onmessage = ev => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'error') $('joinError').textContent = msg.message;
+          else if (msg.type === 'joined') {
+            myId = msg.playerId;
+            myToken = msg.token;
+            localStorage.setItem('ss_player_token' + sessionSuffix, myToken);
+            localStorage.setItem('ss_room' + sessionSuffix, msg.roomCode);
+            localStorage.setItem('ss_name' + sessionSuffix, name);
+            state = msg.state;
+            $('loginCard').classList.add('hidden');
+            $('controllerSection').classList.remove('hidden');
+            $('hdrRoom').textContent = `ROOM ${msg.roomCode}`;
+            render();
+          } else if (msg.type === 'state') { state = msg.state; render(); }
+          else if (msg.type === 'toast') showToast(msg.message, msg.kind);
+          else if (msg.type === 'kicked') { alert('You were removed from the room.'); location.reload(); }
+        };
+        ws.onclose = () => {
+          if (myId) setTimeout(() => connectAndJoin(localStorage.getItem('ss_room' + sessionSuffix), localStorage.getItem('ss_name' + sessionSuffix), selectedAvatar, selectedTeam, true), 1500);
+        };
+      }
+
+      $('joinForm').onsubmit = e => {
+        e.preventDefault();
+        const code = $('roomInput').value.trim().toUpperCase();
+        const name = $('nameInput').value.trim();
+        if (code.length !== 4) { $('joinError').textContent = 'Enter the 4-letter room code shown on the TV.'; return; }
+        if (!name) { $('joinError').textContent = 'Enter a nickname.'; return; }
+        connectAndJoin(code, name, selectedAvatar, selectedTeam);
+      };
+
+      if (params.get('autojoin') === '1' && urlRoom && $('nameInput').value.trim()) {
+        connectAndJoin(urlRoom, $('nameInput').value.trim(), selectedAvatar, selectedTeam);
+      } else if (urlRoom && urlRoom === localStorage.getItem('ss_room' + sessionSuffix) && myToken && localStorage.getItem('ss_name' + sessionSuffix)) {
+        connectAndJoin(urlRoom, localStorage.getItem('ss_name' + sessionSuffix), selectedAvatar, 'auto');
+      }
+
+      $('reactRow').querySelectorAll('.react-btn').forEach(btn => {
+        btn.onclick = () => { if (navigator.vibrate) navigator.vibrate(15); send({ type: 'reaction', emoji: btn.dataset.emoji }); };
+      });
+
+      // PC Keyboard Support: Press Spacebar or Enter to BUZZ IN during Face-Off!
+      document.addEventListener('keydown', e => {
+        if (e.code !== 'Space' && e.code !== 'Enter') return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
+        const buzz = $('buzzBtn');
+        if (buzz) {
+          e.preventDefault();
+          buzz.click();
+        }
+      });
+
+      let vipDockCollapsed = false;
+      $('teamVipToggle').onclick = () => {
+        vipDockCollapsed = !vipDockCollapsed;
+        $('teamVipBody').classList.toggle('hidden', vipDockCollapsed);
+        $('teamVipArrow').textContent = vipDockCollapsed ? '▸' : '▾';
+      };
+      $('vipTeamNameForm').onsubmit = e => {
+        e.preventDefault();
+        const val = $('vipTeamNameInput').value.trim();
+        if (!val) return;
+        send({ type: 'set_team_name', name: val });
+        $('vipTeamNameInput').blur();
+        showToast(`Team renamed to "${val.toUpperCase()}"!`);
+      };
+
+      function renderTeamVipDock(p) {
+        const dock = $('teamVipDock');
+        if (!dock) return;
+        // VIP options are ONLY available in the Lobby before the player readies up / before the show starts
+        const showDock = !!(p && p.isVip && state.phase === 'LOBBY' && !p.ready);
+        dock.classList.toggle('hidden', !showDock);
+        dock.hidden = !showDock;
+        dock.style.display = showDock ? '' : 'none';
+        if (!showDock) return;
+        $('teamVipBody').classList.toggle('hidden', vipDockCollapsed);
+        $('teamVipArrow').textContent = vipDockCollapsed ? '▸' : '▾';
+
+        const inp = $('vipTeamNameInput');
+        if (document.activeElement !== inp) {
+          inp.value = state.teamNames[p.team] || '';
+        }
+
+        const mates = state.players.filter(pl => pl.team === p.team && pl.id !== p.id);
+        const listEl = $('passVipList');
+        const sig = mates.map(m => `${m.id}:${m.name}`).join('|');
+        if (listEl.dataset.sig !== sig) {
+          listEl.dataset.sig = sig;
+          listEl.innerHTML = '';
+          if (!mates.length) {
+            listEl.innerHTML = '<span style="font-size:12px;color:var(--muted)">When teammates join your team, tap one here to pass VIP.</span>';
+          } else {
+            mates.forEach(m => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'btn ghost';
+              btn.style.cssText = 'width:auto;padding:6px 12px;font-size:12px;text-transform:none;letter-spacing:0';
+              btn.textContent = `👑 Pass to ${m.name}`;
+              btn.onclick = () => send({ type: 'pass_vip', targetPlayerId: m.id });
+              listEl.appendChild(btn);
+            });
+          }
+        }
+      }
+
+      function me() { return state?.players.find(p => p.id === myId) || null; }
+      function playerById(id) { return state?.players.find(p => p.id === id) || null; }
+
+      function timerBarHtml() {
+        if (state.phase !== 'SHOW_INTRO' || !state.timer.running) return '';
+        const pct = state.timer.totalSeconds ? Math.round((state.timer.secondsLeft / state.timer.totalSeconds) * 100) : 0;
+        return `
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-top:10px;color:var(--muted)">
+            <span>Show Intro</span>
+            <span style="color:#ffe066">${state.timer.secondsLeft}s</span>
+          </div>
+          <div class="timer-track"><div class="timer-fill" style="width:${pct}%"></div></div>
+        `;
+      }
+
+      function questionBoxHtml() {
+        const r = state.round;
+        if (!r) return '';
+        const revealedChips = r.answers
+          .filter(a => a.revealed && a.text)
+          .map(a => `<span class="rev-chip">${esc(a.text)} · ${a.points}</span>`)
+          .join('');
+        const qHtml = r.questionRevealed && r.question
+          ? `<div class="q">${esc(r.question)}</div>`
+          : `<div class="q" style="color:var(--cyan)">🎤 Listen to the Host!</div>`;
+        return `
+          <div class="q-card">
+            <div class="meta">Round ${state.roundIndex + 1} of ${state.totalRounds}${r.multiplier > 1 ? ` • ${r.multiplier}× Points` : ''}</div>
+            ${qHtml}
+            ${revealedChips ? `<div class="rev-list">${revealedChips}</div>` : ''}
+          </div>
+        `;
+      }
+
+      function renderAnswerForm(container, labelText, placeholderText, onSubmit) {
+        const form = document.createElement('form');
+        form.innerHTML = `
+          <label class="lbl">${labelText}</label>
+          <div class="answer-bar">
+            <input class="input" id="ansInput" maxlength="65" placeholder="${placeholderText}" autocomplete="off" required />
+            <button class="btn" type="submit" title="Submit">↑</button>
+          </div>
+          ${timerBarHtml()}
+        `;
+        form.onsubmit = e => {
+          e.preventDefault();
+          const val = form.querySelector('#ansInput').value.trim();
+          if (!val) return;
+          if (navigator.vibrate) navigator.vibrate(25);
+          onSubmit(val);
+          form.querySelector('#ansInput').value = '';
+        };
+        container.appendChild(form);
+        setTimeout(() => form.querySelector('#ansInput')?.focus(), 50);
+      }
+
+      function render() {
+        const p = me();
+        if (!state || !p) return;
+
+        applyShowTitle(state.title, state.teamNames);
+        $('pBlueName').textContent = state.teamNames[0];
+        $('pGoldName').textContent = state.teamNames[1];
+        $('pBlueScore').textContent = state.scores[0];
+        $('pGoldScore').textContent = state.scores[1];
+        $('pBank').textContent = state.bank;
+        renderTeamVipDock(p);
+
+        const root = $('mainContent');
+        const phaseKey = `${state.phase}:${state.activePlayerId}:${state.pendingGuess ? state.pendingGuess.timestamp : ''}:${state.fastMoney?.currentIndex ?? ''}:${state.roundIndex}`;
+        const activeInput = root.querySelector('#ansInput');
+        if (activeInput && document.activeElement === activeInput && phaseKey === lastDraftPhase) {
+          const bar = root.querySelector('.timer-fill');
+          if (bar && state.timer.running) {
+            const pct = state.timer.totalSeconds ? Math.round((state.timer.secondsLeft / state.timer.totalSeconds) * 100) : 0;
+            bar.style.width = pct + '%';
+            bar.classList.toggle('urgent', state.timer.secondsLeft <= 5);
+          }
+          return;
+        }
+        lastDraftPhase = phaseKey;
+        root.innerHTML = '';
+
+        const teamClass = p.team === 0 ? 'team-blue' : 'team-gold';
+
+        if (state.phase === 'LOBBY') {
+          if (!p.photo) selectedPhoto = '';
+          const livePlayers = state.players.filter(pl => pl.connected);
+          const readyCount = livePlayers.filter(pl => pl.ready).length;
+          const allReady = livePlayers.length > 0 && readyCount === livePlayers.length;
+          const card = document.createElement('div');
+          card.className = `card ${teamClass}`;
+          const avatarInner = p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" />` : esc(p.avatar);
+          card.innerHTML = `
+            <div style="text-align:center">
+              <div class="lobby-avatar-ring" id="lobbyPhotoTap" title="Tap to upload/take a photo">${avatarInner}</div>
+              <h2 style="margin-top:8px">${esc(p.name)} ${p.isVip ? '👑' : ''}</h2>
+              <div style="font-size:14px;font-weight:800;color:var(--neon-gold)">${esc(state.teamNames[p.team])}</div>
+              <p style="color:${p.ready ? 'var(--green)' : 'var(--muted)'};font-size:13px;font-weight:${p.ready ? '800' : '500'};margin:8px 0 12px">
+                ${p.ready ? '✅ You are Ready to Play!' : (p.isVip ? '👑 Team VIP — customize your team below, then tap Ready!' : 'Set your look & team, then tap Ready when set!')}
+              </p>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
+              <button class="btn ghost" id="lobbyChangePhotoBtn" style="font-size:13px;padding:10px 6px">📷 Photo</button>
+              <button class="btn ghost" id="lobbyPickEmojiBtn" style="font-size:13px;padding:10px 6px">😀 Emoji</button>
+              <button class="btn ghost" id="switchTeamBtn" style="font-size:13px;padding:10px 6px">⇄ Team</button>
+            </div>
+            <div id="lobbyEmojiTray" class="avatar-grid hidden" style="margin-bottom:10px"></div>
+            <button class="btn ${p.ready ? 'ghost' : 'green'}" id="readyToggleBtn">${p.ready ? '✓ Ready! (Tap to Unready)' : '✓ Ready To Play'}</button>
+            <div style="text-align:center;font-size:12px;font-weight:700;color:${allReady ? 'var(--green)' : 'var(--cyan)'};margin-top:8px">
+              ${allReady ? `✅ All ${readyCount}/${livePlayers.length} Ready — Waiting for Host to start!` : `⏳ ${readyCount} / ${livePlayers.length} participants ready`}
+            </div>
+          `;
+          root.appendChild(card);
+          card.querySelector('#lobbyChangePhotoBtn').onclick = () => $('photoFileInput').click();
+          card.querySelector('#lobbyPhotoTap').onclick = () => $('photoFileInput').click();
+          const tray = card.querySelector('#lobbyEmojiTray');
+          card.querySelector('#lobbyPickEmojiBtn').onclick = () => {
+            if (!tray.children.length) {
+              AVATARS.forEach(av => {
+                const eb = document.createElement('button');
+                eb.type = 'button';
+                eb.className = 'av-btn' + (!p.photo && p.avatar === av ? ' selected' : '');
+                eb.textContent = av;
+                eb.onclick = () => {
+                  selectedAvatar = av;
+                  selectedPhoto = '';
+                  send({ type: 'update_avatar', avatar: av });
+                  tray.classList.add('hidden');
+                  showToast(`Avatar updated to ${av}!`);
+                };
+                tray.appendChild(eb);
+              });
+            }
+            tray.classList.toggle('hidden');
+          };
+          card.querySelector('#switchTeamBtn').onclick = () => send({ type: 'switch_team' });
+          card.querySelector('#readyToggleBtn').onclick = () => {
+            if (navigator.vibrate) navigator.vibrate(20);
+            send({ type: 'toggle_ready' });
+          };
+          return;
+        }
+
+        if (state.phase === 'SHOW_INTRO') {
+          const left = state.timer.secondsLeft ?? 28;
+          const elapsed = Math.max(0, (state.timer.totalSeconds || 28) - left);
+          const stageMsg = elapsed >= 23
+            ? 'Countdown to Round 1!'
+            : elapsed >= 17
+              ? 'Tonight\'s Matchup!'
+              : elapsed >= 11
+                ? `Introducing ${state.teamNames[1]}!`
+                : elapsed >= 5
+                  ? `Introducing ${state.teamNames[0]}!`
+                  : 'It\'s Time To Play!';
+          root.innerHTML = `
+            <div class="card accent-gold" style="text-align:center">
+              <div style="font-size:44px">🎬</div>
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.16em;color:var(--cyan)">SHOW OPENING</div>
+              <h2 style="margin:6px 0;color:var(--neon-gold)">${esc(stageMsg)}</h2>
+              <p style="color:var(--muted);font-size:13px;margin:0">Watch the TV screen and send reactions below!</p>
+              ${timerBarHtml()}
+            </div>`;
+          return;
+        }
+
+        if (state.phase === 'ROUND_INTRO') {
+          root.innerHTML = `
+            <div class="card accent-gold" style="text-align:center">
+              <div style="font-size:38px">🎬</div>
+              <h2>Round ${state.roundIndex + 1} of ${state.totalRounds}</h2>
+              <p style="color:var(--cyan);font-weight:700;margin:0">Eyes on the TV board!</p>
+            </div>`;
+          return;
+        }
+
+        if (state.pendingGuess && (state.phase === 'FACEOFF' || state.phase === 'MAIN_ROUND' || state.phase === 'STEAL')) {
+          root.innerHTML = questionBoxHtml();
+          const pg = state.pendingGuess;
+          const card = document.createElement('div');
+          card.className = 'card accent-gold';
+          card.innerHTML = `
+            <div style="text-align:center">
+              <div style="font-size:38px">🎤</div>
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.16em;color:var(--cyan)">SURVEY SAYS...</div>
+              <h2 style="margin:6px 0;color:var(--neon-gold)">"${esc(pg.text)}"</h2>
+              <p style="color:var(--muted);font-size:13px;margin:0">
+                ${pg.playerId === p.id ? 'Your answer is locked in — waiting for the Host!' : `${esc(pg.playerName)} answered — waiting for the Host!`}
+              </p>
+            </div>`;
+          root.appendChild(card);
+          return;
+        }
+
+        if (state.phase === 'FACEOFF') {
+          root.innerHTML = questionBoxHtml();
+          const card = document.createElement('div');
+          card.className = `card ${teamClass}`;
+          const inFaceoff = state.faceoff.pair.includes(p.id);
+          const isMyTurnToType = state.activePlayerId === p.id;
+          const nobodyBuzzed = !state.faceoff.buzzedPlayerId && !state.faceoff.secondChancePlayerId;
+
+          if (inFaceoff && nobodyBuzzed) {
+            card.innerHTML = `
+              <div class="buzzer-stage">
+                <div style="font-size:12px;font-weight:800;color:var(--neon-gold);letter-spacing:0.14em;margin-bottom:10px">FACE-OFF DUEL</div>
+                <div class="buzzer-ring"><button class="buzzer-btn" id="buzzBtn">BUZZ IN</button></div>
+                <div style="font-size:13px;color:var(--muted);margin-top:10px">Tap or press <strong>SPACE</strong> first to answer!</div>
+              </div>`;
+            root.appendChild(card);
+            card.querySelector('#buzzBtn').onclick = () => {
+              if (navigator.vibrate) navigator.vibrate([40, 20, 40]);
+              send({ type: 'buzz' });
+            };
+          } else if (isMyTurnToType) {
+            renderAnswerForm(card, '⚡ You Buzzed — Type Your Answer', 'Type answer...', txt => send({ type: 'submit_answer', text: txt }));
+            root.appendChild(card);
+          } else {
+            const p0 = playerById(state.faceoff.pair[0]);
+            const p1 = playerById(state.faceoff.pair[1]);
+            const active = playerById(state.activePlayerId);
+            card.innerHTML = `
+              <div style="text-align:center">
+                <h3>⚡ Face-Off</h3>
+                <p style="font-size:15px;font-weight:700;color:var(--neon-gold)">${p0 ? esc(p0.avatar + ' ' + p0.name) : '—'} vs ${p1 ? esc(p1.avatar + ' ' + p1.name) : '—'}</p>
+                <p style="color:var(--muted);font-size:13px;margin:0">${active ? `${esc(active.name)} is answering...` : 'Waiting for a buzz-in!'}</p>
+                ${timerBarHtml()}
+              </div>`;
+            root.appendChild(card);
+          }
+          return;
+        }
+
+        if (state.phase === 'PLAY_OR_PASS') {
+          root.innerHTML = questionBoxHtml();
+          const card = document.createElement('div');
+          card.className = `card ${teamClass}`;
+          if (p.team === state.faceoff.winnerTeam) {
+            card.innerHTML = `
+              <div style="text-align:center">
+                <h2 style="color:var(--neon-gold)">🏆 ${esc(state.teamNames[state.faceoff.winnerTeam])} Won!</h2>
+                <p style="color:var(--muted);font-size:13px">Play or pass this question?</p>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+                  <button class="btn green" id="playBtn">▶ Play</button>
+                  <button class="btn red" id="passBtn">⇄ Pass</button>
+                </div>
+              </div>`;
+            root.appendChild(card);
+            card.querySelector('#playBtn').onclick = () => send({ type: 'play_or_pass', choice: 'play' });
+            card.querySelector('#passBtn').onclick = () => send({ type: 'play_or_pass', choice: 'pass' });
+          } else {
+            card.innerHTML = `
+              <div style="text-align:center">
+                <div style="font-size:38px">👀</div>
+                <h3>${esc(state.teamNames[state.faceoff.winnerTeam])} Won the Face-Off</h3>
+                <p style="color:var(--muted);font-size:13px;margin:0">Sit tight and watch — waiting to see if they Play or Pass...</p>
+              </div>`;
+            root.appendChild(card);
+          }
+          return;
+        }
+
+        if (state.phase === 'MAIN_ROUND') {
+          root.innerHTML = questionBoxHtml();
+          const card = document.createElement('div');
+          card.className = `card ${teamClass}`;
+          const active = playerById(state.activePlayerId);
+
+          if (state.activePlayerId === p.id) {
+            renderAnswerForm(card, '🎯 Your Turn — Survey Says...', 'Type answer...', txt => send({ type: 'submit_answer', text: txt }));
+          } else {
+            const actAv = active ? (active.photo ? `<img src="${active.photo}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon-orange)" />` : `<span style="font-size:38px">${esc(active.avatar)}</span>`) : '<span style="font-size:38px">🎤</span>';
+            card.innerHTML = `
+              <div style="text-align:center">
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--cyan)">${esc(state.teamNames[state.controlTeam])} • STRIKES ${state.strikes}/3</div>
+                <div style="margin:8px 0">${actAv}</div>
+                <h3>${active ? `${esc(active.name)}'s Turn` : 'Next up...'}</h3>
+                <p style="color:var(--muted);font-size:13px;margin:0">${p.team === state.controlTeam ? 'Get ready, your turn is coming!' : 'Root for strikes to STEAL!'}</p>
+                ${timerBarHtml()}
+              </div>`;
+          }
+          root.appendChild(card);
+          return;
+        }
+
+        if (state.phase === 'STEAL') {
+          root.innerHTML = questionBoxHtml();
+          const card = document.createElement('div');
+          card.className = `card ${teamClass}`;
+          const stealTeam = state.controlTeam === 0 ? 1 : 0;
+
+          if (p.team === stealTeam) {
+            const isCaptain = state.activePlayerId === p.id;
+            if (isCaptain) {
+              renderAnswerForm(card, '🔥 Steal Chance — Lock In Final Answer!', 'Final steal answer...', txt => send({ type: 'submit_answer', text: txt }));
+              if (state.stealSuggestions.length) {
+                const sugBox = document.createElement('div');
+                sugBox.innerHTML = '<label class="lbl" style="margin-top:14px">Teammate Ideas (Tap to Fill)</label>';
+                state.stealSuggestions.slice(-5).reverse().forEach(s => {
+                  const chip = document.createElement('div');
+                  chip.className = 'suggest-item';
+                  chip.innerHTML = `<strong>"${esc(s.text)}"</strong><span style="font-size:12px;color:var(--muted)">${esc(s.playerName)}</span>`;
+                  chip.onclick = () => { const inp = card.querySelector('#ansInput'); if (inp) { inp.value = s.text; inp.focus(); } };
+                  sugBox.appendChild(chip);
+                });
+                card.appendChild(sugBox);
+              }
+            } else {
+              const cap = playerById(state.activePlayerId);
+              renderAnswerForm(card, `🔥 Send Idea to ${cap ? esc(cap.name) : 'Captain'}`, 'Suggest an answer...', txt => {
+                send({ type: 'steal_suggest', text: txt });
+                showToast('Sent to your captain!');
+              });
+            }
+          } else {
+            card.innerHTML = `<div style="text-align:center"><div style="font-size:38px">😬</div><h3>${esc(state.teamNames[stealTeam])} Is Stealing!</h3><p style="color:var(--muted);margin:0">Hoping for a miss...</p>${timerBarHtml()}</div>`;
+          }
+          root.appendChild(card);
+          return;
+        }
+
+        if (state.phase === 'ROUND_END') {
+          root.innerHTML = questionBoxHtml();
+          const card = document.createElement('div');
+          const wTeam = state.round?.awardedTo;
+          const wonRound = wTeam !== null && wTeam === p.team;
+          const lostRound = wTeam !== null && wTeam !== p.team;
+
+          if (wonRound) {
+            const WIN_QUIPS = [
+              ['🎉', 'Survey says: TOO EASY!', 'Go ahead, talk a little trash — you earned it.'],
+              ['😎', 'Big brain energy!', 'Wait, did you guys peek at the Host’s phone?!'],
+              ['💅', 'Flawless. Iconic. Unbothered.', 'Someone call Steve Harvey, we’ve got pros here.'],
+              ['🔥', 'Cooking with gas!', 'The other team is in shambles right now.'],
+              ['👑', 'Bow down to the board!', 'Careful, your heads might not fit through the door.'],
+              ['🪩', 'Cue the victory dance!', 'Certified mind readers of the 100 surveyed.'],
+              ['🤑', 'Cha-ching! Bank secured!', 'Look at the other team — don’t laugh too loud.'],
+              ['🏆', 'Absolute clinic out there!', 'Leave some points for the rest of us, sheesh!']
+            ];
+            const wSeed = (state.roundIndex * 7 + (p.id || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % WIN_QUIPS.length;
+            const [wEmoji, wTitle, wSub] = WIN_QUIPS[Math.abs(wSeed)];
+            card.className = 'card accent-gold';
+            card.innerHTML = `
+              <div style="text-align:center">
+                <div class="win-emoji">${wEmoji}</div>
+                <h2 style="color:var(--neon-gold);margin-top:6px">${esc(wTitle)}</h2>
+                <p style="color:#fff7d6;font-size:13px;margin:4px 0 6px">${esc(wSub)}</p>
+                <div class="win-pill">${esc(state.teamNames[wTeam])} won +${state.round.awardedPoints} pts</div>
+              </div>`;
+          } else if (lostRound) {
+            const ROASTS = [
+              ['🫠', 'Better luck next round!', 'That one slipped right through your fingers.'],
+              ['💀', 'Survey says: NOT TODAY.', 'Shake it off — plenty of board left!'],
+              ['🤦', 'Oof... rough round.', 'Let’s just pretend that round never happened.'],
+              ['🤡', 'Tough break, champ!', 'Maybe lock in before they run away with it.'],
+              ['😬', 'Yikes! Better luck next round.', 'Don’t look at the scoreboard right now.'],
+              ['🙃', 'Well... at least you tried!', 'Revenge arc starts next round — right?'],
+              ['📉', 'Points? Never heard of ’em.', 'Time for a comeback next round!'],
+              ['🫣', 'Ouch. They took that one.', 'Deep breath — better luck next round!']
+            ];
+            const seed = (state.roundIndex * 7 + (p.id || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % ROASTS.length;
+            const [emoji, title, sub] = ROASTS[Math.abs(seed)];
+            card.className = 'card accent-red';
+            card.innerHTML = `
+              <div style="text-align:center">
+                <div class="snark-emoji">${emoji}</div>
+                <h2 style="color:#ff8fa0;margin-top:6px">${esc(title)}</h2>
+                <p style="color:#ffe4e8;font-size:13px;margin:4px 0 6px">${esc(sub)}</p>
+                <div class="snark-pill">${esc(state.teamNames[wTeam])} took +${state.round.awardedPoints} pts</div>
+              </div>`;
+          } else {
+            card.className = 'card';
+            card.innerHTML = `
+              <div style="text-align:center">
+                <div style="font-size:40px">🤷</div>
+                <h2>Round Over</h2>
+                <p style="color:var(--muted);font-size:13px">No points awarded. Check the TV board for remaining answers.</p>
+              </div>`;
+          }
+          root.appendChild(card);
+          return;
+        }
+
+        if (state.phase.startsWith('FAST_MONEY')) {
+          const fm = state.fastMoney;
+          const card = document.createElement('div');
+          card.className = 'card accent-gold';
+          if (state.phase === 'FAST_MONEY_PICK') {
+            const p1 = playerById(fm.players[0]);
+            const p2 = playerById(fm.players[1]);
+            card.innerHTML = `
+              <div style="text-align:center">
+                <h2>⚡ Fast Money Finale</h2>
+                <p style="color:var(--neon-gold);font-weight:700">${esc(state.teamNames[fm.team])} plays for 200 pts!</p>
+                <p style="font-size:13px;color:var(--muted)">1st: ${p1 ? esc(p1.name) : 'P1'} • 2nd: ${p2 ? esc(p2.name) : 'P2'}</p>
+                ${p.id === fm.players[0] ? '<button class="btn gold" id="startFmBtn">Start Player 1</button>' : ''}
+              </div>`;
+            root.appendChild(card);
+            const b = card.querySelector('#startFmBtn');
+            if (b) b.onclick = () => send({ type: 'host_action', action: 'start_fast_money' });
+          } else if (state.phase === 'FAST_MONEY_P1' || state.phase === 'FAST_MONEY_P2') {
+            const slot = state.phase === 'FAST_MONEY_P1' ? 1 : 2;
+            const isMyTurn = fm.players[slot - 1] === p.id;
+            if (isMyTurn) {
+              const prompt = fm.prompts[fm.currentIndex];
+              card.innerHTML = `
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">FAST MONEY • ${fm.currentIndex + 1} OF ${fm.prompts.length}</div>
+                <h2 style="margin-top:6px">${esc(prompt?.prompt || '')}</h2>
+                ${fm.duplicateWarning ? `<div class="err">${esc(fm.duplicateWarning)}</div>` : ''}
+              `;
+              renderAnswerForm(card, 'Quick Answer', 'Type fast...', txt => send({ type: 'submit_answer', text: txt }));
+            } else {
+              const cur = playerById(fm.players[slot - 1]);
+              card.innerHTML = `<div style="text-align:center"><h2>⚡ Fast Money</h2><p style="color:var(--muted)">${cur ? esc(cur.name) : 'Player'} is answering 5 prompts!</p>${timerBarHtml()}</div>`;
+            }
+            root.appendChild(card);
+          } else if (state.phase === 'FAST_MONEY_REVEAL') {
+            card.innerHTML = `
+              <div style="text-align:center">
+                <h2>⚡ Fast Money Reveal</h2>
+                <p style="color:var(--muted);margin:0">Watch the TV screen!</p>
+              </div>`;
+            root.appendChild(card);
+          }
+          return;
+        }
+
+        if (state.phase === 'GAME_OVER') {
+          const card = document.createElement('div');
+          const winTeam = state.scores[0] > state.scores[1] ? 0 : state.scores[1] > state.scores[0] ? 1 : null;
+          const wonGame = winTeam !== null && winTeam === p.team;
+          const lostGame = winTeam !== null && winTeam !== p.team;
+          const loseTeam = winTeam === 0 ? 1 : 0;
+          if (lostGame) {
+            card.className = 'card accent-red';
+            card.innerHTML = `
+              <div style="text-align:center">
+                <div class="snark-emoji">😭</div>
+                <h2 style="color:#ff8fa0;margin-top:6px">Better Luck Next Game!</h2>
+                <p style="color:#ffe4e8;font-size:13px;margin:4px 0 6px">Demand a rematch immediately — the survey was clearly rigged.</p>
+                <div class="snark-pill">${esc(state.teamNames[winTeam])} took the crown (${state.scores[winTeam]} – ${state.scores[loseTeam]})</div>
+                <p style="font-size:14px;color:var(--neon-gold);font-weight:700;margin:4px 0 10px">Your stats: ${p.stats.points} pts (${p.stats.correct} answers)</p>
+                <p style="color:var(--muted);margin:0">Waiting for host...</p>
+              </div>`;
+          } else {
+            card.className = 'card accent-gold';
+            card.innerHTML = `
+              <div style="text-align:center">
+                <div class="win-emoji">${wonGame ? '🏆' : '🤝'}</div>
+                <h2 style="color:var(--neon-gold);margin-top:6px">${wonGame ? 'CHAMPS OF THE LIVING ROOM!' : "IT'S A TIE!"}</h2>
+                <p style="color:#fff7d6;font-size:13px;margin:4px 0 6px">${wonGame ? 'Bragging rights officially locked in until someone demands a rematch.' : 'Split the trophy right down the middle!'}</p>
+                ${wonGame ? `<div class="win-pill">${esc(state.teamNames[winTeam])} won ${state.scores[winTeam]} – ${state.scores[loseTeam]}</div>` : ''}
+                <p style="font-size:14px;color:var(--neon-gold);font-weight:700;margin:4px 0 10px">You scored ${p.stats.points} pts (${p.stats.correct} answers)</p>
+                <p style="color:var(--muted);margin:0">Waiting for host...</p>
+              </div>`;
+          }
+          root.appendChild(card);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
