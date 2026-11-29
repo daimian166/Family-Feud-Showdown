@@ -903,12 +903,12 @@ function advanceAfterRound(room) {
     startRound(room, room.roundIndex + 1);
     return;
   }
-  const isTie = room.scores[0] === room.scores[1];
-  if (isTie && getTeamPlayers(room, 0).length >= 1 && getTeamPlayers(room, 1).length >= 1) {
-    startFastMoneyPick(room, null, 'tiebreaker');
-    return;
-  }
   if (room.settings.enableFastMoney) {
+    const isTie = room.scores[0] === room.scores[1];
+    if (isTie && getTeamPlayers(room, 0).length >= 1 && getTeamPlayers(room, 1).length >= 1) {
+      startFastMoneyPick(room, null, 'tiebreaker');
+      return;
+    }
     const losingTeam = room.scores[0] < room.scores[1] ? 0 : 1;
     if (getTeamPlayers(room, losingTeam).length >= 1) {
       startFastMoneyPick(room, losingTeam, 'comeback');
