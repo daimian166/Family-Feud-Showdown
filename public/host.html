@@ -799,14 +799,15 @@
         function getFastMoneyNextLabel(fm) {
           if (!fm) return '★ Next Reveal';
           const n = fm.prompts.length;
+          const colSteps = n * 3;
           const step = fm.revealStep || 0;
-          const maxSteps = fm.maxRevealSteps || n * 4;
+          const maxSteps = fm.maxRevealSteps || n * 6;
           if (step >= maxSteps) return '🏆 Final Results → Game Over';
           const next = step + 1;
-          const isP1 = next <= n * 2;
-          const local = isP1 ? next : next - n * 2;
-          const rowIdx = Math.floor((local - 1) / 2);
-          const isScore = local % 2 === 0;
+          const isP1 = next <= colSteps;
+          const local = isP1 ? next : next - colSteps;
+          const rowIdx = Math.floor((local - 1) / 3);
+          const subStep = ((local - 1) % 3) + 1;
           const pr = fm.prompts[rowIdx];
           const plId = isP1 ? (pr?.p1PlayerId || fm.players[0]) : (pr?.p2PlayerId || fm.players[1]);
           const plObj = state.players.find(pl => pl.id === plId);
@@ -815,7 +816,8 @@
             : (plObj?.name || (isP1 ? 'Player 1' : 'Player 2'));
           const guess = isP1 ? (pr?.p1Guess || '—') : (pr?.p2Guess || '—');
           const pts = isP1 ? (pr?.p1Points ?? 0) : (pr?.p2Points ?? 0);
-          if (!isScore) return `▶ Show ${who} #${rowIdx + 1}: "${guess}"`;
+          if (subStep === 1) return `❓ Show Question #${rowIdx + 1} (${who})`;
+          if (subStep === 2) return `▶ Show ${who}'s Answer #${rowIdx + 1}: "${guess}"`;
           return `★ Reveal ${who} #${rowIdx + 1} Score (${pts} pts)`;
         }
 
@@ -1010,7 +1012,7 @@
             fmBody.appendChild(wrap);
           } else if (state.phase === 'FAST_MONEY_REVEAL') {
             const step = fm.revealStep || 0;
-            const maxSteps = fm.maxRevealSteps || fm.prompts.length * 4;
+            const maxSteps = fm.maxRevealSteps || fm.prompts.length * 6;
             $('fmHostTitle').textContent = isTie ? `⚡ TIE-BREAKER TALLY — HOST REVEAL CONTROL` : `⚡ FAST MONEY COMEBACK TALLY — HOST CONTROL`;
             $('fmHostTotalBadge').textContent = isTie
               ? `${state.teamNames[0]}: ${fm.p1Total || 0} vs ${state.teamNames[1]}: ${fm.p2Total || 0}`
@@ -1042,8 +1044,8 @@
               const cols = document.createElement('div');
               cols.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
               [
-                { slot: 1, who: (isTie ? state.teamNames[0] + ' • ' : '') + nameOf(pr.p1PlayerId, 'P1'), guess: pr.p1Guess, pts: pr.p1Points ?? 0, shown: step >= 2 * i + 2 },
-                { slot: 2, who: (isTie ? state.teamNames[1] + ' • ' : '') + nameOf(pr.p2PlayerId, 'P2'), guess: pr.p2Guess, pts: pr.p2Points ?? 0, shown: step >= fm.prompts.length * 2 + 2 * i + 2 }
+                { slot: 1, who: (isTie ? state.teamNames[0] + ' • ' : '') + nameOf(pr.p1PlayerId, 'P1'), guess: pr.p1Guess, pts: pr.p1Points ?? 0, shown: step >= i * 3 + 3 },
+                { slot: 2, who: (isTie ? state.teamNames[1] + ' • ' : '') + nameOf(pr.p2PlayerId, 'P2'), guess: pr.p2Guess, pts: pr.p2Points ?? 0, shown: step >= fm.prompts.length * 3 + i * 3 + 3 }
               ].forEach(c => {
                 const box = document.createElement('div');
                 box.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:7px;background:${c.shown ? 'rgba(34,229,139,0.12)' : 'rgba(255,255,255,0.04)'};border:1px solid ${c.shown ? 'rgba(34,229,139,0.4)' : 'rgba(255,255,255,0.12)'}`;

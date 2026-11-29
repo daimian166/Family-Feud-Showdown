@@ -2381,7 +2381,7 @@
         const p2Name = p2?.name || (isTie ? state.teamNames[1] : 'Player 2');
         const hostOnline = !!(state.hostOwner && state.hostOwner.connected);
         const step = fm.revealStep || 0;
-        const maxSteps = fm.maxRevealSteps || (fm.prompts.length * 4);
+        const maxSteps = fm.maxRevealSteps || (fm.prompts.length * 6);
         const qTotal = fm.promptCount || fm.prompts.length || 5;
         const bonusPts = fm.bonusPoints || 150;
         const goalPts = fm.goalPoints || 200;
@@ -2441,8 +2441,8 @@
         if (isTie) {
           const p1Run = fm.runningP1Total || 0;
           const p2Run = fm.runningP2Total || 0;
-          const showP1 = state.phase === 'FAST_MONEY_REVEAL' && step >= 2;
-          const showP2 = state.phase === 'FAST_MONEY_REVEAL' && step >= (qTotal * 2 + 2);
+          const showP1 = state.phase === 'FAST_MONEY_REVEAL' && step >= 3;
+          const showP2 = state.phase === 'FAST_MONEY_REVEAL' && step >= (qTotal * 3 + 3);
           $('fmTotalLabel').textContent = state.teamNames[0];
           $('fmTotal').textContent = showP1 ? String(p1Run) : '';
           $('fmTotalBox').classList.toggle('winner', step >= maxSteps && p1Run > p2Run);
@@ -2452,7 +2452,7 @@
           $('fmTotalBox2').classList.toggle('winner', step >= maxSteps && p2Run > p1Run);
         } else {
           const runningTotal = fm.runningTotal || 0;
-          const showTotalNum = state.phase === 'FAST_MONEY_REVEAL' && step >= 2;
+          const showTotalNum = state.phase === 'FAST_MONEY_REVEAL' && step >= 3;
           const wonBonus = showTotalNum && runningTotal >= goalPts;
           $('fmTotalBox2').style.display = 'none';
           $('fmTotalLabel').textContent = wonBonus ? `TOTAL (+${bonusPts} BONUS!)` : 'TOTAL';
