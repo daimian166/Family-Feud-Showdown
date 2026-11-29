@@ -107,26 +107,6 @@
       letter-spacing: 0.12em;
     }
 
-    .mini-emblem {
-      margin: 0 auto 12px;
-      width: fit-content;
-      padding: 10px 34px;
-      border-radius: 50%;
-      background: radial-gradient(ellipse at 50% 35%, #2284f2 0%, #0e46b8 60%, #051c6e 100%);
-      border: 4px solid #e67312;
-      box-shadow: inset 0 0 0 2px #ffbe55, 0 0 28px rgba(56, 189, 248, 0.55);
-      text-align: center;
-    }
-    .mini-emblem span {
-      font-family: 'Cinzel', Georgia, serif;
-      font-weight: 900;
-      font-size: 20px;
-      background: linear-gradient(180deg, #fff59e, #ffd030 52%, #f07b08);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 2px 0 #4d1d00);
-    }
-
     .card {
       background: rgba(5, 16, 56, 0.95);
       border: 2px solid #4d86e8;
@@ -554,7 +534,6 @@
 
     <!-- LOGIN CARD -->
     <section class="card accent-gold" id="loginCard">
-      <div class="mini-emblem"><span id="loginBrand">SURVEY SHOWDOWN</span></div>
       <div class="profile-picker">
         <div class="profile-circle" id="loginPhotoPreview" title="Your TV avatar preview">😎</div>
         <input type="file" id="photoFileInput" accept="image/*" style="display:none" />
@@ -854,7 +833,6 @@
       function applyShowTitle(rawTitle, teamNames) {
         const shortTitle = (rawTitle || 'SURVEY SHOWDOWN').replace(/\s*[—-].*$/, '').trim() || 'SURVEY SHOWDOWN';
         if ($('hdrBrand')) $('hdrBrand').textContent = shortTitle;
-        if ($('loginBrand')) $('loginBrand').textContent = shortTitle;
         document.title = `${shortTitle} — Controller`;
         if (Array.isArray(teamNames) && teamNames.length === 2) {
           const b0 = $('teamPicker')?.querySelector('[data-team="0"]');
