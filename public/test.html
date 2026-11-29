@@ -257,7 +257,7 @@
             }
           } else if ((st.phase === 'ROUND_INTRO' || st.phase === 'FACEOFF') && !sentAward) {
             sentAward = true;
-            ws.send(JSON.stringify({ type: 'host_action', action: 'reveal_tile', tileIndex: 0 }));
+            ws.send(JSON.stringify({ type: 'host_action', action: 'toggle_tile', tileIndex: 0 }));
             setTimeout(() => {
               ws.send(JSON.stringify({ type: 'host_action', action: 'award_round', team: 0 }));
             }, 120);
