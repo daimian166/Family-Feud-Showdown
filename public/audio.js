@@ -7,7 +7,8 @@
     win: '/sounds/' + encodeURIComponent('fast-money-round-win-family-feud.mp3'),
     buzz: '/sounds/' + encodeURIComponent('family-feud-buzzer.mp3'),
     correct: '/sounds/' + encodeURIComponent('family-feud-Ding-good-answer.mp3'),
-    wrong: '/sounds/' + encodeURIComponent('The Family Feud Wrong Buzzer.mp3')
+    wrong: '/sounds/' + encodeURIComponent('The Family Feud Wrong Buzzer.mp3'),
+    fm_reveal: '/sounds/' + encodeURIComponent('fast-money-reveal.mp3')
   };
 
   class ShowAudio {
@@ -137,6 +138,28 @@
       o.stop(t + 0.065);
     }
 
+    playFastMoneyRevealSynth() {
+      const a = this.ensureContext();
+      if (!a) return;
+      const now = a.currentTime + 0.005;
+      // Classic rapid digital LCD sweep (fallback until custom fast-money-reveal.mp3 is added)
+      const freqs = [520, 660, 784, 988];
+      freqs.forEach((f, idx) => {
+        const t = now + idx * 0.045;
+        const o = a.createOscillator();
+        const g = a.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.001, this.volume * 0.16), t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+        o.connect(g);
+        g.connect(a.destination);
+        o.start(t);
+        o.stop(t + 0.065);
+      });
+    }
+
     playFX(kind) {
       if (this.muted) return;
       if (kind === 'tick') {
@@ -147,16 +170,21 @@
         this.playVictory();
         return;
       }
-      const url = SOUND_URLS[kind];
+      const lookupKind = kind === 'fm_zero' ? 'wrong' : kind;
+      const url = SOUND_URLS[lookupKind];
       if (!url) return;
       // Clone/instantiate so overlapping buzzers, dings, and strikes play cleanly over background music
       const player = new Audio(url);
       player.volume = this.volume;
       this.activeEffects.add(player);
       const cleanup = () => this.activeEffects.delete(player);
+      const onErr = () => {
+        cleanup();
+        if (lookupKind === 'fm_reveal') this.playFastMoneyRevealSynth();
+      };
       player.addEventListener('ended', cleanup, { once: true });
-      player.addEventListener('error', cleanup, { once: true });
-      player.play().catch(cleanup);
+      player.addEventListener('error', onErr, { once: true });
+      player.play().catch(onErr);
     }
   }
 

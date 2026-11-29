@@ -322,31 +322,66 @@ function sanitizeRoomState(room, audienceRole) {
   const isHost = audienceRole === 'host';
   const isTvOrHost = audienceRole === 'tv' || isHost;
   const includeHiddenAnswers = isHost; // ONLY the private Host Phone Console sees unrevealed answers!
-  const fm = room.fastMoney
-    ? {
-        team: room.fastMoney.team,
-        players: room.fastMoney.players,
-        prompts: room.fastMoney.prompts.map((p, i) => ({
-          prompt: p.prompt,
-          p1Guess: room.phase === 'FAST_MONEY_P2' ? null : (room.fastMoney.p1Answers[i]?.guess ?? null),
-          p1Matched: room.phase === 'FAST_MONEY_REVEAL' || room.phase === 'GAME_OVER' ? room.fastMoney.p1Answers[i]?.matched : null,
-          p1Points:
-            room.phase === 'FAST_MONEY_REVEAL' || room.phase === 'GAME_OVER'
-              ? (i < room.fastMoney.revealedCount ? room.fastMoney.p1Answers[i]?.points ?? 0 : null)
-              : null,
-          p2Guess: room.fastMoney.p2Answers[i]?.guess ?? null,
-          p2Matched: room.phase === 'FAST_MONEY_REVEAL' || room.phase === 'GAME_OVER' ? room.fastMoney.p2Answers[i]?.matched : null,
-          p2Points:
-            room.phase === 'FAST_MONEY_REVEAL' || room.phase === 'GAME_OVER'
-              ? (i < room.fastMoney.revealedCount ? room.fastMoney.p2Answers[i]?.points ?? 0 : null)
-              : null
-        })),
-        revealedCount: room.fastMoney.revealedCount,
-        totalPoints: room.fastMoney.totalPoints || 0,
-        currentIndex: room.fastMoney.currentIndex || 0,
-        duplicateWarning: room.fastMoney.duplicateWarning || null
+  let fm = null;
+  if (room.fastMoney) {
+    const f = room.fastMoney;
+    const n = f.prompts.length;
+    const step = f.revealStep || 0;
+    const isReveal = room.phase === 'FAST_MONEY_REVEAL';
+    const isOver = room.phase === 'GAME_OVER';
+    let activeSlot = null;
+    let activePromptIndex = null;
+    let activePromptText = null;
+    if (isReveal && step >= 1 && step <= n * 4) {
+      activeSlot = step <= n * 2 ? 1 : 2;
+      activePromptIndex = step <= n * 2 ? Math.floor((step - 1) / 2) : Math.floor((step - n * 2 - 1) / 2);
+      activePromptText = f.prompts[activePromptIndex]?.prompt || null;
+    }
+    let runningTotal = 0;
+    if (isOver) {
+      runningTotal = f.totalPoints || 0;
+    } else if (isReveal) {
+      for (let i = 0; i < n; i++) {
+        if (step >= 2 * i + 2) runningTotal += f.p1Answers[i]?.points || 0;
+        if (step >= n * 2 + 2 * i + 2) runningTotal += f.p2Answers[i]?.points || 0;
       }
-    : null;
+    }
+    fm = {
+      team: f.team,
+      players: f.players,
+      promptCount: n,
+      revealStep: step,
+      maxRevealSteps: n * 4,
+      activeSlot,
+      activePromptIndex,
+      activePromptText,
+      runningTotal,
+      prompts: f.prompts.map((p, i) => {
+        const p1AnsShown = isHost || isOver || (isReveal && step >= 2 * i + 1);
+        const p1PtsShown = isHost || isOver || (isReveal && step >= 2 * i + 2);
+        const p1Pending = isReveal && step === 2 * i + 1;
+        const p2AnsShown = isHost || isOver || (isReveal && step >= n * 2 + 2 * i + 1);
+        const p2PtsShown = isHost || isOver || (isReveal && step >= n * 2 + 2 * i + 2);
+        const p2Pending = isReveal && step === n * 2 + 2 * i + 1;
+        return {
+          prompt: isHost ? p.prompt : (isReveal && activePromptIndex === i ? p.prompt : null),
+          topAnswers: isHost ? p.answers : undefined,
+          p1Guess: p1AnsShown ? (f.p1Answers[i]?.guess ?? null) : null,
+          p1Matched: isHost || p1PtsShown ? (f.p1Answers[i]?.matched ?? null) : null,
+          p1Points: p1PtsShown ? (f.p1Answers[i]?.points ?? 0) : null,
+          p1Pending,
+          p2Guess: p2AnsShown ? (f.p2Answers[i]?.guess ?? null) : null,
+          p2Matched: isHost || p2PtsShown ? (f.p2Answers[i]?.matched ?? null) : null,
+          p2Points: p2PtsShown ? (f.p2Answers[i]?.points ?? 0) : null,
+          p2Pending
+        };
+      }),
+      revealedCount: f.revealedCount || 0,
+      totalPoints: isHost || isOver || (isReveal && step >= n * 4) ? (f.totalPoints || 0) : runningTotal,
+      currentIndex: f.currentIndex || 0,
+      duplicateWarning: f.duplicateWarning || null
+    };
+  }
 
   return {
     code: room.code,
@@ -859,6 +894,8 @@ function startFastMoneyPick(room, team) {
     p2Answers: [],
     currentIndex: 0,
     revealedCount: 0,
+    revealStep: 0,
+    scoredAwarded: false,
     totalPoints: 0,
     duplicateWarning: null
   };
@@ -893,8 +930,8 @@ function submitFastMoneyAnswer(room, player, text) {
   if (slot === 2 && clean) {
     const p1Guess = fm.p1Answers[idx]?.guess || '';
     if (isFastMoneyDuplicate(p1Guess, clean, promptObj)) {
-      fm.duplicateWarning = `Matches Player 1 ("${p1Guess}") — try another!`;
-      broadcastFX(room, 'wrong');
+      fm.duplicateWarning = 'Duplicate answer! Say something else!';
+      broadcastFX(room, 'buzz');
       broadcastState(room);
       return;
     }
@@ -933,24 +970,65 @@ function finishFastMoneySlot(room, slot) {
     fm.totalPoints += (fm.p1Answers[i]?.points || 0) + (fm.p2Answers[i]?.points || 0);
   }
   fm.revealedCount = 0;
+  fm.revealStep = 0;
+  fm.scoredAwarded = false;
   room.phase = 'FAST_MONEY_REVEAL';
   room.activePlayerId = null;
   broadcastState(room);
 }
 
+function recalcFastMoneyTotal(room) {
+  const fm = room.fastMoney;
+  if (!fm) return 0;
+  let total = 0;
+  for (let i = 0; i < fm.prompts.length; i++) {
+    total += (fm.p1Answers[i]?.points || 0) + (fm.p2Answers[i]?.points || 0);
+  }
+  fm.totalPoints = total;
+  return total;
+}
+
 function revealNextFastMoney(room) {
   const fm = room.fastMoney;
   if (!fm || room.phase !== 'FAST_MONEY_REVEAL') return;
-  if (fm.revealedCount < fm.prompts.length) {
-    fm.revealedCount++;
-    const idx = fm.revealedCount - 1;
-    const pts = (fm.p1Answers[idx]?.points || 0) + (fm.p2Answers[idx]?.points || 0);
-    broadcastFX(room, pts > 0 ? 'correct' : 'wrong');
-    if (fm.revealedCount === fm.prompts.length) {
-      room.scores[fm.team] += fm.totalPoints;
-      if (fm.totalPoints >= 200) {
-        broadcastFX(room, 'win');
+  const n = fm.prompts.length;
+  const maxSteps = n * 4;
+  const prevStep = fm.revealStep || 0;
+
+  if (prevStep < maxSteps) {
+    let prevTotal = 0;
+    for (let i = 0; i < n; i++) {
+      if (prevStep >= 2 * i + 2) prevTotal += fm.p1Answers[i]?.points || 0;
+      if (prevStep >= n * 2 + 2 * i + 2) prevTotal += fm.p2Answers[i]?.points || 0;
+    }
+
+    const nextStep = prevStep + 1;
+    fm.revealStep = nextStep;
+    fm.revealedCount = Math.floor(nextStep / 4);
+
+    const isP1 = nextStep <= n * 2;
+    const localStep = isP1 ? nextStep : nextStep - n * 2;
+    const rowIdx = Math.floor((localStep - 1) / 2);
+    const isScoreStep = localStep % 2 === 0;
+
+    if (!isScoreStep) {
+      broadcastFX(room, 'fm_reveal', { slot: isP1 ? 1 : 2, index: rowIdx });
+    } else {
+      const entry = isP1 ? fm.p1Answers[rowIdx] : fm.p2Answers[rowIdx];
+      const pts = entry?.points || 0;
+      const newTotal = prevTotal + pts;
+      if (pts > 0) {
+        if (prevTotal < 200 && newTotal >= 200) broadcastFX(room, 'win');
+        else broadcastFX(room, 'correct');
+      } else {
+        broadcastFX(room, 'fm_zero');
       }
+    }
+
+    if (nextStep === maxSteps && !fm.scoredAwarded) {
+      fm.scoredAwarded = true;
+      recalcFastMoneyTotal(room);
+      room.scores[fm.team] += fm.totalPoints;
     }
     broadcastState(room);
   } else {
@@ -1363,6 +1441,24 @@ function handleHostAction(room, msg) {
       revealNextFastMoney(room);
       break;
     }
+    case 'set_fm_points': {
+      const fm = room.fastMoney;
+      if (!fm) break;
+      const slot = Number(msg.slot) === 2 ? 2 : 1;
+      const idx = Number(msg.index);
+      const pts = Math.max(0, Math.min(100, Math.round(Number(msg.points) || 0)));
+      const list = slot === 1 ? fm.p1Answers : fm.p2Answers;
+      if (!Number.isNaN(idx) && list[idx]) {
+        const oldTotal = fm.totalPoints || 0;
+        list[idx].points = pts;
+        const newTotal = recalcFastMoneyTotal(room);
+        if (fm.scoredAwarded) {
+          room.scores[fm.team] = Math.max(0, room.scores[fm.team] - oldTotal + newTotal);
+        }
+        broadcastState(room);
+      }
+      break;
+    }
     case 'toggle_pause_timer': {
       if (room.timer.running) {
         room.timer.paused = !room.timer.paused;
@@ -1385,7 +1481,7 @@ function handleHostAction(room, msg) {
       break;
     }
     case 'play_sfx': {
-      const allowed = ['buzz', 'correct', 'wrong', 'music_intro', 'music_bed', 'music_win', 'music_stop'];
+      const allowed = ['buzz', 'correct', 'wrong', 'fm_reveal', 'fm_zero', 'music_intro', 'music_bed', 'music_win', 'music_stop'];
       if (allowed.includes(msg.sfx)) {
         broadcastFX(room, msg.sfx);
       }

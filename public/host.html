@@ -543,6 +543,15 @@
         <div id="judgeChips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
       </div>
 
+      <!-- Fast Money Host Prompt & Tally Control Card -->
+      <div class="card highlight host-full-span hidden" id="fastMoneyHostCard">
+        <div class="sec-title" style="color:var(--gold)">
+          <span id="fmHostTitle">⚡ FAST MONEY HOST CUE</span>
+          <span id="fmHostTotalBadge" style="color:var(--cyan)">0 / 200</span>
+        </div>
+        <div id="fmHostBody"></div>
+      </div>
+
       <!-- LEFT COLUMN (Phone: stacked top; Tablet/PC: Primary Stage & Answer Key) -->
       <div class="host-col">
         <!-- Status & Score HUD -->
@@ -625,10 +634,11 @@
         <!-- TV Soundboard Remote -->
         <div class="card">
           <div class="sec-title"><span>🔊 TV SOUNDBOARD REMOTE</span><span>Plays on TV</span></div>
-          <div class="grid3">
+          <div class="grid4">
             <button class="btn sm" data-sfx="buzz">🔔 Buzzer</button>
             <button class="btn sm green" data-sfx="correct">✓ Ding</button>
             <button class="btn sm red" data-sfx="wrong">✕ Wrong</button>
+            <button class="btn sm gold" data-sfx="fm_reveal">⚡ FM Reveal</button>
           </div>
           <div class="grid4" style="margin-top:7px">
             <button class="btn sm ghost" data-sfx="music_intro">♪ Intro</button>
@@ -786,6 +796,27 @@
             : `❚❚ Pause Intro (<span>${t.secondsLeft}s</span>)`;
         }
 
+        function getFastMoneyNextLabel(fm) {
+          if (!fm) return '★ Next Reveal';
+          const n = fm.prompts.length;
+          const step = fm.revealStep || 0;
+          const maxSteps = fm.maxRevealSteps || n * 4;
+          if (step >= maxSteps) return '🏆 Final Results → Game Over';
+          const next = step + 1;
+          const isP1 = next <= n * 2;
+          const local = isP1 ? next : next - n * 2;
+          const rowIdx = Math.floor((local - 1) / 2);
+          const isScore = local % 2 === 0;
+          const p1Obj = state.players.find(pl => pl.id === fm.players[0]);
+          const p2Obj = state.players.find(pl => pl.id === fm.players[1]);
+          const who = isP1 ? (p1Obj?.name || 'Player 1') : (p2Obj?.name || 'Player 2');
+          const pr = fm.prompts[rowIdx];
+          const guess = isP1 ? (pr?.p1Guess || '—') : (pr?.p2Guess || '—');
+          const pts = isP1 ? (pr?.p1Points ?? 0) : (pr?.p2Points ?? 0);
+          if (!isScore) return `▶ Show ${who} #${rowIdx + 1}: "${guess}"`;
+          return `★ Reveal ${who} #${rowIdx + 1} Score (${pts} pts)`;
+        }
+
         // Context-aware primary button
         const pBtn = $('primaryFlowBtn');
         pBtn.className = 'btn sm gold';
@@ -812,9 +843,16 @@
           pBtn.disabled = false;
           pBtn.textContent = '▶ Start Fast Money P1';
           pBtn.onclick = () => sendHost('start_fast_money');
+        } else if (state.phase === 'FAST_MONEY_P1' || state.phase === 'FAST_MONEY_P2') {
+          pBtn.disabled = true;
+          const slot = state.phase === 'FAST_MONEY_P1' ? 1 : 2;
+          const curIdx = (state.fastMoney?.currentIndex || 0) + 1;
+          const totalQ = state.fastMoney?.prompts?.length || 5;
+          pBtn.textContent = `🎤 Ask Player ${slot} — Question ${Math.min(curIdx, totalQ)}/${totalQ}`;
+          pBtn.onclick = null;
         } else if (state.phase === 'FAST_MONEY_REVEAL') {
           pBtn.disabled = false;
-          pBtn.textContent = '★ Reveal Next Answer';
+          pBtn.textContent = getFastMoneyNextLabel(state.fastMoney);
           pBtn.onclick = () => sendHost('reveal_fast_money');
         } else if (state.phase === 'GAME_OVER') {
           pBtn.disabled = false;
@@ -891,6 +929,123 @@
               jc.appendChild(b);
             }
           });
+        }
+
+        // FAST MONEY HOST DIRECTOR CARD (Read Questions Aloud + Step-by-Step TV Reveal + Score Override)
+        const fmCard = $('fastMoneyHostCard');
+        const showFm = state.phase.startsWith('FAST_MONEY') && !!state.fastMoney;
+        fmCard.classList.toggle('hidden', !showFm);
+        if (showFm) {
+          const fm = state.fastMoney;
+          const p1Obj = state.players.find(pl => pl.id === fm.players[0]);
+          const p2Obj = state.players.find(pl => pl.id === fm.players[1]);
+          const p1Name = p1Obj?.name || 'Player 1';
+          const p2Name = p2Obj?.name || 'Player 2';
+          const fmBody = $('fmHostBody');
+          fmBody.innerHTML = '';
+
+          if (state.phase === 'FAST_MONEY_PICK') {
+            $('fmHostTitle').textContent = `⚡ FAST MONEY SETUP — ${state.teamNames[fm.team]}`;
+            $('fmHostTotalBadge').textContent = `${p1Name} & ${p2Name}`;
+            const wrap = document.createElement('div');
+            wrap.innerHTML = `
+              <div style="padding:10px 12px;border-radius:10px;background:rgba(99,226,255,0.12);border:1.5px solid var(--cyan);margin-bottom:10px;font-size:13px;font-weight:700;color:#e0f9ff">
+                🎤 Questions are hidden on TV! Read each one aloud to <strong>${esc(p1Name)}</strong> first, then to <strong>${esc(p2Name)}</strong> (answers stay hidden until the big tally).
+              </div>
+              <div style="display:grid;gap:6px;margin-bottom:12px">
+                ${fm.prompts.map((pr, i) => `<div style="padding:7px 10px;border-radius:8px;background:#030c2e;border:1px solid rgba(120,175,255,0.3);font-size:13px"><strong>Q${i + 1}:</strong> ${esc(pr.prompt || '')}</div>`).join('')}
+              </div>
+              <button type="button" class="btn gold" id="fmStartP1InlineBtn">▶ Start Player 1 (${esc(p1Name)})</button>
+            `;
+            fmBody.appendChild(wrap);
+            wrap.querySelector('#fmStartP1InlineBtn').onclick = () => sendHost('start_fast_money');
+          } else if (state.phase === 'FAST_MONEY_P1' || state.phase === 'FAST_MONEY_P2') {
+            const slot = state.phase === 'FAST_MONEY_P1' ? 1 : 2;
+            const activeName = slot === 1 ? p1Name : p2Name;
+            const curIdx = Math.min(fm.currentIndex || 0, fm.prompts.length - 1);
+            const curPrompt = fm.prompts[curIdx];
+            $('fmHostTitle').textContent = `🎤 READ ALOUD TO ${activeName.toUpperCase()} (PLAYER ${slot} OF 2)`;
+            $('fmHostTotalBadge').textContent = `Q${curIdx + 1} / ${fm.prompts.length}`;
+
+            const wrap = document.createElement('div');
+            wrap.innerHTML = `
+              <div style="padding:14px 16px;border-radius:12px;background:rgba(255,210,60,0.12);border:2px solid var(--gold);margin-bottom:10px">
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase">🎤 ASK ${esc(activeName)} ALOUD — HIDDEN ON TV</div>
+                <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;line-height:1.25">Q${curIdx + 1}: ${esc(curPrompt?.prompt || '')}</div>
+                ${slot === 2 && curPrompt?.p1Guess ? `<div style="margin-top:6px;font-size:12px;font-weight:800;color:var(--gold)">Player 1 (${esc(p1Name)}) answered: "${esc(curPrompt.p1Guess)}" (duplicate buzzer active)</div>` : ''}
+                ${fm.duplicateWarning ? `<div style="margin-top:6px;font-size:13px;font-weight:800;color:#ff8fa0">🚨 ${esc(fm.duplicateWarning)}</div>` : ''}
+              </div>
+              <div style="display:grid;gap:5px">
+                ${fm.prompts.map((pr, i) => {
+                  const ans = slot === 1 ? pr.p1Guess : pr.p2Guess;
+                  const done = i < (fm.currentIndex || 0);
+                  const active = i === curIdx;
+                  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:${active ? 'rgba(56,189,248,0.18)' : '#030c2e'};border:1px solid ${active ? 'var(--cyan)' : 'rgba(120,175,255,0.25)'};font-size:12px">
+                    <span><strong>Q${i + 1}:</strong> ${esc(pr.prompt || '')}</span>
+                    <span style="font-weight:800;color:${done ? 'var(--green)' : (active ? 'var(--gold)' : 'var(--muted)')};white-space:nowrap">${done ? '✓ ' + esc(ans || '—') : (active ? '● NOW' : 'Pending')}</span>
+                  </div>`;
+                }).join('')}
+              </div>
+            `;
+            fmBody.appendChild(wrap);
+          } else if (state.phase === 'FAST_MONEY_REVEAL') {
+            const step = fm.revealStep || 0;
+            const maxSteps = fm.maxRevealSteps || fm.prompts.length * 4;
+            $('fmHostTitle').textContent = `⚡ FAST MONEY TALLY — HOST REVEAL CONTROL`;
+            $('fmHostTotalBadge').textContent = `TV: ${fm.runningTotal || 0} • Final: ${fm.totalPoints || 0} / 200`;
+
+            const stepBtn = document.createElement('button');
+            stepBtn.type = 'button';
+            stepBtn.className = step >= maxSteps ? 'btn green' : 'btn gold';
+            stepBtn.style.marginBottom = '10px';
+            stepBtn.textContent = getFastMoneyNextLabel(fm);
+            stepBtn.onclick = () => sendHost('reveal_fast_money');
+            fmBody.appendChild(stepBtn);
+
+            const hint = document.createElement('div');
+            hint.style.cssText = 'font-size:12px;color:var(--muted);margin-bottom:8px';
+            hint.textContent = `Step ${step} / ${maxSteps} — Click above to reveal each answer, then its points on TV. Tap any score below to override if needed.`;
+            fmBody.appendChild(hint);
+
+            const list = document.createElement('div');
+            list.style.cssText = 'display:grid;gap:6px';
+            fm.prompts.forEach((pr, i) => {
+              const row = document.createElement('div');
+              row.style.cssText = 'padding:8px 10px;border-radius:9px;background:#030c2e;border:1px solid rgba(120,175,255,0.3);display:grid;gap:6px';
+              const qLine = document.createElement('div');
+              qLine.style.cssText = 'font-size:12px;font-weight:800;color:var(--cyan)';
+              qLine.textContent = `Q${i + 1}: ${pr.prompt || ''}`;
+              row.appendChild(qLine);
+
+              const cols = document.createElement('div');
+              cols.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
+              [
+                { slot: 1, who: p1Name, guess: pr.p1Guess, pts: pr.p1Points ?? 0, shown: step >= 2 * i + 2 },
+                { slot: 2, who: p2Name, guess: pr.p2Guess, pts: pr.p2Points ?? 0, shown: step >= fm.prompts.length * 2 + 2 * i + 2 }
+              ].forEach(c => {
+                const box = document.createElement('div');
+                box.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:7px;background:${c.shown ? 'rgba(34,229,139,0.12)' : 'rgba(255,255,255,0.04)'};border:1px solid ${c.shown ? 'rgba(34,229,139,0.4)' : 'rgba(255,255,255,0.12)'}`;
+                box.innerHTML = `<div style="min-width:0"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase">${esc(c.who)}</div><div style="font-size:13px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.guess || '—')}</div></div>`;
+                const ptsBtn = document.createElement('button');
+                ptsBtn.type = 'button';
+                ptsBtn.className = 'chip-btn';
+                ptsBtn.style.cssText = 'font-family:Oswald,sans-serif;font-size:14px;padding:4px 9px;white-space:nowrap';
+                ptsBtn.title = 'Click to override points';
+                ptsBtn.textContent = `${c.pts} pts ✎`;
+                ptsBtn.onclick = () => {
+                  const raw = prompt(`Set Fast Money points for ${c.who} on Q${i + 1} ("${c.guess || '—'}"):`, String(c.pts));
+                  if (raw === null) return;
+                  const val = Math.max(0, Math.min(100, Math.round(Number(raw) || 0)));
+                  sendHost('set_fm_points', { slot: c.slot, index: i, points: val });
+                };
+                box.appendChild(ptsBtn);
+                cols.appendChild(box);
+              });
+              row.appendChild(cols);
+              list.appendChild(row);
+            });
+            fmBody.appendChild(list);
+          }
         }
 
         // Secret Host Answer Key
