@@ -1004,6 +1004,8 @@
         renderLoginPreview();
       }
 
+      let autoJoinRetries = 0;
+      let autoReadySent = false;
       function connectAndJoin(roomCode, name, avatar, team, isReconnect = false) {
         intentionalExit = false;
         $('joinError').textContent = '';
@@ -1019,9 +1021,15 @@
         ws.onmessage = ev => {
           const msg = JSON.parse(ev.data);
           if (msg.type === 'error') {
+            if (!myId && params.get('autojoin') === '1' && /not found/i.test(msg.message || '') && autoJoinRetries < 8) {
+              autoJoinRetries++;
+              setTimeout(() => connectAndJoin(roomCode, name, avatar, team, isReconnect), 350);
+              return;
+            }
             $('joinError').textContent = msg.message;
             if (myId) exitToLogin(msg.message, true, false);
           } else if (msg.type === 'joined') {
+            autoJoinRetries = 0;
             myId = msg.playerId;
             myToken = msg.token;
             localStorage.setItem('ss_player_token' + sessionSuffix, myToken);
@@ -1033,6 +1041,13 @@
             $('controllerSection').classList.remove('hidden');
             $('hdrRoom').textContent = `ROOM ${msg.roomCode}`;
             render();
+            if (params.get('autoready') === '1' && !autoReadySent && state && state.phase === 'LOBBY') {
+              const meNow = (state.players || []).find(pl => pl.id === myId);
+              if (meNow && !meNow.ready) {
+                autoReadySent = true;
+                send({ type: 'toggle_ready' });
+              }
+            }
           } else if (msg.type === 'state') { state = msg.state; render(); }
           else if (msg.type === 'toast') showToast(msg.message, msg.kind);
           else if (msg.type === 'kicked') {

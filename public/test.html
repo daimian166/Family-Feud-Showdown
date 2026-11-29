@@ -135,7 +135,8 @@
         <button class="btn" id="sizePcBtn" title="Full PC width">💻 PC</button>
         <span style="opacity:0.3">|</span>
         <button class="btn gold" id="newTestBtn">↻ Fresh Room</button>
-        <button class="btn" id="stageFastMoneyBtn" style="background:linear-gradient(180deg,#a855f7,#7e22ce);border-color:#d8b4fe;color:#fff" title="Auto-advance a fresh room directly into the 2-player Fast Money Finale">⚡ Stage Fast Money</button>
+        <button class="btn" id="stageFastMoneyBtn" style="background:linear-gradient(180deg,#a855f7,#7e22ce);border-color:#d8b4fe;color:#fff" title="Jump straight past Lobby into Fast Money Player 1 answering screen">⚡ Stage Fast Money</button>
+        <button class="btn" id="stageTallyBtn" style="background:linear-gradient(180deg,#0ea5e9,#0369a1);border-color:#7dd3fc;color:#fff" title="Auto-fill 5 P1 + 5 P2 answers and jump straight to the Fast Money LCD Tally Board">⚡ Stage FM Tally</button>
         <a class="btn" id="openHostTab" href="/host" target="_blank">Host ↗</a>
         <a class="btn" id="openPlayTab" href="/play" target="_blank">Player ↗</a>
         <a class="btn" href="/" target="_blank">TV ↗</a>
@@ -197,22 +198,51 @@
     document.getElementById('sizeTabletBtn').onclick = () => setSize('tablet');
     document.getElementById('sizePcBtn').onclick = () => setSize('pc');
 
-    function runFastMoneyStager(code, pin) {
+    function submitIframeAnswer(frameId, text) {
+      try {
+        const doc = document.getElementById(frameId)?.contentDocument;
+        const inp = doc && doc.getElementById('ansInput');
+        const form = inp && inp.closest('form');
+        if (!inp || !form) return false;
+        inp.value = text;
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.click();
+        else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function runFastMoneyStager(code, pin, targetMode) {
       if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
-      const btn = document.getElementById('stageFastMoneyBtn');
-      btn.textContent = '⚡ Staging...';
-      btn.disabled = true;
+      const fmBtn = document.getElementById('stageFastMoneyBtn');
+      const tallyBtn = document.getElementById('stageTallyBtn');
+      const activeBtn = targetMode === 'tally' ? tallyBtn : fmBtn;
+      const origText = targetMode === 'tally' ? '⚡ Stage FM Tally' : '⚡ Stage Fast Money';
+      activeBtn.textContent = '⚡ Staging...';
+      fmBtn.disabled = true;
+      tallyBtn.disabled = true;
+
+      function finishStaging(tab) {
+        fmBtn.textContent = '⚡ Stage Fast Money';
+        tallyBtn.textContent = '⚡ Stage FM Tally';
+        fmBtn.disabled = false;
+        tallyBtn.disabled = false;
+        if (tab) setTab(tab);
+        if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
+      }
 
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
       let sentStart = false;
       let sentAward = false;
       let sentNext = false;
-      let readyClicks = 0;
+      let sentStartFm = false;
+      let lastAutoAnsKey = '';
 
       function tryConnect(attempt) {
-        if (attempt > 15) {
-          btn.textContent = '⚡ Stage Fast Money';
-          btn.disabled = false;
+        if (attempt > 20) {
+          finishStaging(null);
           return;
         }
         const ws = new WebSocket(`${proto}//${location.host}/ws/${code}`);
@@ -225,7 +255,7 @@
           try { msg = JSON.parse(ev.data); } catch { return; }
           if (msg.type === 'error') {
             try { ws.close(); } catch {}
-            setTimeout(() => tryConnect(attempt + 1), 350);
+            setTimeout(() => tryConnect(attempt + 1), 300);
             return;
           }
           const st = msg.state;
@@ -233,79 +263,114 @@
 
           if (st.phase === 'LOBBY') {
             const connected = (st.players || []).filter(p => p.connected);
-            if (connected.length >= 2) {
-              if (!connected.every(p => p.ready)) {
-                if (readyClicks < 8) {
-                  readyClicks++;
-                  setTimeout(() => {
-                    ['p1Frame', 'p2Frame'].forEach(fid => {
-                      try {
-                        const doc = document.getElementById(fid).contentDocument;
-                        const rb = doc && doc.getElementById('readyToggleBtn');
-                        if (rb && !rb.textContent.includes('Ready!')) rb.click();
-                      } catch {}
-                    });
-                  }, 180);
-                }
-              } else if (!sentStart) {
-                sentStart = true;
-                ws.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { roundCount: 1, enableFastMoney: true } }));
-                setTimeout(() => {
-                  ws.send(JSON.stringify({ type: 'host_action', action: 'start_game', skipIntro: true }));
-                }, 120);
-              }
+            if (connected.length >= 2 && connected.every(p => p.ready) && !sentStart) {
+              sentStart = true;
+              ws.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { roundCount: 1, enableFastMoney: true } }));
+              setTimeout(() => {
+                ws.send(JSON.stringify({ type: 'host_action', action: 'start_game', skipIntro: true }));
+              }, 100);
             }
           } else if ((st.phase === 'ROUND_INTRO' || st.phase === 'FACEOFF') && !sentAward) {
             sentAward = true;
             ws.send(JSON.stringify({ type: 'host_action', action: 'toggle_tile', tileIndex: 0 }));
             setTimeout(() => {
               ws.send(JSON.stringify({ type: 'host_action', action: 'award_round', team: 0 }));
-            }, 120);
+            }, 100);
           } else if (st.phase === 'ROUND_END' && !sentNext) {
             sentNext = true;
             setTimeout(() => {
               ws.send(JSON.stringify({ type: 'host_action', action: 'next_round' }));
-            }, 150);
-          } else if (st.phase === 'FAST_MONEY_PICK') {
-            btn.textContent = '⚡ Stage Fast Money';
-            btn.disabled = false;
-            setTab('players');
-            try { ws.close(); } catch {}
-            stageWs = null;
+            }, 100);
+          } else if (st.phase === 'FAST_MONEY_PICK' && !sentStartFm) {
+            sentStartFm = true;
+            setTimeout(() => {
+              ws.send(JSON.stringify({ type: 'host_action', action: 'start_fast_money' }));
+            }, 100);
+          } else if (st.phase === 'FAST_MONEY_P1') {
+            if (targetMode === 'fastmoney') {
+              finishStaging('players');
+              return;
+            }
+            if (targetMode === 'tally' && st.fastMoney) {
+              const idx = st.fastMoney.currentIndex || 0;
+              const key = `p1_${idx}`;
+              if (lastAutoAnsKey !== key && idx < st.fastMoney.prompts.length) {
+                lastAutoAnsKey = key;
+                const pr = st.fastMoney.prompts[idx];
+                const pick = pr?.topAnswers?.[0]?.[0] || `Answer ${idx + 1}`;
+                setTimeout(() => {
+                  if (!submitIframeAnswer('p1Frame', pick)) {
+                    lastAutoAnsKey = '';
+                    setTimeout(() => submitIframeAnswer('p1Frame', pick), 220);
+                  }
+                }, 120);
+              }
+            }
+          } else if (st.phase === 'FAST_MONEY_P2' && targetMode === 'tally' && st.fastMoney) {
+            const idx = st.fastMoney.currentIndex || 0;
+            const key = `p2_${idx}`;
+            if (lastAutoAnsKey !== key && idx < st.fastMoney.prompts.length) {
+              lastAutoAnsKey = key;
+              const pr = st.fastMoney.prompts[idx];
+              const pick = pr?.topAnswers?.[1]?.[0] || pr?.topAnswers?.[2]?.[0] || `Alt ${idx + 1}`;
+              setTimeout(() => {
+                if (!submitIframeAnswer('p2Frame', pick)) {
+                  lastAutoAnsKey = '';
+                  setTimeout(() => submitIframeAnswer('p2Frame', pick), 220);
+                }
+              }, 120);
+            }
+          } else if (st.phase === 'FAST_MONEY_REVEAL') {
+            finishStaging('host');
           }
         };
       }
-      setTimeout(() => tryConnect(0), 900);
+      tryConnect(0);
+    }
+
+    function waitForRoomReady(code, onReady, attempt = 0) {
+      if (attempt > 30) { onReady(); return; }
+      fetch(`/api/room/${code}`, { cache: 'no-store' })
+        .then(r => {
+          if (r.ok) onReady();
+          else setTimeout(() => waitForRoomReady(code, onReady, attempt + 1), 150);
+        })
+        .catch(() => setTimeout(() => waitForRoomReady(code, onReady, attempt + 1), 150));
     }
 
     function loadStudio(opts = {}) {
       if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
-      const fastMoney = !!opts.fastMoney;
+      const stageMode = opts.stageMode || '';
+      const isFm = stageMode === 'fastmoney' || stageMode === 'tally';
       const code = randomCode();
       const pin = randomPin();
       const bust = Date.now();
-      const p2Team = fastMoney ? 0 : 1;
+      const p2Team = isFm ? 0 : 1;
+      const readyFlag = isFm ? '&autoready=1' : '';
       document.getElementById('codeLbl').textContent = code;
       document.getElementById('pinLbl').textContent = pin;
-      document.getElementById('p2Lbl').textContent = fastMoney
+      document.getElementById('p2Lbl').textContent = isFm
         ? '📱 Phone 2 — Jordan (Team Blue)'
         : '📱 Phone 2 — Jordan (Team Gold)';
-      document.getElementById('p2Lbl').className = 'phone-lbl ' + (fastMoney ? 'blue' : 'gold');
+      document.getElementById('p2Lbl').className = 'phone-lbl ' + (isFm ? 'blue' : 'gold');
       document.getElementById('openHostTab').href = `/host?room=${code}&pin=${pin}`;
       document.getElementById('openPlayTab').href = `/play?room=${code}`;
       document.getElementById('tvFrame').src = `/tv?room=${code}&pin=${pin}&v=${bust}`;
-      setTimeout(() => {
+
+      waitForRoomReady(code, () => {
         document.getElementById('hostFrame').src = `/host?room=${code}&pin=${pin}&name=Steve&autojoin=1&v=${bust}`;
-        document.getElementById('p1Frame').src = `/play?room=${code}&slot=1&name=Alex&team=0&autojoin=1&v=${bust}`;
-        document.getElementById('p2Frame').src = `/play?room=${code}&slot=2&name=Jordan&team=${p2Team}&autojoin=1&v=${bust}`;
-        if (fastMoney) runFastMoneyStager(code, pin);
-      }, 400);
+        document.getElementById('p1Frame').src = `/play?room=${code}&slot=1&name=Alex&team=0&autojoin=1${readyFlag}&v=${bust}`;
+        document.getElementById('p2Frame').src = `/play?room=${code}&slot=2&name=Jordan&team=${p2Team}&autojoin=1${readyFlag}&v=${bust}`;
+        if (isFm) setTimeout(() => runFastMoneyStager(code, pin, stageMode), 350);
+      });
     }
-    document.getElementById('newTestBtn').onclick = () => loadStudio({ fastMoney: false });
-    document.getElementById('stageFastMoneyBtn').onclick = () => loadStudio({ fastMoney: true });
+    document.getElementById('newTestBtn').onclick = () => loadStudio({ stageMode: '' });
+    document.getElementById('stageFastMoneyBtn').onclick = () => loadStudio({ stageMode: 'fastmoney' });
+    document.getElementById('stageTallyBtn').onclick = () => loadStudio({ stageMode: 'tally' });
 
     const qs = new URLSearchParams(location.search);
-    loadStudio({ fastMoney: qs.get('stage') === 'fastmoney' });
+    const initStage = qs.get('stage') === 'tally' ? 'tally' : (qs.get('stage') === 'fastmoney' ? 'fastmoney' : '');
+    loadStudio({ stageMode: initStage });
   </script>
 </body>
 </html>
