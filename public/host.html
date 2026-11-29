@@ -702,7 +702,7 @@
         $('loginErr').textContent = '';
         if (ws) { try { ws.close(); } catch { } }
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${proto}//${location.host}`);
+        ws = new WebSocket(`${proto}//${location.host}/ws/${code}`);
         ws.onopen = () => {
           ws.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name }));
         };
