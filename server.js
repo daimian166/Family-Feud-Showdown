@@ -1177,10 +1177,29 @@ function handleHostAction(room, msg) {
       const idx = room.players.findIndex(p => p.id === msg.playerId);
       if (idx >= 0) {
         const [removed] = room.players.splice(idx, 1);
-        sendToPlayer(room, removed.id, { type: 'kicked' });
-        room.playerSockets.delete(removed.id);
+        if (!Array.isArray(room.kickedTokens)) room.kickedTokens = [];
+        if (removed.token && !room.kickedTokens.includes(removed.token)) {
+          room.kickedTokens.push(removed.token);
+        }
+        if (room.pendingGuess?.playerId === removed.id) {
+          room.pendingGuess = null;
+        }
+        const socks = room.playerSockets.get(removed.id);
+        if (socks) {
+          for (const s of socks) {
+            if (s.readyState === 1) {
+              try { s.send(JSON.stringify({ type: 'kicked', message: 'You were removed from the room by the Host.' })); } catch {}
+            }
+            try { s.close(4001, 'Kicked'); } catch {}
+          }
+          room.playerSockets.delete(removed.id);
+        }
         ensureTeamVips(room);
-        broadcastState(room);
+        if (room.phase === 'MAIN_ROUND' && room.activePlayerId === removed.id) {
+          advanceMainTurn(room);
+        } else {
+          broadcastState(room);
+        }
       }
       break;
     }
@@ -1639,6 +1658,10 @@ wss.on('connection', ws => {
       }
 
       const token = String(msg.token || '').trim() || genId();
+      if (Array.isArray(room.kickedTokens) && room.kickedTokens.includes(token)) {
+        ws.send(JSON.stringify({ type: 'error', message: 'You were removed from this room by the Host.' }));
+        return;
+      }
       let player = room.players.find(p => p.token === token);
 
       const parsePhoto = val => {
@@ -1735,6 +1758,26 @@ wss.on('connection', ws => {
     if (role !== 'player') return;
     const player = findPlayer(room, playerId);
     if (!player) return;
+
+    if (msg.type === 'leave_room' && room.phase === 'LOBBY') {
+      const idx = room.players.findIndex(p => p.id === player.id);
+      if (idx >= 0) {
+        const [left] = room.players.splice(idx, 1);
+        const socks = room.playerSockets.get(left.id);
+        if (socks) {
+          for (const s of socks) {
+            if (s.readyState === 1) {
+              try { s.send(JSON.stringify({ type: 'left_room' })); } catch {}
+            }
+            try { s.close(1000, 'Left room'); } catch {}
+          }
+          room.playerSockets.delete(left.id);
+        }
+        ensureTeamVips(room);
+        broadcastState(room);
+      }
+      return;
+    }
 
     if (msg.type === 'toggle_ready' && room.phase === 'LOBBY') {
       player.ready = typeof msg.ready === 'boolean' ? msg.ready : !player.ready;

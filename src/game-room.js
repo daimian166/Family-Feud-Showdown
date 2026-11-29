@@ -1114,10 +1114,27 @@ export class GameRoom extends DurableObject {
         const idx = this.room.players.findIndex(p => p.id === msg.playerId);
         if (idx >= 0) {
           const [removed] = this.room.players.splice(idx, 1);
+          if (!Array.isArray(this.room.kickedTokens)) this.room.kickedTokens = [];
+          if (removed.token && !this.room.kickedTokens.includes(removed.token)) {
+            this.room.kickedTokens.push(removed.token);
+          }
+          if (this.room.pendingGuess?.playerId === removed.id) {
+            this.room.pendingGuess = null;
+          }
           this.ctx.storage.sql.exec('DELETE FROM player_photos WHERE player_id = ?', removed.id);
-          this.sendToPlayer(removed.id, { type: 'kicked' });
+          for (const s of this.ctx.getWebSockets()) {
+            const a = s.deserializeAttachment() || {};
+            if (a.role === 'player' && a.playerId === removed.id) {
+              this.sendJson(s, { type: 'kicked', message: 'You were removed from the room by the Host.' });
+              try { s.close(4001, 'Kicked'); } catch {}
+            }
+          }
           this.ensureTeamVips();
-          this.broadcastState();
+          if (this.room.phase === 'MAIN_ROUND' && this.room.activePlayerId === removed.id) {
+            this.advanceMainTurn();
+          } else {
+            this.broadcastState();
+          }
         }
         break;
       }
@@ -1414,6 +1431,10 @@ export class GameRoom extends DurableObject {
         return;
       }
       const token = String(msg.token || '').trim() || secureHex(6);
+      if (Array.isArray(this.room.kickedTokens) && this.room.kickedTokens.includes(token)) {
+        this.sendJson(ws, { type: 'error', message: 'You were removed from this room by the Host.' });
+        return;
+      }
       let player = this.room.players.find(p => p.token === token);
 
       if (!player) {
@@ -1495,6 +1516,24 @@ export class GameRoom extends DurableObject {
     if (role !== 'player') return;
     const player = this.findPlayer(playerId);
     if (!player) return;
+
+    if (msg.type === 'leave_room' && this.room.phase === 'LOBBY') {
+      const idx = this.room.players.findIndex(p => p.id === player.id);
+      if (idx >= 0) {
+        const [left] = this.room.players.splice(idx, 1);
+        this.ctx.storage.sql.exec('DELETE FROM player_photos WHERE player_id = ?', left.id);
+        this.ensureTeamVips();
+        for (const s of this.ctx.getWebSockets()) {
+          const a = s.deserializeAttachment() || {};
+          if (a.role === 'player' && a.playerId === left.id) {
+            this.sendJson(s, { type: 'left_room' });
+            try { s.close(1000, 'Left room'); } catch {}
+          }
+        }
+        this.broadcastState();
+      }
+      return;
+    }
 
     if (msg.type === 'toggle_ready' && this.room.phase === 'LOBBY') {
       player.ready = typeof msg.ready === 'boolean' ? msg.ready : !player.ready;

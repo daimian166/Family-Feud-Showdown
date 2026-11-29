@@ -923,7 +923,39 @@
       function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
       function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 
+      let intentionalExit = false;
+      function exitToLogin(message = '', isWarn = false, clearToken = false) {
+        intentionalExit = true;
+        myId = null;
+        state = null;
+        selectedPhoto = '';
+        if (clearToken) {
+          myToken = '';
+          try { localStorage.removeItem('ss_player_token' + sessionSuffix); } catch {}
+        }
+        try { localStorage.removeItem('ss_room' + sessionSuffix); } catch {}
+        if (ws) {
+          const oldWs = ws;
+          ws = null;
+          try { oldWs.close(); } catch {}
+        }
+        try {
+          const cleanUrl = new URL(location.href);
+          cleanUrl.searchParams.delete('autojoin');
+          history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
+        } catch {}
+        $('controllerSection').classList.add('hidden');
+        const dock = $('teamVipDock');
+        if (dock) { dock.classList.add('hidden'); dock.hidden = true; dock.style.display = 'none'; }
+        $('loginCard').classList.remove('hidden');
+        $('hdrRoom').textContent = 'NOT JOINED';
+        $('joinError').textContent = isWarn ? message : '';
+        if (message) showToast(message, isWarn ? 'warn' : 'info');
+        renderLoginPreview();
+      }
+
       function connectAndJoin(roomCode, name, avatar, team, isReconnect = false) {
+        intentionalExit = false;
         $('joinError').textContent = '';
         if (ws) { try { ws.close(); } catch {} }
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -936,8 +968,10 @@
         };
         ws.onmessage = ev => {
           const msg = JSON.parse(ev.data);
-          if (msg.type === 'error') $('joinError').textContent = msg.message;
-          else if (msg.type === 'joined') {
+          if (msg.type === 'error') {
+            $('joinError').textContent = msg.message;
+            if (myId) exitToLogin(msg.message, true, false);
+          } else if (msg.type === 'joined') {
             myId = msg.playerId;
             myToken = msg.token;
             localStorage.setItem('ss_player_token' + sessionSuffix, myToken);
@@ -950,10 +984,20 @@
             render();
           } else if (msg.type === 'state') { state = msg.state; render(); }
           else if (msg.type === 'toast') showToast(msg.message, msg.kind);
-          else if (msg.type === 'kicked') { alert('You were removed from the room.'); location.reload(); }
+          else if (msg.type === 'kicked') {
+            exitToLogin(msg.message || 'You were removed from the room by the Host.', true, false);
+          } else if (msg.type === 'left_room') {
+            exitToLogin('You left the game.', false, true);
+          }
         };
         ws.onclose = () => {
-          if (myId) setTimeout(() => connectAndJoin(localStorage.getItem('ss_room' + sessionSuffix), localStorage.getItem('ss_name' + sessionSuffix), selectedAvatar, selectedTeam, true), 1500);
+          if (myId && !intentionalExit) {
+            setTimeout(() => {
+              if (myId && !intentionalExit) {
+                connectAndJoin(localStorage.getItem('ss_room' + sessionSuffix), localStorage.getItem('ss_name' + sessionSuffix), selectedAvatar, selectedTeam, true);
+              }
+            }, 1500);
+          }
         };
       }
 
@@ -1154,6 +1198,7 @@
             <div style="text-align:center;font-size:12px;font-weight:700;color:${allReady ? 'var(--green)' : 'var(--cyan)'};margin-top:8px">
               ${allReady ? `✅ All ${readyCount}/${livePlayers.length} Ready — Waiting for Host to start!` : `⏳ ${readyCount} / ${livePlayers.length} participants ready`}
             </div>
+            <button type="button" class="btn ghost" id="leaveLobbyBtn" style="margin-top:10px;font-size:13px;padding:9px;border-color:rgba(255,107,129,0.45);color:#fecdd3">🚪 Leave Game</button>
           `;
           root.appendChild(card);
           card.querySelector('#lobbyChangePhotoBtn').onclick = () => $('photoFileInput').click();
@@ -1182,6 +1227,11 @@
           card.querySelector('#readyToggleBtn').onclick = () => {
             if (navigator.vibrate) navigator.vibrate(20);
             send({ type: 'toggle_ready' });
+          };
+          card.querySelector('#leaveLobbyBtn').onclick = () => {
+            intentionalExit = true;
+            send({ type: 'leave_room' });
+            setTimeout(() => { if (myId) exitToLogin('You left the game.', false, true); }, 250);
           };
           return;
         }
