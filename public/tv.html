@@ -1869,13 +1869,24 @@
         if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'host_action', action, ...extra }));
       }
 
+      function genLocalRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        const bytes = new Uint8Array(4);
+        crypto.getRandomValues(bytes);
+        let out = '';
+        for (let i = 0; i < 4; i++) out += chars[bytes[i] % chars.length];
+        return out;
+      }
+
       function connectWS() {
+        const qp = new URLSearchParams(location.search);
+        const rawCode = (qp.get('room') || sessionStorage.getItem('tvRoomCode') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+        const reqCode = rawCode.length === 4 ? rawCode : genLocalRoomCode();
+        const reqPin = qp.get('pin') || '';
+        sessionStorage.setItem('tvRoomCode', reqCode);
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${proto}//${location.host}`);
+        ws = new WebSocket(`${proto}//${location.host}/ws/${reqCode}`);
         ws.onopen = () => {
-          const qp = new URLSearchParams(location.search);
-          const reqCode = qp.get('room') || sessionStorage.getItem('tvRoomCode') || '';
-          const reqPin = qp.get('pin') || '';
           ws.send(JSON.stringify({ type: 'create_room', roomCode: reqCode, hostPin: reqPin }));
         };
         ws.onmessage = ev => {

@@ -4,7 +4,10 @@
   "description": "Jackbox-style multiplayer Family Feud web game with TV display and mobile phone controllers",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "cf:dev": "wrangler dev",
+    "cf:dry-run": "wrangler deploy --dry-run --outdir dist",
+    "cf:deploy": "wrangler deploy"
   },
   "keywords": [
     "family-feud",
@@ -18,5 +21,8 @@
   "dependencies": {
     "qrcode": "^1.5.4",
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1"
   }
 }

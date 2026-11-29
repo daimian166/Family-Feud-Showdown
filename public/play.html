@@ -927,7 +927,7 @@
         $('joinError').textContent = '';
         if (ws) { try { ws.close(); } catch {} }
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${proto}//${location.host}`);
+        ws = new WebSocket(`${proto}//${location.host}/ws/${roomCode}`);
         ws.onopen = () => {
           const payload = { type: 'join_room', roomCode, name, avatar, team: team === 'auto' ? null : Number(team), token: myToken };
           if (!isReconnect) payload.photo = avatarMode === 'photo' ? selectedPhoto : '';
