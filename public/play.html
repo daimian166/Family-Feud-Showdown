@@ -1456,16 +1456,49 @@
             renderAnswerForm(card, '⚡ You Buzzed — Type Your Answer', 'Type answer...', txt => send({ type: 'submit_answer', text: txt }));
             root.appendChild(card);
           } else {
-            const p0 = playerById(state.faceoff.pair[0]);
-            const p1 = playerById(state.faceoff.pair[1]);
             const active = playerById(state.activePlayerId);
-            card.innerHTML = `
-              <div style="text-align:center">
-                <h3>⚡ Face-Off</h3>
-                <p style="font-size:15px;font-weight:700;color:var(--neon-gold)">${p0 ? esc(p0.avatar + ' ' + p0.name) : '—'} vs ${p1 ? esc(p1.avatar + ' ' + p1.name) : '—'}</p>
-                <p style="color:var(--muted);font-size:13px;margin:0">${active ? `${esc(active.name)} is answering...` : 'Waiting for a buzz-in!'}</p>
-                ${timerBarHtml()}
-              </div>`;
+            if (active) {
+              const actAv = active.photo
+                ? `<img src="${active.photo}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon-orange)" />`
+                : `<span style="font-size:38px">${esc(active.avatar)}</span>`;
+              const RIVAL_QUIPS = [
+                'Too slow on the buzzer! Pray they choke so you get the rebound...',
+                'Beat to the button! Manifesting a giant red [X] right about now...',
+                'Snooze ya lose! Hope their brain just went completely blank...',
+                'Out-buzzed! Send bad vibes — if they whiff, the mic is yours!'
+              ];
+              const TEAM_QUIPS = [
+                'Quickest thumb in the room! Let’s hope they actually have an answer...',
+                'Your teammate smoked ’em on the buzzer — manifest #1 on the board!',
+                'Buzzer secured! Now nobody jinx it...'
+              ];
+              const OPP_QUIPS = [
+                'Praying for an absolute airball right now...',
+                'Manifesting a giant red [X] from the sidelines...',
+                'Let’s see if that fast thumb came with a good answer...'
+              ];
+              const pool = inFaceoff && p.team !== active.team
+                ? RIVAL_QUIPS
+                : (p.team === active.team ? TEAM_QUIPS : OPP_QUIPS);
+              const seed = (state.roundIndex * 5 + (active.id || '').charCodeAt(0) + (p.id || '').charCodeAt(0)) % pool.length;
+              const quip = pool[Math.abs(seed)];
+              card.innerHTML = `
+                <div style="text-align:center">
+                  <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ FACE-OFF • BUZZED IN</div>
+                  <div style="margin:8px 0">${actAv}</div>
+                  <h3>${esc(active.name)}'s Turn</h3>
+                  <p style="color:var(--muted);font-size:13px;margin:4px 0 0">${esc(quip)}</p>
+                  ${timerBarHtml()}
+                </div>`;
+            } else {
+              card.innerHTML = `
+                <div style="text-align:center">
+                  <div style="font-size:36px;margin-bottom:4px">🔔</div>
+                  <h3>⚡ Face-Off Showdown</h3>
+                  <p style="color:var(--muted);font-size:13px;margin:0">Waiting to see who smashes the buzzer first...</p>
+                  ${timerBarHtml()}
+                </div>`;
+            }
             root.appendChild(card);
           }
           return;
