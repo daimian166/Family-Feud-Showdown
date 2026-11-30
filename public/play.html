@@ -639,6 +639,345 @@
       display: none !important;
     }
 
+    /* Live Turn Spotlight Strip & Team Lineup Card */
+    .turn-spotlight {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: linear-gradient(180deg, rgba(8, 25, 82, 0.95), rgba(4, 13, 46, 0.95));
+      border: 2px solid #4d86e8;
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    }
+
+    .turn-slot {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(3, 10, 36, 0.72);
+      border: 1.5px solid rgba(94, 150, 245, 0.28);
+    }
+
+    .turn-slot.now {
+      border-color: rgba(34, 229, 139, 0.65);
+      background: linear-gradient(135deg, rgba(16, 78, 56, 0.55), rgba(4, 16, 48, 0.82));
+    }
+
+    .turn-slot.next {
+      border-color: rgba(110, 231, 255, 0.52);
+      background: linear-gradient(135deg, rgba(10, 48, 92, 0.55), rgba(4, 16, 48, 0.82));
+    }
+
+    .turn-slot.is-you {
+      border-color: var(--neon-gold);
+      box-shadow: 0 0 14px rgba(255, 212, 92, 0.35);
+    }
+
+    .turn-mini-av {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: rgba(3, 11, 44, 0.92);
+      border: 2px solid var(--neon-orange);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+    }
+
+    .turn-mini-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .turn-slot.now .turn-mini-av {
+      border-color: var(--green);
+      box-shadow: 0 0 10px rgba(34, 229, 139, 0.45);
+    }
+
+    .turn-slot.next .turn-mini-av {
+      border-color: var(--cyan);
+    }
+
+    .turn-slot-txt {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .turn-slot-kicker {
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      line-height: 1.1;
+    }
+
+    .turn-slot.now .turn-slot-kicker {
+      color: var(--green);
+    }
+
+    .turn-slot.is-you .turn-slot-kicker {
+      color: var(--neon-gold);
+    }
+
+    .turn-slot-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .turn-slot-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .roster-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .roster-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .roster-team-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1.5px solid var(--neon-orange);
+      background: rgba(3, 11, 44, 0.9);
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .roster-team-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .roster-scope-btn {
+      background: rgba(3, 11, 44, 0.85);
+      border: 1.5px solid rgba(110, 231, 255, 0.42);
+      color: var(--cyan);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .roster-scope-btn:active {
+      transform: scale(0.95);
+    }
+
+    .roster-subhead {
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--neon-gold);
+      margin: 8px 0 5px;
+    }
+
+    .roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .roster-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 11px;
+      background: rgba(3, 11, 44, 0.76);
+      border: 1.5px solid rgba(94, 150, 245, 0.28);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .roster-row.is-going {
+      border-color: var(--green);
+      background: linear-gradient(90deg, rgba(16, 84, 58, 0.58), rgba(4, 15, 50, 0.85));
+      box-shadow: 0 0 14px rgba(34, 229, 139, 0.26);
+    }
+
+    .roster-row.is-next {
+      border-color: var(--cyan);
+      background: linear-gradient(90deg, rgba(12, 54, 102, 0.55), rgba(4, 15, 50, 0.85));
+    }
+
+    .roster-row.is-me {
+      box-shadow: inset 0 0 0 1px rgba(255, 212, 92, 0.45);
+    }
+
+    .roster-row.is-offline {
+      opacity: 0.58;
+    }
+
+    .roster-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .roster-av {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: rgba(3, 11, 44, 0.92);
+      border: 2px solid rgba(150, 197, 255, 0.55);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+    }
+
+    .roster-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .roster-row.is-going .roster-av {
+      border-color: var(--green);
+      box-shadow: 0 0 10px rgba(34, 229, 139, 0.5);
+    }
+
+    .roster-row.is-next .roster-av {
+      border-color: var(--cyan);
+      box-shadow: 0 0 8px rgba(110, 231, 255, 0.4);
+    }
+
+    .roster-name-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .roster-name-txt {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .you-tag {
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 212, 92, 0.2);
+      border: 1px solid var(--neon-gold);
+      color: var(--neon-gold);
+      flex-shrink: 0;
+    }
+
+    .roster-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .turn-badge {
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1.5px solid transparent;
+    }
+
+    .turn-badge.b-going {
+      background: rgba(34, 229, 139, 0.2);
+      border-color: var(--green);
+      color: #86efac;
+    }
+
+    .turn-badge.b-next {
+      background: rgba(110, 231, 255, 0.16);
+      border-color: var(--cyan);
+      color: #bae6fd;
+    }
+
+    .turn-badge.b-buzz {
+      background: rgba(255, 212, 92, 0.2);
+      border-color: var(--neon-gold);
+      color: var(--neon-gold);
+    }
+
+    .turn-badge.b-steal {
+      background: rgba(255, 107, 129, 0.2);
+      border-color: #ff6b81;
+      color: #fecdd3;
+    }
+
+    .turn-badge.b-ready {
+      background: rgba(34, 229, 139, 0.14);
+      border-color: rgba(34, 229, 139, 0.55);
+      color: #86efac;
+    }
+
+    .turn-badge.b-queue {
+      background: rgba(94, 150, 245, 0.16);
+      border-color: rgba(150, 197, 255, 0.4);
+      color: #dbeafe;
+    }
+
+    .turn-badge.b-subtle {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: var(--muted);
+    }
+
+    @media (max-width: 370px) {
+      .turn-spotlight {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* Profile Photo / Headshot Picker & Cropper */
     .profile-picker {
       display: flex;
@@ -967,7 +1306,12 @@
         <div><span id="pGoldName">GOLD</span><strong id="pGoldScore">0</strong></div>
       </div>
 
+      <div id="turnSpotlightBar" class="turn-spotlight hidden"></div>
+
       <div id="mainContent"></div>
+
+      <!-- Team Members & Live Turn Order Card -->
+      <div class="card" id="teamRosterCard" style="padding:12px 14px"></div>
 
       <!-- Team VIP Controls (Rename Own Team & Pass VIP to a Teammate) -->
       <div class="card accent-gold hidden" id="teamVipDock" style="padding:12px 14px">
@@ -1579,6 +1923,545 @@
       function me() { return state?.players.find(p => p.id === myId) || null; }
       function playerById(id) { return state?.players.find(p => p.id === id) || null; }
 
+      let showBothTeamsRoster = false;
+
+      function teamActivePlayers(team) {
+        const all = (state?.players || []).filter(pl => pl.team === team);
+        const conn = all.filter(pl => pl.connected);
+        return conn.length ? conn : all;
+      }
+
+      function miniAvHtml(pl, fallbackEmoji = '🎤') {
+        if (!pl) return `<span>${fallbackEmoji}</span>`;
+        return pl.photo
+          ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />`
+          : `<span>${esc(pl.avatar || fallbackEmoji)}</span>`;
+      }
+
+      function computeGlobalTurnSummary(viewer) {
+        if (!state) return null;
+        const ph = state.phase;
+        if (ph === 'LOBBY' || ph === 'GAME_OVER') return null;
+
+        if (ph === 'SHOW_INTRO') {
+          const b0 = teamActivePlayers(0)[(state.faceoffCursors?.[0] || 0) % Math.max(1, teamActivePlayers(0).length)] || null;
+          const g0 = teamActivePlayers(1)[(state.faceoffCursors?.[1] || 0) % Math.max(1, teamActivePlayers(1).length)] || null;
+          return {
+            nowKicker: '🎬 SHOW INTRO',
+            nowPlayer: null,
+            nowEmoji: '🎬',
+            nowName: 'Starting Soon',
+            nowSub: 'Round 1 on deck',
+            nextKicker: '⏭ ROUND 1 FACE-OFF',
+            nextPlayer: viewer.team === 0 ? b0 : g0,
+            nextEmoji: '⚡',
+            nextName: [b0?.name, g0?.name].filter(Boolean).join(' vs ') || 'Waiting...',
+            nextSub: 'First to the buzzer'
+          };
+        }
+
+        if (ph === 'ROUND_INTRO' || ph === 'FACEOFF') {
+          const pairIds = state.faceoff?.pair || [null, null];
+          const p0 = playerById(pairIds[0]);
+          const p1 = playerById(pairIds[1]);
+          const active = playerById(state.activePlayerId);
+          const myTeamActive = teamActivePlayers(viewer.team);
+          const myFoId = pairIds[viewer.team];
+          const myFoIdx = myTeamActive.findIndex(pl => pl.id === myFoId);
+          const myNextAfterFo = myTeamActive.length > 1
+            ? myTeamActive[(myFoIdx >= 0 ? myFoIdx + 1 : (state.turnCursors?.[viewer.team] || 0)) % myTeamActive.length]
+            : null;
+
+          if (active) {
+            const otherFo = active.id === pairIds[0] ? p1 : p0;
+            const reboundAvail = !state.faceoff?.secondChancePlayerId && otherFo && otherFo.id !== active.id;
+            const nextP = reboundAvail ? otherFo : myNextAfterFo;
+            return {
+              nowKicker: active.id === viewer.id ? '🎤 YOUR TURN NOW' : '🎤 GOING NOW',
+              nowPlayer: active,
+              nowName: active.id === viewer.id ? `${active.name} (You)` : active.name,
+              nowSub: `${state.teamNames[active.team]} • Face-Off`,
+              nextKicker: reboundAvail ? '⏭ IF MISS (REBOUND)' : '⏭ NEXT ON YOUR TEAM',
+              nextPlayer: nextP,
+              nextEmoji: '⏭',
+              nextName: nextP ? (nextP.id === viewer.id ? `${nextP.name} (You)` : nextP.name) : 'Solo Squad',
+              nextSub: reboundAvail && nextP ? state.teamNames[nextP.team] : (nextP ? 'If your team plays' : 'Ready to play')
+            };
+          }
+
+          return {
+            nowKicker: pairIds.includes(viewer.id) ? '⚡ YOU ARE AT BUZZER' : '⚡ AT THE BUZZER',
+            nowPlayer: viewer.team === 0 ? (p0 || p1) : (p1 || p0),
+            nowEmoji: '⚡',
+            nowName: [p0?.name, p1?.name].filter(Boolean).join(' vs ') || 'Face-Off',
+            nowSub: 'Round ' + (state.roundIndex + 1) + ' Face-Off',
+            nextKicker: '⏭ NEXT ON YOUR TEAM',
+            nextPlayer: myNextAfterFo || playerById(myFoId),
+            nextEmoji: '⏭',
+            nextName: myNextAfterFo ? (myNextAfterFo.id === viewer.id ? `${myNextAfterFo.name} (You)` : myNextAfterFo.name) : (playerById(myFoId)?.name || '—'),
+            nextSub: myNextAfterFo ? 'Up 1st if team plays' : 'Solo rotation'
+          };
+        }
+
+        if (ph === 'PLAY_OR_PASS') {
+          const wTeam = state.faceoff?.winnerTeam ?? 0;
+          const winner = playerById(state.faceoff?.winnerPlayerId) || playerById(state.activePlayerId);
+          const wRoster = teamActivePlayers(wTeam);
+          const wIdx = winner ? wRoster.findIndex(pl => pl.id === winner.id) : -1;
+          const nextIfPlay = wRoster.length
+            ? wRoster[(wIdx >= 0 ? wIdx + 1 : (state.turnCursors?.[wTeam] || 0)) % wRoster.length]
+            : null;
+          return {
+            nowKicker: viewer.team === wTeam ? '🏆 DECIDING NOW' : '👀 DECIDING NOW',
+            nowPlayer: winner,
+            nowEmoji: '🏆',
+            nowName: winner ? (winner.id === viewer.id ? `${winner.name} (You)` : winner.name) : state.teamNames[wTeam],
+            nowSub: `${state.teamNames[wTeam]} • Play or Pass`,
+            nextKicker: '⏭ NEXT IF PLAY',
+            nextPlayer: nextIfPlay,
+            nextEmoji: '⏭',
+            nextName: nextIfPlay ? (nextIfPlay.id === viewer.id ? `${nextIfPlay.name} (You)` : nextIfPlay.name) : '—',
+            nextSub: nextIfPlay ? state.teamNames[wTeam] : ''
+          };
+        }
+
+        if (ph === 'MAIN_ROUND') {
+          const cTeam = state.controlTeam ?? 0;
+          const active = playerById(state.activePlayerId);
+          const onDeck = playerById(state.onDeckPlayerId);
+          const stealTeam = cTeam === 0 ? 1 : 0;
+          const stealCapt = teamActivePlayers(stealTeam)[0] || null;
+          const nextP = onDeck || (cTeam !== viewer.team ? stealCapt : active);
+          const nextKick = onDeck
+            ? (onDeck.id === viewer.id ? '⏭ YOU ARE NEXT UP!' : '⏭ NEXT UP')
+            : (cTeam !== viewer.team && stealCapt ? '🔥 STEAL CAPTAIN' : '🔁 SOLO TURN');
+          return {
+            nowKicker: active?.id === viewer.id ? '🎤 YOUR TURN NOW!' : '🎤 GOING NOW',
+            nowPlayer: active,
+            nowName: active ? (active.id === viewer.id ? `${active.name} (You)` : active.name) : '—',
+            nowSub: `${state.teamNames[cTeam]} • ${state.strikes}/3 Strikes`,
+            nextKicker: nextKick,
+            nextPlayer: nextP,
+            nextEmoji: '⏭',
+            nextName: nextP ? (nextP.id === viewer.id ? `${nextP.name} (You)` : nextP.name) : '—',
+            nextSub: onDeck ? state.teamNames[cTeam] : (cTeam !== viewer.team && stealCapt ? 'If 3 strikes hit' : 'Keeps shooting')
+          };
+        }
+
+        if (ph === 'STEAL') {
+          const stealTeam = state.controlTeam === 0 ? 1 : 0;
+          const capt = playerById(state.activePlayerId);
+          const nextRoundAvail = state.roundIndex + 1 < state.totalRounds;
+          const myRoster = teamActivePlayers(viewer.team);
+          const nextFo = nextRoundAvail && myRoster.length
+            ? myRoster[(state.faceoffCursors?.[viewer.team] || 0) % myRoster.length]
+            : null;
+          return {
+            nowKicker: capt?.id === viewer.id ? '🔥 YOU LOCK STEAL!' : '🔥 STEALING NOW',
+            nowPlayer: capt,
+            nowEmoji: '🔥',
+            nowName: capt ? (capt.id === viewer.id ? `${capt.name} (You)` : capt.name) : state.teamNames[stealTeam],
+            nowSub: `${state.teamNames[stealTeam]} • Steal Shot`,
+            nextKicker: nextFo ? '⏭ NEXT FACE-OFF' : '🏁 FINAL RESULT',
+            nextPlayer: nextFo,
+            nextEmoji: nextFo ? '⚡' : '🏁',
+            nextName: nextFo ? (nextFo.id === viewer.id ? `${nextFo.name} (You)` : nextFo.name) : 'End of Round',
+            nextSub: nextFo ? `Round ${state.roundIndex + 2} (${state.teamNames[viewer.team]})` : 'After steal'
+          };
+        }
+
+        if (ph === 'ROUND_END') {
+          if (state.roundIndex + 1 >= state.totalRounds) return null;
+          const r0 = teamActivePlayers(0);
+          const r1 = teamActivePlayers(1);
+          const n0 = r0.length ? r0[(state.faceoffCursors?.[0] || 0) % r0.length] : null;
+          const n1 = r1.length ? r1[(state.faceoffCursors?.[1] || 0) % r1.length] : null;
+          const myNext = viewer.team === 0 ? n0 : n1;
+          const oppNext = viewer.team === 0 ? n1 : n0;
+          return {
+            nowKicker: '⏭ NEXT FACE-OFF (YOUR TEAM)',
+            nowPlayer: myNext,
+            nowEmoji: '⚡',
+            nowName: myNext ? (myNext.id === viewer.id ? `${myNext.name} (You)` : myNext.name) : '—',
+            nowSub: `Round ${state.roundIndex + 2} • ${state.teamNames[viewer.team]}`,
+            nextKicker: '⚡ VS OPPONENT',
+            nextPlayer: oppNext,
+            nextEmoji: '⚡',
+            nextName: oppNext ? oppNext.name : '—',
+            nextSub: state.teamNames[viewer.team === 0 ? 1 : 0]
+          };
+        }
+
+        if (ph.startsWith('FAST_MONEY') && state.fastMoney) {
+          const fm = state.fastMoney;
+          if (ph === 'FAST_MONEY_REVEAL') return null;
+          const curIdx = Math.min(fm.currentIndex || 0, (fm.promptCount || 5) - 1);
+          const p1 = playerById(ph === 'FAST_MONEY_PLAY' ? fm.activeP1Id : fm.players?.[0]);
+          const p2 = playerById(ph === 'FAST_MONEY_PLAY' ? fm.activeP2Id : fm.players?.[1]);
+          const nextIdx = curIdx + 1;
+          const n1 = nextIdx < (fm.p1Schedule?.length || 0) ? playerById(fm.p1Schedule[nextIdx]) : null;
+          const n2 = nextIdx < (fm.p2Schedule?.length || 0) ? playerById(fm.p2Schedule[nextIdx]) : null;
+          const nowNames = p1 && p2 && p1.id !== p2.id ? `${p1.name} & ${p2.name}` : (p1?.name || p2?.name || 'Fast Money');
+          const nextNames = n1 && n2 && n1.id !== n2.id ? `${n1.name} & ${n2.name}` : (n1?.name || n2?.name || 'Host Tally');
+          const meNow = p1?.id === viewer.id || p2?.id === viewer.id;
+          const meNext = n1?.id === viewer.id || n2?.id === viewer.id;
+          return {
+            nowKicker: meNow ? '⚡ YOU ARE UP NOW!' : `⚡ GOING NOW (Q${curIdx + 1})`,
+            nowPlayer: p1?.id === viewer.id ? p1 : (p2?.id === viewer.id ? p2 : (p1 || p2)),
+            nowEmoji: '⚡',
+            nowName: nowNames,
+            nowSub: ph === 'FAST_MONEY_PICK' ? 'Getting set' : `Question ${curIdx + 1} of ${fm.promptCount || 5}`,
+            nextKicker: n1 || n2 ? `⏭ NEXT UP (Q${nextIdx + 1})` : '🏁 UP NEXT',
+            nextPlayer: meNext ? viewer : (n1 || n2),
+            nextEmoji: '⏭',
+            nextName: nextNames,
+            nextSub: n1 || n2 ? `Question ${nextIdx + 1}` : 'Scoreboard Reveal',
+            forceNowYou: meNow,
+            forceNextYou: meNext
+          };
+        }
+
+        return null;
+      }
+
+      function buildOrderedTeamRows(team, viewer) {
+        const allMembers = (state?.players || []).filter(pl => pl.team === team);
+        if (!allMembers.length) return [];
+        const activeList = teamActivePlayers(team);
+        const ph = state.phase;
+        let ordered = [...allMembers];
+
+        // In MAIN_ROUND on the controlling team, sort teammates in exact live batting order:
+        // [Going Now, Next Up, #3, #4, ..., offline]
+        if (ph === 'MAIN_ROUND' && state.controlTeam === team && activeList.length > 0) {
+          const rot = [];
+          const seen = new Set();
+          const curActive = activeList.find(pl => pl.id === state.activePlayerId);
+          if (curActive) {
+            rot.push(curActive);
+            seen.add(curActive.id);
+          }
+          const startCur = (state.turnCursors?.[team] || 0) % activeList.length;
+          for (let i = 0; i < activeList.length; i++) {
+            const cand = activeList[(startCur + i) % activeList.length];
+            if (cand && !seen.has(cand.id)) {
+              rot.push(cand);
+              seen.add(cand.id);
+            }
+          }
+          allMembers.forEach(pl => { if (!seen.has(pl.id)) rot.push(pl); });
+          ordered = rot;
+        } else if ((ph === 'ROUND_INTRO' || ph === 'FACEOFF') && activeList.length > 1) {
+          const foId = state.faceoff?.pair?.[team];
+          const foIdx = activeList.findIndex(pl => pl.id === foId);
+          if (foIdx >= 0) {
+            const rot = [];
+            const seen = new Set();
+            for (let i = 0; i < activeList.length; i++) {
+              const cand = activeList[(foIdx + i) % activeList.length];
+              rot.push(cand);
+              seen.add(cand.id);
+            }
+            allMembers.forEach(pl => { if (!seen.has(pl.id)) rot.push(pl); });
+            ordered = rot;
+          }
+        } else if (ph === 'GAME_OVER') {
+          ordered.sort((a, b) => (b.stats?.points || 0) - (a.stats?.points || 0));
+        }
+
+        const firstFoId = activeList.length
+          ? activeList[(state.faceoffCursors?.[team] || 0) % activeList.length]?.id
+          : null;
+
+        return ordered.map((pl, idx) => {
+          let rowCls = '';
+          let badgeCls = 'b-subtle';
+          let badgeTxt = '';
+
+          if (ph === 'LOBBY') {
+            badgeCls = pl.ready ? 'b-ready' : 'b-subtle';
+            badgeTxt = pl.ready ? '✓ READY' : '⏳ WAITING';
+            if (pl.id === firstFoId) {
+              badgeTxt = pl.ready ? '✓ READY • #1 UP' : '#1 FACE-OFF';
+              if (!pl.ready) badgeCls = 'b-queue';
+            }
+          } else if (ph === 'SHOW_INTRO') {
+            if (pl.id === firstFoId) {
+              rowCls = 'is-next';
+              badgeCls = 'b-next';
+              badgeTxt = '⚡ R1 FACE-OFF';
+            } else {
+              badgeCls = 'b-queue';
+              badgeTxt = `#${idx + 1} IN LINE`;
+            }
+          } else if (ph === 'ROUND_INTRO' || ph === 'FACEOFF') {
+            const foId = state.faceoff?.pair?.[team];
+            const otherFoId = state.faceoff?.pair?.[team === 0 ? 1 : 0];
+            if (state.activePlayerId === pl.id) {
+              rowCls = 'is-going';
+              badgeCls = 'b-going';
+              badgeTxt = '🎤 GOING NOW';
+            } else if (pl.id === foId) {
+              if (!state.activePlayerId) {
+                rowCls = 'is-going';
+                badgeCls = 'b-buzz';
+                badgeTxt = '⚡ AT BUZZER';
+              } else if (state.activePlayerId === otherFoId && !state.faceoff?.secondChancePlayerId) {
+                rowCls = 'is-next';
+                badgeCls = 'b-next';
+                badgeTxt = '⏭ REBOUND';
+              } else {
+                badgeCls = 'b-subtle';
+                badgeTxt = 'BUZZED';
+              }
+            } else if (idx === 1 && pl.connected) {
+              rowCls = 'is-next';
+              badgeCls = 'b-next';
+              badgeTxt = '⏭ NEXT UP';
+            } else {
+              badgeCls = 'b-queue';
+              badgeTxt = `#${idx + 1} IN LINE`;
+            }
+          } else if (ph === 'PLAY_OR_PASS') {
+            const wTeam = state.faceoff?.winnerTeam;
+            const wRoster = teamActivePlayers(team);
+            const wIdx = wRoster.findIndex(x => x.id === state.faceoff?.winnerPlayerId);
+            const nextPlayId = wTeam === team && wRoster.length
+              ? wRoster[(wIdx >= 0 ? wIdx + 1 : 0) % wRoster.length]?.id
+              : (wTeam !== team && wRoster.length ? wRoster[(state.turnCursors?.[team] || 0) % wRoster.length]?.id : null);
+            if (pl.id === state.faceoff?.winnerPlayerId) {
+              rowCls = 'is-going';
+              badgeCls = 'b-going';
+              badgeTxt = '🏆 DECIDING';
+            } else if (pl.id === nextPlayId) {
+              rowCls = 'is-next';
+              badgeCls = 'b-next';
+              badgeTxt = wTeam === team ? '⏭ NEXT (PLAY)' : '⏭ NEXT (PASS)';
+            } else {
+              badgeCls = 'b-queue';
+              badgeTxt = 'TEAMMATE';
+            }
+          } else if (ph === 'MAIN_ROUND') {
+            if (state.controlTeam === team) {
+              if (pl.id === state.activePlayerId) {
+                rowCls = 'is-going';
+                badgeCls = 'b-going';
+                badgeTxt = '🎤 GOING NOW';
+              } else if (pl.id === state.onDeckPlayerId) {
+                rowCls = 'is-next';
+                badgeCls = 'b-next';
+                badgeTxt = '⏭ NEXT UP';
+              } else if (pl.connected) {
+                badgeCls = 'b-queue';
+                badgeTxt = `#${idx + 1} IN LINE`;
+              } else {
+                badgeCls = 'b-subtle';
+                badgeTxt = 'OFFLINE';
+              }
+            } else {
+              const stealCapt = activeList[0];
+              const rotNext = activeList.length ? activeList[(state.turnCursors?.[team] || 0) % activeList.length] : null;
+              if (stealCapt && pl.id === stealCapt.id) {
+                badgeCls = 'b-steal';
+                badgeTxt = '🔥 STEAL CAPT';
+              } else if (rotNext && pl.id === rotNext.id) {
+                badgeCls = 'b-queue';
+                badgeTxt = '⏭ NEXT TURN';
+              } else {
+                badgeCls = 'b-subtle';
+                badgeTxt = 'WATCHING';
+              }
+            }
+          } else if (ph === 'STEAL') {
+            const stealTeam = state.controlTeam === 0 ? 1 : 0;
+            if (team === stealTeam) {
+              if (pl.id === state.activePlayerId) {
+                rowCls = 'is-going';
+                badgeCls = 'b-steal';
+                badgeTxt = '🔥 GOING NOW';
+              } else {
+                badgeCls = 'b-next';
+                badgeTxt = '💡 IDEAS';
+              }
+            } else {
+              badgeCls = 'b-subtle';
+              badgeTxt = 'DEFENDING';
+            }
+          } else if (ph === 'ROUND_END') {
+            if (state.roundIndex + 1 < state.totalRounds && pl.id === firstFoId) {
+              rowCls = 'is-next';
+              badgeCls = 'b-next';
+              badgeTxt = '⏭ NEXT FACE-OFF';
+            } else {
+              badgeCls = 'b-subtle';
+              badgeTxt = `${pl.stats?.points || 0} PTS`;
+            }
+          } else if (ph.startsWith('FAST_MONEY') && state.fastMoney) {
+            const fm = state.fastMoney;
+            const curIdx = Math.min(fm.currentIndex || 0, (fm.promptCount || 5) - 1);
+            const actIds = ph === 'FAST_MONEY_PLAY' ? [fm.activeP1Id, fm.activeP2Id] : (fm.players || []);
+            const nextIds = curIdx + 1 < (fm.p1Schedule?.length || 0)
+              ? [fm.p1Schedule?.[curIdx + 1], fm.p2Schedule?.[curIdx + 1]]
+              : [];
+            if (ph !== 'FAST_MONEY_REVEAL' && actIds.includes(pl.id)) {
+              rowCls = 'is-going';
+              badgeCls = 'b-going';
+              const locked = (pl.id === fm.activeP1Id && fm.p1Locked) && (pl.id !== fm.activeP2Id || fm.p2Locked)
+                || (pl.id === fm.activeP2Id && fm.p2Locked && pl.id !== fm.activeP1Id);
+              badgeTxt = locked ? '✓ LOCKED IN' : '🎤 GOING NOW';
+            } else if (ph === 'FAST_MONEY_PLAY' && nextIds.includes(pl.id)) {
+              rowCls = 'is-next';
+              badgeCls = 'b-next';
+              badgeTxt = `⏭ UP Q${curIdx + 2}`;
+            } else {
+              badgeCls = 'b-subtle';
+              badgeTxt = 'CHEERING';
+            }
+          } else if (ph === 'GAME_OVER') {
+            badgeCls = idx === 0 && (pl.stats?.points || 0) > 0 ? 'b-buzz' : 'b-queue';
+            badgeTxt = `${idx === 0 && (pl.stats?.points || 0) > 0 ? '🏆 ' : ''}${pl.stats?.points || 0} PTS`;
+          }
+
+          const classes = ['roster-row'];
+          if (rowCls) classes.push(rowCls);
+          if (pl.id === viewer.id) classes.push('is-me');
+          if (!pl.connected) classes.push('is-offline');
+
+          const metaParts = [];
+          if (!pl.connected) metaParts.push('Offline');
+          if (ph !== 'LOBBY' && ph !== 'GAME_OVER') metaParts.push(`${pl.stats?.points || 0} pts`);
+          else if (ph === 'LOBBY') metaParts.push(pl.isVip ? 'Team VIP' : 'Teammate');
+
+          return `
+            <div class="${classes.join(' ')}">
+              <div class="roster-left">
+                <div class="roster-av">${miniAvHtml(pl, '😀')}</div>
+                <div style="min-width:0;flex:1">
+                  <div class="roster-name-line">
+                    <span class="roster-name-txt">${esc(pl.name)}</span>
+                    ${pl.isVip ? '<span title="Team VIP">👑</span>' : ''}
+                    ${pl.id === viewer.id ? '<span class="you-tag">YOU</span>' : ''}
+                  </div>
+                  <div class="roster-meta">${esc(metaParts.join(' • '))}</div>
+                </div>
+              </div>
+              <span class="turn-badge ${badgeCls}">${esc(badgeTxt)}</span>
+            </div>`;
+        });
+      }
+
+      function renderTurnAndRoster(viewer) {
+        const spotEl = $('turnSpotlightBar');
+        const rosterEl = $('teamRosterCard');
+        if (!spotEl || !rosterEl || !state || !viewer) return;
+
+        // 1) Top Going Now / Next Up Spotlight Bar
+        const summary = computeGlobalTurnSummary(viewer);
+        if (!summary) {
+          if (spotEl.dataset.rkey !== 'hidden') {
+            spotEl.dataset.rkey = 'hidden';
+            spotEl.classList.add('hidden');
+            spotEl.innerHTML = '';
+          }
+        } else {
+          const nowYou = !!(summary.forceNowYou || (summary.nowPlayer && summary.nowPlayer.id === viewer.id));
+          const nextYou = !!(summary.forceNextYou || (summary.nextPlayer && summary.nextPlayer.id === viewer.id));
+          const sKey = [
+            summary.nowKicker, summary.nowPlayer?.id || '', summary.nowPlayer?.photo || '', summary.nowName, summary.nowSub,
+            summary.nextKicker, summary.nextPlayer?.id || '', summary.nextPlayer?.photo || '', summary.nextName, summary.nextSub,
+            nowYou ? 1 : 0, nextYou ? 1 : 0
+          ].join('|');
+          if (spotEl.dataset.rkey !== sKey) {
+            spotEl.dataset.rkey = sKey;
+            spotEl.classList.remove('hidden');
+            spotEl.innerHTML = `
+              <div class="turn-slot now ${nowYou ? 'is-you' : ''}">
+                <div class="turn-mini-av">${miniAvHtml(summary.nowPlayer, summary.nowEmoji || '🎤')}</div>
+                <div class="turn-slot-txt">
+                  <div class="turn-slot-kicker">${esc(summary.nowKicker)}</div>
+                  <div class="turn-slot-name">${esc(summary.nowName || '—')}</div>
+                  <div class="turn-slot-sub">${esc(summary.nowSub || '')}</div>
+                </div>
+              </div>
+              <div class="turn-slot next ${nextYou ? 'is-you' : ''}">
+                <div class="turn-mini-av">${miniAvHtml(summary.nextPlayer, summary.nextEmoji || '⏭')}</div>
+                <div class="turn-slot-txt">
+                  <div class="turn-slot-kicker">${esc(summary.nextKicker)}</div>
+                  <div class="turn-slot-name">${esc(summary.nextName || '—')}</div>
+                  <div class="turn-slot-sub">${esc(summary.nextSub || '')}</div>
+                </div>
+              </div>`;
+          }
+        }
+
+        // 2) Team Members & Turn Order Card
+        const myTeam = viewer.team;
+        const otherTeam = myTeam === 0 ? 1 : 0;
+        const rKey = JSON.stringify({
+          ph: state.phase,
+          ri: state.roundIndex,
+          ct: state.controlTeam,
+          st: state.strikes,
+          ap: state.activePlayerId,
+          od: state.onDeckPlayerId,
+          tc: state.turnCursors,
+          fc: state.faceoffCursors,
+          fo: state.faceoff,
+          tn: state.teamNames,
+          tp: state.teamPhotos,
+          both: showBothTeamsRoster,
+          me: viewer.id,
+          fm: state.fastMoney ? [state.fastMoney.currentIndex, state.fastMoney.activeP1Id, state.fastMoney.activeP2Id, state.fastMoney.p1Locked, state.fastMoney.p2Locked] : null,
+          pls: state.players.map(x => [x.id, x.name, x.avatar, x.photo, x.team, x.connected, x.isVip, x.ready, x.stats?.points || 0])
+        });
+        if (rosterEl.dataset.rkey === rKey) return;
+        rosterEl.dataset.rkey = rKey;
+
+        rosterEl.className = `card ${myTeam === 0 ? 'team-blue' : 'team-gold'}`;
+        const myRows = buildOrderedTeamRows(myTeam, viewer);
+        const myTeamPhoto = state.teamPhotos?.[myTeam] || '';
+        const thumbInner = myTeamPhoto
+          ? `<img src="${myTeamPhoto}" alt="" />`
+          : (myTeam === 0 ? '🔵' : '🟡');
+
+        let otherHtml = '';
+        if (showBothTeamsRoster) {
+          const oppRows = buildOrderedTeamRows(otherTeam, viewer);
+          otherHtml = `
+            <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12)">
+              <div class="roster-subhead">${esc(state.teamNames[otherTeam])} (${oppRows.length})</div>
+              <div class="roster-list">
+                ${oppRows.length ? oppRows.join('') : '<div style="font-size:12px;color:var(--muted);padding:4px 2px">No players on this team yet.</div>'}
+              </div>
+            </div>`;
+        }
+
+        rosterEl.innerHTML = `
+          <div class="roster-head">
+            <div class="roster-title-wrap">
+              <div class="roster-team-thumb">${thumbInner}</div>
+              <div style="min-width:0">
+                <div style="font-size:10.5px;font-weight:900;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase">Your Team • Turn Order</div>
+                <div style="font-size:14px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.teamNames[myTeam])} <span style="color:var(--muted);font-weight:700;font-size:12px">(${myRows.length})</span></div>
+              </div>
+            </div>
+            <button type="button" class="roster-scope-btn" id="toggleRosterScopeBtn">${showBothTeamsRoster ? '👥 My Team' : '👥 Both Teams'}</button>
+          </div>
+          <div class="roster-list">
+            ${myRows.length ? myRows.join('') : '<div style="font-size:12px;color:var(--muted);padding:4px 2px">Waiting for teammates...</div>'}
+          </div>
+          ${otherHtml}`;
+
+        const scopeBtn = rosterEl.querySelector('#toggleRosterScopeBtn');
+        if (scopeBtn) {
+          scopeBtn.onclick = () => {
+            showBothTeamsRoster = !showBothTeamsRoster;
+            rosterEl.dataset.rkey = '';
+            renderTurnAndRoster(viewer);
+          };
+        }
+      }
+
       function timerBarHtml() {
         if (state.phase !== 'SHOW_INTRO' || !state.timer.running) return '';
         const pct = state.timer.totalSeconds ? Math.round((state.timer.secondsLeft / state.timer.totalSeconds) * 100) : 0;
@@ -1681,6 +2564,7 @@
         $('pGoldScore').textContent = state.scores[1];
         $('pBank').textContent = state.bank;
         renderTeamVipDock(p);
+        renderTurnAndRoster(p);
 
         const root = $('mainContent');
         const phaseKey = `${state.phase}:${state.activePlayerId}:${state.pendingGuess ? state.pendingGuess.timestamp : ''}:${state.fastMoney?.currentIndex ?? ''}:${state.roundIndex}`;

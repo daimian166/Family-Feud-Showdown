@@ -444,6 +444,8 @@ function sanitizeRoomState(room, audienceRole) {
     strikes: room.strikes,
     controlTeam: room.controlTeam,
     activePlayerId: room.activePlayerId,
+    turnCursors: [...(room.turnCursor || [0, 0])],
+    faceoffCursors: [...(room.faceoffCursor || [0, 0])],
     onDeckPlayerId: (() => {
       if (room.phase === 'MAIN_ROUND' && (room.controlTeam === 0 || room.controlTeam === 1)) {
         const tp = getTeamPlayers(room, room.controlTeam);
