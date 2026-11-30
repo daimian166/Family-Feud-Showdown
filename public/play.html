@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Friends And Feud — Controller</title>
+  <title>Friends And Feud — Player</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet" media="print" onload="this.media='all'" />
   <style>
     :root {
       --bg: #020824;
@@ -20,8 +23,14 @@
       --text: #ffffff;
       --muted: #a9c4eb;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
       margin: 0;
       min-height: 100%;
       background:
@@ -31,6 +40,7 @@
       -webkit-font-smoothing: antialiased;
       touch-action: manipulation;
     }
+
     body::before {
       content: '';
       position: fixed;
@@ -42,11 +52,21 @@
       background-size: 28px 28px;
       opacity: 0.7;
     }
-    button, input, select { font: inherit; color: inherit; }
-    button:focus-visible, input:focus-visible, select:focus-visible {
+
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
       outline: 2.5px solid var(--cyan);
       outline-offset: 2px;
     }
+
     .shell {
       position: relative;
       z-index: 2;
@@ -58,25 +78,60 @@
       flex-direction: column;
       gap: 12px;
     }
+
     @media (max-width: 360px) {
-      .avatar-grid { grid-template-columns: repeat(4, 1fr); }
+      .avatar-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
     }
+
     @media (min-width: 720px) {
       .shell {
         max-width: 660px;
         padding: 24px 28px 34px;
         gap: 16px;
       }
-      .topbar { padding: 12px 18px; }
-      .brand { font-size: 20px; }
-      .card { padding: 24px; }
-      .score-pill { padding: 14px 18px; }
-      .score-pill strong { font-size: 28px; }
-      .q-card { padding: 18px 22px; }
-      .q-card .q { font-size: 22px; }
-      .buzzer-btn { width: 210px; height: 210px; font-size: 30px; }
-      .react-btn { font-size: 26px; padding: 10px 0; }
+
+      .topbar {
+        padding: 12px 18px;
+      }
+
+      .brand {
+        font-size: 20px;
+      }
+
+      .card {
+        padding: 24px;
+      }
+
+      .score-pill {
+        padding: 14px 18px;
+      }
+
+      .score-pill strong {
+        font-size: 28px;
+      }
+
+      .q-card {
+        padding: 18px 22px;
+      }
+
+      .q-card .q {
+        font-size: 22px;
+      }
+
+      .buzzer-btn {
+        width: 210px;
+        height: 210px;
+        font-size: 30px;
+      }
+
+      .react-btn {
+        font-size: 26px;
+        padding: 10px 0;
+      }
     }
+
     .topbar {
       display: flex;
       align-items: center;
@@ -87,6 +142,7 @@
       padding: 9px 14px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
     }
+
     .brand {
       font-family: 'Cinzel', Georgia, serif;
       font-weight: 900;
@@ -95,6 +151,7 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
+
     .room-badge {
       background: #020926;
       border: 1.5px solid var(--neon-orange);
@@ -114,20 +171,74 @@
       padding: 18px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
     }
-    .card.accent-gold { border-color: var(--neon-orange); box-shadow: 0 0 24px rgba(255, 146, 28, 0.25), 0 14px 36px rgba(0, 0, 0, 0.6); }
-    .card.accent-red { border-color: #ff445a; background: linear-gradient(180deg, rgba(64, 10, 26, 0.92), rgba(28, 6, 24, 0.95)); box-shadow: 0 0 24px rgba(255, 45, 70, 0.28), 0 14px 36px rgba(0, 0, 0, 0.65); }
-    .card.team-blue { border-color: #5ca4ff; }
-    .card.team-gold { border-color: #ff9c24; }
-    .win-emoji { display: inline-block; font-size: 46px; line-height: 1.1; animation: winPop 0.9s ease-in-out infinite alternate; }
-    @keyframes winPop { from { transform: translateY(0) scale(1); } to { transform: translateY(-6px) scale(1.12); } }
-    .snark-emoji { display: inline-block; font-size: 52px; line-height: 1.1; animation: snarkWobble 1.6s ease-in-out infinite; }
-    @keyframes snarkWobble {
-      0%, 100% { transform: rotate(0deg) scale(1); }
-      20% { transform: rotate(-12deg) scale(1.06); }
-      40% { transform: rotate(10deg) scale(1.06); }
-      60% { transform: rotate(-7deg) scale(1.02); }
-      80% { transform: rotate(5deg) scale(1); }
+
+    .card.accent-gold {
+      border-color: var(--neon-orange);
+      box-shadow: 0 0 24px rgba(255, 146, 28, 0.25), 0 14px 36px rgba(0, 0, 0, 0.6);
     }
+
+    .card.accent-red {
+      border-color: #ff445a;
+      background: linear-gradient(180deg, rgba(64, 10, 26, 0.92), rgba(28, 6, 24, 0.95));
+      box-shadow: 0 0 24px rgba(255, 45, 70, 0.28), 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .card.team-blue {
+      border-color: #5ca4ff;
+    }
+
+    .card.team-gold {
+      border-color: #ff9c24;
+    }
+
+    .win-emoji {
+      display: inline-block;
+      font-size: 46px;
+      line-height: 1.1;
+      animation: winPop 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes winPop {
+      from {
+        transform: translateY(0) scale(1);
+      }
+
+      to {
+        transform: translateY(-6px) scale(1.12);
+      }
+    }
+
+    .snark-emoji {
+      display: inline-block;
+      font-size: 52px;
+      line-height: 1.1;
+      animation: snarkWobble 1.6s ease-in-out infinite;
+    }
+
+    @keyframes snarkWobble {
+
+      0%,
+      100% {
+        transform: rotate(0deg) scale(1);
+      }
+
+      20% {
+        transform: rotate(-12deg) scale(1.06);
+      }
+
+      40% {
+        transform: rotate(10deg) scale(1.06);
+      }
+
+      60% {
+        transform: rotate(-7deg) scale(1.02);
+      }
+
+      80% {
+        transform: rotate(5deg) scale(1);
+      }
+    }
+
     .snark-pill {
       display: inline-block;
       margin: 6px 0 12px;
@@ -139,6 +250,7 @@
       font-size: 12px;
       font-weight: 800;
     }
+
     .win-pill {
       display: inline-block;
       margin: 6px 0 12px;
@@ -151,7 +263,14 @@
       font-weight: 800;
     }
 
-    h1, h2, h3 { margin: 0 0 8px; font-family: 'Oswald', sans-serif; letter-spacing: 0.03em; }
+    h1,
+    h2,
+    h3 {
+      margin: 0 0 8px;
+      font-family: 'Oswald', sans-serif;
+      letter-spacing: 0.03em;
+    }
+
     label.lbl {
       display: block;
       font-size: 11px;
@@ -161,7 +280,10 @@
       color: var(--cyan);
       margin: 12px 0 6px;
     }
-    label.lbl:first-child { margin-top: 0; }
+
+    label.lbl:first-child {
+      margin-top: 0;
+    }
 
     .input {
       width: 100%;
@@ -174,8 +296,16 @@
       font-weight: 700;
       outline: none;
     }
-    .input::placeholder { color: #64748b; }
-    .input:focus { border-color: var(--neon-orange); box-shadow: 0 0 0 3px rgba(255, 146, 28, 0.28); }
+
+    .input::placeholder {
+      color: #64748b;
+    }
+
+    .input:focus {
+      border-color: var(--neon-orange);
+      box-shadow: 0 0 0 3px rgba(255, 146, 28, 0.28);
+    }
+
     .input.code {
       background: #020926;
       color: #ffe269;
@@ -205,28 +335,39 @@
       cursor: pointer;
       transition: transform 0.1s, filter 0.12s;
     }
-    .btn:active { transform: scale(0.97); }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
     .btn.gold {
       background: linear-gradient(180deg, #ffe985 0%, #f5a016 55%, #cf6d06 100%);
       color: #1f0e00;
       border-color: #fff6c2;
       box-shadow: 0 6px 20px rgba(245, 160, 22, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.55);
     }
+
     .btn.green {
       background: linear-gradient(180deg, #34d399, #059669);
       color: #032114;
       border-color: #a7f3d0;
     }
+
     .btn.red {
       background: linear-gradient(180deg, #ff4d66, #c8102e);
       border-color: #ffc2cc;
     }
+
     .btn.ghost {
       background: rgba(255, 255, 255, 0.08);
       border-color: rgba(255, 255, 255, 0.28);
       box-shadow: none;
     }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
 
     /* Reference #2 style Answer Input Bar (white input + blue arrow submit!) */
     .answer-bar {
@@ -235,11 +376,13 @@
       gap: 8px;
       align-items: stretch;
     }
+
     .answer-bar .btn {
       padding: 0;
       display: grid;
       place-items: center;
     }
+
     .answer-bar .send-tri {
       width: 24px;
       height: 24px;
@@ -248,7 +391,12 @@
       filter: drop-shadow(0 2px 3px rgba(0, 12, 48, 0.55));
     }
 
-    .avatar-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+
     .av-btn {
       background: #030b2c;
       border: 1.5px solid rgba(94, 150, 245, 0.35);
@@ -257,9 +405,18 @@
       font-size: 20px;
       cursor: pointer;
     }
-    .av-btn.selected { border-color: var(--neon-orange); background: rgba(255, 146, 28, 0.22); }
 
-    .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .av-btn.selected {
+      border-color: var(--neon-orange);
+      background: rgba(255, 146, 28, 0.22);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
     .seg-btn {
       padding: 10px 6px;
       border-radius: 10px;
@@ -270,16 +427,28 @@
       color: var(--muted);
       cursor: pointer;
     }
-    .seg-btn.selected { border-color: var(--neon-orange); background: rgba(255, 146, 28, 0.2); color: #ffe269; }
+
+    .seg-btn.selected {
+      border-color: var(--neon-orange);
+      background: rgba(255, 146, 28, 0.2);
+      color: #ffe269;
+    }
 
     /* Family Feud Stage Buzzer */
-    .buzzer-stage { display: flex; flex-direction: column; align-items: center; padding: 8px 0; }
+    .buzzer-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0;
+    }
+
     .buzzer-ring {
       padding: 10px;
       border-radius: 50%;
       background: linear-gradient(145deg, #ffbe55, #b85600);
       box-shadow: 0 0 36px rgba(255, 146, 28, 0.7), 0 14px 30px rgba(0, 0, 0, 0.7);
     }
+
     .buzzer-btn {
       width: 192px;
       height: 192px;
@@ -297,7 +466,11 @@
       cursor: pointer;
       transition: transform 0.08s;
     }
-    .buzzer-btn:active { transform: translateY(7px); box-shadow: 0 3px 0 #4d0311; }
+
+    .buzzer-btn:active {
+      transform: translateY(7px);
+      box-shadow: 0 3px 0 #4d0311;
+    }
 
     .score-pill {
       display: grid;
@@ -313,7 +486,14 @@
       font-weight: 800;
       color: var(--muted);
     }
-    .score-pill strong { display: block; font-family: 'Oswald', sans-serif; font-size: 22px; color: #fff; }
+
+    .score-pill strong {
+      display: block;
+      font-family: 'Oswald', sans-serif;
+      font-size: 22px;
+      color: #fff;
+    }
+
     .score-pill .bank {
       background: linear-gradient(180deg, #1b65ff, #062ab3);
       border: 2px solid #bce2ff;
@@ -321,7 +501,10 @@
       padding: 4px 16px;
       color: #dbeafe;
     }
-    .score-pill .bank strong { color: #ffffff; }
+
+    .score-pill .bank strong {
+      color: #ffffff;
+    }
 
     .q-card {
       background: rgba(4, 14, 44, 0.94);
@@ -330,9 +513,30 @@
       padding: 12px 14px;
       text-align: center;
     }
-    .q-card .meta { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--neon-gold); text-transform: uppercase; }
-    .q-card .q { font-size: 17px; font-weight: 800; margin-top: 5px; line-height: 1.25; }
-    .rev-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 9px; }
+
+    .q-card .meta {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--neon-gold);
+      text-transform: uppercase;
+    }
+
+    .q-card .q {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 5px;
+      line-height: 1.25;
+    }
+
+    .rev-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
     .rev-chip {
       background: linear-gradient(180deg, #0d44b8, #051e6e);
       border: 1px solid #96c5ff;
@@ -344,11 +548,31 @@
       color: #ffffff;
     }
 
-    .timer-track { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-top: 8px; }
-    .timer-fill { height: 100%; background: linear-gradient(90deg, #22e58b, #ffd45c); transition: width 0.3s linear; }
-    .timer-fill.urgent { background: linear-gradient(90deg, #ff2744, #ff8c1a); }
+    .timer-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 8px;
+    }
 
-    .react-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+    .timer-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22e58b, #ffd45c);
+      transition: width 0.3s linear;
+    }
+
+    .timer-fill.urgent {
+      background: linear-gradient(90deg, #ff2744, #ff8c1a);
+    }
+
+    .react-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
     .react-btn {
       background: #030b2c;
       border: 1.5px solid rgba(94, 150, 245, 0.35);
@@ -357,7 +581,10 @@
       font-size: 20px;
       cursor: pointer;
     }
-    .react-btn:active { transform: scale(0.9); }
+
+    .react-btn:active {
+      transform: scale(0.9);
+    }
 
     .suggest-item {
       display: flex;
@@ -370,7 +597,10 @@
       margin-top: 8px;
       cursor: pointer;
     }
-    .suggest-item:hover { border-color: var(--neon-orange); }
+
+    .suggest-item:hover {
+      border-color: var(--neon-orange);
+    }
 
     .toast {
       position: fixed;
@@ -388,10 +618,26 @@
       text-align: center;
       display: none;
     }
-    .toast.show { display: block; }
-    .toast.warn { border-color: var(--red); background: #4a0a18; }
-    .err { color: #ff9aa8; font-size: 13px; font-weight: 700; margin-top: 8px; }
-    .hidden { display: none !important; }
+
+    .toast.show {
+      display: block;
+    }
+
+    .toast.warn {
+      border-color: var(--red);
+      background: #4a0a18;
+    }
+
+    .err {
+      color: #ff9aa8;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
 
     /* Profile Photo / Headshot Picker & Cropper */
     .profile-picker {
@@ -401,6 +647,7 @@
       gap: 8px;
       margin: 4px 0 12px;
     }
+
     .profile-circle {
       position: relative;
       width: 88px;
@@ -415,12 +662,14 @@
       font-size: 44px;
       cursor: pointer;
     }
+
     .profile-circle img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
+
     .photo-actions {
       display: flex;
       gap: 8px;
@@ -428,6 +677,7 @@
       justify-content: center;
       flex-wrap: wrap;
     }
+
     .mini-btn {
       background: linear-gradient(180deg, #1d54c9, #0c2b7a);
       border: 1.5px solid #7dc0ff;
@@ -438,11 +688,13 @@
       color: #fff;
       cursor: pointer;
     }
+
     .mini-btn.subtle {
       background: rgba(255, 255, 255, 0.08);
       border-color: rgba(255, 255, 255, 0.28);
       color: var(--muted);
     }
+
     .lobby-avatar-ring {
       width: 82px;
       height: 82px;
@@ -456,7 +708,13 @@
       font-size: 42px;
       box-shadow: 0 0 20px rgba(255, 146, 28, 0.45);
     }
-    .lobby-avatar-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .lobby-avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
 
     /* Interactive Headshot Cropper Modal */
     .crop-backdrop {
@@ -469,7 +727,11 @@
       justify-content: center;
       padding: 16px;
     }
-    .crop-backdrop.open { display: flex; }
+
+    .crop-backdrop.open {
+      display: flex;
+    }
+
     .crop-modal {
       width: min(360px, 100%);
       background: #071544;
@@ -479,6 +741,7 @@
       text-align: center;
       box-shadow: 0 0 40px rgba(255, 146, 28, 0.35), 0 20px 50px rgba(0, 0, 0, 0.8);
     }
+
     .crop-stage {
       position: relative;
       width: 220px;
@@ -492,8 +755,17 @@
       touch-action: none;
       cursor: grab;
     }
-    .crop-stage:active { cursor: grabbing; }
-    .crop-stage canvas { display: block; width: 220px; height: 220px; }
+
+    .crop-stage:active {
+      cursor: grabbing;
+    }
+
+    .crop-stage canvas {
+      display: block;
+      width: 220px;
+      height: 220px;
+    }
+
     .head-guide {
       position: absolute;
       inset: 0;
@@ -501,6 +773,7 @@
       border-radius: 50%;
       box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
     }
+
     .head-guide::before {
       content: '';
       position: absolute;
@@ -512,12 +785,14 @@
       border-radius: 50%;
       border: 1.5px dashed rgba(255, 232, 140, 0.55);
     }
+
     .crop-hint {
       font-size: 12px;
       font-weight: 700;
       color: var(--cyan);
       margin-bottom: 10px;
     }
+
     .zoom-row {
       display: flex;
       align-items: center;
@@ -527,8 +802,17 @@
       font-weight: 800;
       color: var(--muted);
     }
-    .zoom-row input { flex: 1; accent-color: var(--neon-orange); }
-    .crop-btns { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+
+    .zoom-row input {
+      flex: 1;
+      accent-color: var(--neon-orange);
+    }
+
+    .crop-btns {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 10px;
+    }
 
     /* Hit / Strike Phone Screen Flash & On-Deck Banner */
     .phone-flash {
@@ -538,29 +822,55 @@
       pointer-events: none;
       opacity: 0;
     }
+
     .phone-flash.hit {
       background: radial-gradient(circle at 50% 45%, rgba(34, 229, 139, 0.22), rgba(16, 185, 129, 0.45));
       box-shadow: inset 0 0 48px rgba(34, 229, 139, 0.85);
       animation: phoneFlashAnim 0.68s ease-out forwards;
     }
+
     .phone-flash.miss {
       background: radial-gradient(circle at 50% 45%, rgba(255, 39, 68, 0.24), rgba(190, 18, 60, 0.5));
       box-shadow: inset 0 0 52px rgba(255, 39, 68, 0.9);
       animation: phoneFlashAnim 0.68s ease-out forwards;
     }
+
     @keyframes phoneFlashAnim {
-      0% { opacity: 0; }
-      18% { opacity: 1; }
-      100% { opacity: 0; }
+      0% {
+        opacity: 0;
+      }
+
+      18% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+      }
     }
+
     .shell.miss-shake {
       animation: phoneMissShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
+
     @keyframes phoneMissShake {
-      15%, 85% { transform: translateX(-5px); }
-      30%, 70% { transform: translateX(7px); }
-      45%, 55% { transform: translateX(-7px); }
+
+      15%,
+      85% {
+        transform: translateX(-5px);
+      }
+
+      30%,
+      70% {
+        transform: translateX(7px);
+      }
+
+      45%,
+      55% {
+        transform: translateX(-7px);
+      }
     }
+
     .ondeck-banner {
       margin-bottom: 10px;
       padding: 9px 12px;
@@ -575,6 +885,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="phone-flash" id="phoneFlash" aria-hidden="true"></div>
   <div class="shell" id="phoneShell">
@@ -586,11 +897,15 @@
     <!-- INITIAL ROLE CHOICE (Auto-skipped if a Host is already in the room) -->
     <section class="card accent-gold hidden" id="roleChoiceCard" style="text-align:center;padding:24px 20px">
       <div style="font-size:44px;line-height:1;margin-bottom:10px">🎙️</div>
-      <h2 style="font-size:26px;color:var(--neon-gold);margin:0 0 6px;letter-spacing:0.04em">ARE YOU A PLAYER OR HOSTING?</h2>
-      <p id="roleChoiceSub" style="margin:0 0 20px;font-size:14px;color:var(--muted)">Choose how you'd like to join the show.</p>
+      <h2 style="font-size:26px;color:var(--neon-gold);margin:0 0 6px;letter-spacing:0.04em">ARE YOU A PLAYER OR
+        HOSTING?</h2>
+      <p id="roleChoiceSub" style="margin:0 0 20px;font-size:14px;color:var(--muted)">Choose how you'd like to join the
+        show.</p>
       <div style="display:grid;gap:12px">
-        <button type="button" class="btn" id="choosePlayerBtn" style="padding:16px;font-size:20px">🎮 I'm a Player</button>
-        <button type="button" class="btn gold" id="chooseHostBtn" style="padding:16px;font-size:20px">🎤 I'm Hosting</button>
+        <button type="button" class="btn" id="choosePlayerBtn" style="padding:16px;font-size:20px">🎮 I'm a
+          Player</button>
+        <button type="button" class="btn gold" id="chooseHostBtn" style="padding:16px;font-size:20px">🎤 I'm
+          Hosting</button>
       </div>
     </section>
 
@@ -605,7 +920,8 @@
         <input class="input code" id="roomInput" maxlength="4" placeholder="ABCD" autocomplete="off" required />
 
         <label class="lbl" for="nameInput">Nickname</label>
-        <input class="input" id="nameInput" maxlength="18" placeholder="Enter your name" autocomplete="nickname" required />
+        <input class="input" id="nameInput" maxlength="18" placeholder="Enter your name" autocomplete="nickname"
+          required />
 
         <label class="lbl">Choose Your Look (Emoji or Photo)</label>
         <div class="segmented" id="avatarModePicker" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
@@ -621,7 +937,8 @@
             <button type="button" class="mini-btn" id="pickPhotoBtn">📷 Upload / Take Photo</button>
             <button type="button" class="mini-btn subtle hidden" id="clearPhotoBtn">✕ Remove Photo</button>
           </div>
-          <div style="font-size:12px;color:var(--muted);margin-top:6px">Auto-crops your headshot for the TV! Never saved permanently.</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">Auto-crops your headshot for the TV! Never saved
+            permanently.</div>
         </div>
 
         <label class="lbl">Team</label>
@@ -634,8 +951,11 @@
         <div class="err" id="joinError"></div>
         <button class="btn" type="submit" style="margin-top:16px">PLAY</button>
       </form>
-      <div id="backToRoleWrap" class="hidden" style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
-        <button type="button" id="backToRoleBtn" style="background:none;border:none;padding:4px 8px;font-size:13px;font-weight:800;color:var(--neon-gold);cursor:pointer">← Back (Hosting the game instead?)</button>
+      <div id="backToRoleWrap" class="hidden"
+        style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
+        <button type="button" id="backToRoleBtn"
+          style="background:none;border:none;padding:4px 8px;font-size:13px;font-weight:800;color:var(--neon-gold);cursor:pointer">←
+          Back (Hosting the game instead?)</button>
       </div>
     </section>
 
@@ -651,24 +971,41 @@
 
       <!-- Team VIP Controls (Rename Own Team & Pass VIP to a Teammate) -->
       <div class="card accent-gold hidden" id="teamVipDock" style="padding:12px 14px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer" id="teamVipToggle">
-          <span style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold);text-transform:uppercase">👑 Team VIP Controls</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer"
+          id="teamVipToggle">
+          <span
+            style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold);text-transform:uppercase">👑
+            Team VIP Controls</span>
           <span id="teamVipArrow" style="font-size:11px;font-weight:800;color:var(--cyan)">▾</span>
         </div>
         <div id="teamVipBody" style="margin-top:10px">
           <form id="vipTeamNameForm" style="display:flex;gap:8px;align-items:center">
-            <input class="input" id="vipTeamNameInput" maxlength="24" placeholder="Set your team name..." style="padding:9px 12px;font-size:14px" />
-            <button class="btn gold" type="submit" style="width:auto;padding:9px 14px;font-size:14px;white-space:nowrap">Save</button>
+            <input class="input" id="vipTeamNameInput" maxlength="24" placeholder="Set your team name..."
+              style="padding:9px 12px;font-size:14px" />
+            <button class="btn gold" type="submit"
+              style="width:auto;padding:9px 14px;font-size:14px;white-space:nowrap">Save</button>
           </form>
-          <div style="margin-top:10px">
-            <div style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px">Pass Team VIP 👑</div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px">Team Photo (TV Badge)</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <div id="vipTeamPhotoThumb" style="width:44px;height:44px;border-radius:10px;overflow:hidden;border:2px solid var(--neon-orange);background:rgba(3,11,44,0.85);display:grid;place-items:center;font-size:20px;flex-shrink:0">🎭</div>
+              <button type="button" class="mini-btn" id="vipSetTeamPhotoBtn">📷 Set Team Photo</button>
+              <button type="button" class="mini-btn subtle hidden" id="vipClearTeamPhotoBtn">✕ Use Default</button>
+            </div>
+            <div id="vipTeamPhotoHint" style="font-size:11px;color:var(--muted);margin-top:4px">Defaults to active player’s look unless set.</div>
+          </div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">
+            <div
+              style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px">
+              Pass Team VIP 👑</div>
             <div id="passVipList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
           </div>
         </div>
       </div>
 
       <div class="card" style="padding:12px 14px">
-        <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase">Crowd Reactions</div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase">
+          Crowd Reactions</div>
         <div class="react-grid" id="reactRow">
           <button type="button" class="react-btn" data-emoji="👏">👏</button>
           <button type="button" class="react-btn" data-emoji="🔥">🔥</button>
@@ -699,7 +1036,8 @@
       </div>
       <div class="crop-btns">
         <button type="button" class="btn ghost" id="cropCancelBtn" style="font-size:15px;padding:10px">Cancel</button>
-        <button type="button" class="btn gold" id="cropSaveBtn" style="font-size:15px;padding:10px">Use Headshot</button>
+        <button type="button" class="btn gold" id="cropSaveBtn" style="font-size:15px;padding:10px">Use
+          Headshot</button>
       </div>
     </div>
   </div>
@@ -717,7 +1055,7 @@
       let myToken = localStorage.getItem('ss_player_token' + sessionSuffix) || '';
       // Pick a random emoji for every new entry (and scrub any legacy saved avatar/photo)
       let selectedAvatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
-      try { localStorage.removeItem('ss_photo' + sessionSuffix); localStorage.removeItem('ss_photo'); localStorage.removeItem('ss_avatar' + sessionSuffix); } catch {}
+      try { localStorage.removeItem('ss_photo' + sessionSuffix); localStorage.removeItem('ss_photo'); localStorage.removeItem('ss_avatar' + sessionSuffix); } catch { }
       let selectedPhoto = '';
       let avatarMode = 'emoji';
       let selectedTeam = params.get('team') ?? 'auto';
@@ -804,7 +1142,7 @@
                 cropState.panY = (img.naturalHeight / 2 - faceCenterY) * s;
                 $('cropHint').textContent = '✨ Headshot auto-detected! Drag or zoom to fine-tune';
               }
-            } catch {}
+            } catch { }
           }
 
           $('cropZoom').value = String(cropState.zoom);
@@ -842,9 +1180,11 @@
       cropStage.addEventListener('pointerup', () => { cropState.dragging = false; });
       cropStage.addEventListener('pointercancel', () => { cropState.dragging = false; });
 
+      let cropTarget = 'player';
       $('cropCancelBtn').onclick = () => {
         $('cropBackdrop').classList.remove('open');
         cropState.img = null;
+        cropTarget = 'player';
       };
       $('cropSaveBtn').onclick = () => {
         if (!cropState.img) return;
@@ -853,13 +1193,21 @@
         out.height = 180;
         const octx = out.getContext('2d');
         octx.drawImage($('cropCanvas'), 0, 0, 180, 180);
-        selectedPhoto = out.toDataURL('image/jpeg', 0.84);
+        const cropped = out.toDataURL('image/jpeg', 0.84);
+        const target = cropTarget;
+        cropTarget = 'player';
+        $('cropBackdrop').classList.remove('open');
+        cropState.img = null;
+        if (target === 'team' && myId) {
+          send({ type: 'set_team_photo', photo: cropped });
+          showToast('Team photo updated on TV!');
+          return;
+        }
+        selectedPhoto = cropped;
         avatarMode = 'photo';
         $('avatarModePicker').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('selected', b.dataset.mode === 'photo'));
         $('emojiModeBox').classList.add('hidden');
         $('photoModeBox').classList.remove('hidden');
-        $('cropBackdrop').classList.remove('open');
-        cropState.img = null;
         renderLoginPreview();
         if (myId) {
           send({ type: 'update_photo', photo: selectedPhoto });
@@ -871,13 +1219,15 @@
         btn.onclick = () => {
           setAvatarMode(btn.dataset.mode);
           if (btn.dataset.mode === 'photo' && !selectedPhoto) {
+            cropTarget = 'player';
             $('photoFileInput').click();
           }
         };
       });
 
-      $('pickPhotoBtn').onclick = () => $('photoFileInput').click();
+      $('pickPhotoBtn').onclick = () => { cropTarget = 'player'; $('photoFileInput').click(); };
       $('loginPhotoPreview').onclick = () => {
+        cropTarget = 'player';
         setAvatarMode('photo');
         $('photoFileInput').click();
       };
@@ -1030,19 +1380,19 @@
         selectedPhoto = '';
         if (clearToken) {
           myToken = '';
-          try { localStorage.removeItem('ss_player_token' + sessionSuffix); } catch {}
+          try { localStorage.removeItem('ss_player_token' + sessionSuffix); } catch { }
         }
-        try { localStorage.removeItem('ss_room' + sessionSuffix); } catch {}
+        try { localStorage.removeItem('ss_room' + sessionSuffix); } catch { }
         if (ws) {
           const oldWs = ws;
           ws = null;
-          try { oldWs.close(); } catch {}
+          try { oldWs.close(); } catch { }
         }
         try {
           const cleanUrl = new URL(location.href);
           cleanUrl.searchParams.delete('autojoin');
           history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
-        } catch {}
+        } catch { }
         $('controllerSection').classList.add('hidden');
         const dock = $('teamVipDock');
         if (dock) { dock.classList.add('hidden'); dock.hidden = true; dock.style.display = 'none'; }
@@ -1060,7 +1410,7 @@
       function connectAndJoin(roomCode, name, avatar, team, isReconnect = false) {
         intentionalExit = false;
         $('joinError').textContent = '';
-        if (ws) { try { ws.close(); } catch {} }
+        if (ws) { try { ws.close(); } catch { } }
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         ws = new WebSocket(`${proto}//${location.host}/ws/${roomCode}`);
         ws.onopen = () => {
@@ -1164,6 +1514,15 @@
         showToast(`Team renamed to "${val.toUpperCase()}"!`);
       };
 
+      $('vipSetTeamPhotoBtn').onclick = () => {
+        cropTarget = 'team';
+        $('photoFileInput').click();
+      };
+      $('vipClearTeamPhotoBtn').onclick = () => {
+        send({ type: 'set_team_photo', photo: '' });
+        showToast('Team photo reset to active player look.');
+      };
+
       function renderTeamVipDock(p) {
         const dock = $('teamVipDock');
         if (!dock) return;
@@ -1180,6 +1539,20 @@
         if (document.activeElement !== inp) {
           inp.value = state.teamNames[p.team] || '';
         }
+
+        const teamPhoto = state.teamPhotos?.[p.team] || '';
+        const thumb = $('vipTeamPhotoThumb');
+        const clearBtn = $('vipClearTeamPhotoBtn');
+        const hintEl = $('vipTeamPhotoHint');
+        if (thumb) {
+          const tkey = teamPhoto || `def:${p.team}`;
+          if (thumb.dataset.tkey !== tkey) {
+            thumb.dataset.tkey = tkey;
+            thumb.innerHTML = teamPhoto ? `<img src="${teamPhoto}" alt="Team photo" style="width:100%;height:100%;object-fit:cover;display:block" />` : (p.team === 0 ? '🔵' : '🟡');
+          }
+        }
+        if (clearBtn) clearBtn.classList.toggle('hidden', !teamPhoto);
+        if (hintEl) hintEl.textContent = teamPhoto ? 'Custom team photo active on TV!' : 'Defaults to active player’s look unless set.';
 
         const mates = state.players.filter(pl => pl.team === p.team && pl.id !== p.id);
         const listEl = $('passVipList');
@@ -1356,8 +1729,8 @@
             <button type="button" class="btn ghost" id="leaveLobbyBtn" style="margin-top:10px;font-size:13px;padding:9px;border-color:rgba(255,107,129,0.45);color:#fecdd3">🚪 Leave Game</button>
           `;
           root.appendChild(card);
-          card.querySelector('#lobbyChangePhotoBtn').onclick = () => $('photoFileInput').click();
-          card.querySelector('#lobbyPhotoTap').onclick = () => $('photoFileInput').click();
+          card.querySelector('#lobbyChangePhotoBtn').onclick = () => { cropTarget = 'player'; $('photoFileInput').click(); };
+          card.querySelector('#lobbyPhotoTap').onclick = () => { cropTarget = 'player'; $('photoFileInput').click(); };
           const tray = card.querySelector('#lobbyEmojiTray');
           card.querySelector('#lobbyPickEmojiBtn').onclick = () => {
             if (!tray.children.length) {
@@ -1724,8 +2097,8 @@
                 const subNote = isTie
                   ? `Representing ${esc(state.teamNames[isP1 ? 0 : 1])} — lock in your best survey answer!`
                   : (isSolo && fm.p1Locked
-                      ? 'Give a 2nd DIFFERENT answer for this question!'
-                      : `Score ${goalPts}+ combined pts for a +${bonusPts} comeback bonus! Answers stay hidden until tally.`);
+                    ? 'Give a 2nd DIFFERENT answer for this question!'
+                    : `Score ${goalPts}+ combined pts for a +${bonusPts} comeback bonus! Answers stay hidden until tally.`);
                 card.innerHTML = `
                   <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ ${isTie ? 'TIE-BREAKER' : 'FAST MONEY'} • QUESTION ${qNum} OF ${totalQ}</div>
                   <h2 style="margin-top:6px;color:#fff">Question ${qNum}: ${esc(fm.activePromptText || '')}</h2>
@@ -1809,4 +2182,5 @@
     })();
   </script>
 </body>
+
 </html>
