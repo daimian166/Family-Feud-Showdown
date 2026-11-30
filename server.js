@@ -10,7 +10,7 @@ const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 
 const { matchAnswer } = require('./lib/matcher');
-const { FAST_MONEY_SETS, isRoundAdult, normalizeNsfwMode, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
+const { FAST_MONEY_SETS, getRoundHeatTier, isRoundAdult, normalizeNsfwMode, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -116,40 +116,49 @@ function pickBalancedRounds(allRounds, count, usedHistory = [], nsfwModeOrBool =
   const custom = shuffleArray(allRounds.filter(r => r.isCustom));
   const bankAll = allRounds.filter(r => {
     if (r.isCustom) return false;
-    if (mode === 'off') return !isRoundAdult(r);
-    if (mode === 'only') return isRoundAdult(r);
-    return true;
+    const tier = getRoundHeatTier(r);
+    if (mode === 'off') return tier === 'clean';
+    if (mode === 'mix') return tier !== 'unhinged';
+    return tier === 'unhinged';
   });
 
   const picked = custom.slice(0, n).map(cloneRound);
   let needed = n - picked.length;
 
   if (needed > 0 && bankAll.length > 0) {
-    if (mode !== 'off') {
-      const nsfwAll = bankAll.filter(r => r.nsfw);
-      const otherAll = bankAll.filter(r => !r.nsfw);
-      let freshNsfw = shuffleArray(nsfwAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
-      if (freshNsfw.length < needed) {
-        const fsSet = new Set(freshNsfw.map(r => r.question));
-        freshNsfw = [...freshNsfw, ...shuffleArray(nsfwAll.filter(r => !fsSet.has(r.question)))];
+    if (mode === 'only') {
+      // Pure 18+ Unhinged mode: draw strictly from explicit 'unhinged' boards (prioritizing our 63 single-word explicit boards)
+      const explicitPack = bankAll.filter(r => r.nsfwTier === 'unhinged');
+      const extraExplicit = bankAll.filter(r => r.nsfwTier !== 'unhinged');
+      let freshExplicit = shuffleArray(explicitPack.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
+      if (freshExplicit.length < needed) {
+        const fsSet = new Set(freshExplicit.map(r => r.question));
+        freshExplicit = [...freshExplicit, ...shuffleArray(explicitPack.filter(r => !fsSet.has(r.question)))];
       }
-      let freshOther = shuffleArray(otherAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
+      const combined = [...freshExplicit, ...shuffleArray(extraExplicit)].slice(0, needed);
+      shuffleArray(combined).forEach(r => picked.push(cloneRound(r)));
+    } else if (mode === 'mix') {
+      // Spicy Mix: ONLY flirty 'spicy' + 'clean' (ZERO explicit 'unhinged' words!)
+      const spicyPack = bankAll.filter(r => r.nsfwTier === 'spicy');
+      const otherSafe = bankAll.filter(r => r.nsfwTier !== 'spicy');
+      let freshSpicy = shuffleArray(spicyPack.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
+      if (freshSpicy.length < needed) {
+        const fsSet = new Set(freshSpicy.map(r => r.question));
+        freshSpicy = [...freshSpicy, ...shuffleArray(spicyPack.filter(r => !fsSet.has(r.question)))];
+      }
+      let freshOther = shuffleArray(otherSafe.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
       if (freshOther.length < needed) {
         const foSet = new Set(freshOther.map(r => r.question));
-        freshOther = [...freshOther, ...shuffleArray(otherAll.filter(r => !foSet.has(r.question)))];
+        freshOther = [...freshOther, ...shuffleArray(otherSafe.filter(r => !foSet.has(r.question)))];
       }
-      // 'only': 100% from the 80 CAH single-word NSFW pack (falling back to spicy adult TV questions only if needed > 80)
-      // 'mix': 50% from the 80 single-word NSFW pack + 50% from the rest of the deck
-      const nsfwQuota = mode === 'only'
-        ? Math.min(freshNsfw.length, needed)
-        : Math.min(freshNsfw.length, Math.ceil(needed * 0.5));
-      const otherQuota = Math.min(freshOther.length, needed - nsfwQuota);
+      const spicyQuota = Math.min(freshSpicy.length, Math.ceil(needed * 0.5));
+      const otherQuota = Math.min(freshOther.length, needed - spicyQuota);
       const blended = shuffleArray([
-        ...freshNsfw.slice(0, nsfwQuota),
+        ...freshSpicy.slice(0, spicyQuota),
         ...freshOther.slice(0, otherQuota)
       ]);
       if (blended.length < needed) {
-        blended.push(...freshNsfw.slice(nsfwQuota, nsfwQuota + (needed - blended.length)));
+        blended.push(...freshSpicy.slice(spicyQuota, spicyQuota + (needed - blended.length)));
       }
       blended.slice(0, needed).forEach(r => picked.push(cloneRound(r)));
     } else {
@@ -177,6 +186,7 @@ function cloneRound(r) {
     multiplier: [1, 2, 3].includes(Number(r.multiplier)) ? Number(r.multiplier) : 1,
     isCustom: !!r.isCustom,
     nsfw: !!r.nsfw,
+    nsfwTier: r.nsfwTier || null,
     answers: (Array.isArray(r.answers) ? r.answers : []).slice(0, 8).map(a => [
       String(Array.isArray(a) ? a[0] : 'Answer').slice(0, 60),
       Math.max(0, Math.min(999, Math.round(Number(Array.isArray(a) ? a[1] : 0) || 0)))
