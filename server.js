@@ -85,66 +85,57 @@ function genRoomCode(rooms) {
   return 'SHOW';
 }
 
+function randIndex(max) {
+  return max <= 1 ? 0 : crypto.randomInt(0, max);
+}
+
 function shuffleArray(list) {
   const arr = [...list];
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randIndex(i + 1);
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
 }
 
-function pickBalancedRounds(allRounds, count) {
-  const n = Math.max(1, Math.min(allRounds.length, count));
-  const custom = shuffleArray(allRounds.filter(r => r.isCustom));
-  const bank = allRounds.filter(r => !r.isCustom);
+function roundMultiplierForSlot(slotIndex, totalRounds) {
+  if (totalRounds <= 1) return 1;
+  if (totalRounds === 2) return slotIndex === 0 ? 1 : 2;
+  if (totalRounds === 3) return slotIndex === 0 ? 1 : (slotIndex === 1 ? 2 : 3);
+  const singleCut = Math.ceil(totalRounds * 0.5);
+  const doubleCut = Math.ceil(totalRounds * 0.75);
+  if (slotIndex < singleCut) return 1;
+  if (slotIndex < doubleCut) return 2;
+  return 3;
+}
 
-  // Start with any custom questions added for this show (up to n)
+function pickBalancedRounds(allRounds, count, usedHistory = []) {
+  const n = Math.max(1, Math.min(allRounds.length, count));
+  const usedSet = new Set((Array.isArray(usedHistory) ? usedHistory : []).map(q => String(q || '').trim().toLowerCase()).filter(Boolean));
+  const custom = shuffleArray(allRounds.filter(r => r.isCustom));
+  const bankAll = allRounds.filter(r => !r.isCustom);
+
+  // Prefer unseen questions first; seamlessly wrap around if a marathon session exhausts the 780-question bank
+  let freshBank = shuffleArray(bankAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
   const picked = custom.slice(0, n).map(cloneRound);
   let needed = n - picked.length;
 
-  if (needed > 0 && bank.length > 0) {
-    // Shuffle within each multiplier tier so every game draws fresh random questions while keeping 1x -> 2x -> 3x flow
-    const b1 = shuffleArray(bank.filter(r => (Number(r.multiplier) || 1) === 1));
-    const b2 = shuffleArray(bank.filter(r => Number(r.multiplier) === 2));
-    const b3 = shuffleArray(bank.filter(r => Number(r.multiplier) === 3));
-    const buckets = [b1, b2, b3].filter(b => b.length > 0);
-    const totalBank = buckets.reduce((sum, b) => sum + b.length, 0);
-
-    // Allocate proportional random picks from each multiplier bucket
-    const counts = buckets.map(b => Math.min(b.length, Math.floor((b.length / totalBank) * needed)));
-    let assigned = counts.reduce((a, b) => a + b, 0);
-    // Distribute any rounding remainder randomly across buckets with remaining questions
-    const remOrder = shuffleArray(buckets.map((_, i) => i));
-    let guard = 0;
-    while (assigned < needed && guard < 100) {
-      guard++;
-      let progressed = false;
-      for (const bi of remOrder) {
-        if (assigned >= needed) break;
-        if (counts[bi] < buckets[bi].length) {
-          counts[bi]++;
-          assigned++;
-          progressed = true;
-        }
-      }
-      if (!progressed) break;
+  if (needed > 0) {
+    if (freshBank.length < needed) {
+      const freshSet = new Set(freshBank.map(r => r.question));
+      const recycled = shuffleArray(bankAll.filter(r => !freshSet.has(r.question)));
+      freshBank = [...freshBank, ...recycled];
     }
-
-    buckets.forEach((b, bi) => {
-      for (let i = 0; i < counts[bi]; i++) {
-        picked.push(cloneRound(b[i]));
-      }
-    });
+    for (let i = 0; i < Math.min(needed, freshBank.length); i++) {
+      picked.push(cloneRound(freshBank[i]));
+    }
   }
 
-  // Keep natural 1x -> 2x -> 3x progression while keeping question order randomized within each tier
-  const tier1 = shuffleArray(picked.filter(r => r.multiplier === 1));
-  const tier2 = shuffleArray(picked.filter(r => r.multiplier === 2));
-  const tier3 = shuffleArray(picked.filter(r => r.multiplier === 3));
-  // Ensure custom questions appear near the front of their multiplier tier
-  const sortCustomFirst = arr => [...arr.filter(r => r.isCustom), ...arr.filter(r => !r.isCustom)];
-  return [...sortCustomFirst(tier1), ...sortCustomFirst(tier2), ...sortCustomFirst(tier3)];
+  // Stamp clean 1x -> 2x -> 3x show progression while keeping every question in the 780-survey pool equally likely in any slot!
+  return picked.map((rd, idx) => ({
+    ...rd,
+    multiplier: rd.isCustom ? rd.multiplier : roundMultiplierForSlot(idx, picked.length)
+  }));
 }
 
 function cloneRound(r) {
@@ -188,7 +179,8 @@ function createRoom(requestedCode, requestedPin) {
       enableFastMoney: true
     },
     deck: DEFAULT_DECK.rounds.map(cloneRound),
-    rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8),
+    usedQuestions: [],
+    rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, []),
     roundIndex: 0,
     scores: [0, 0],
     strikes: 0,
@@ -941,10 +933,26 @@ function advanceAfterRound(room) {
   broadcastState(room);
 }
 
+function recordUsedQuestions(room, list) {
+  if (!Array.isArray(room.usedQuestions)) room.usedQuestions = [];
+  const seen = new Set(room.usedQuestions);
+  for (const q of list) {
+    const clean = String(q || '').trim().toLowerCase();
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      room.usedQuestions.push(clean);
+    }
+  }
+  if (room.usedQuestions.length >= room.deck.length - 12) {
+    room.usedQuestions = room.usedQuestions.slice(-20);
+  }
+}
+
 function startFastMoneyPick(room, team, mode = 'comeback') {
   stopTimers(room);
-  const setIndex = Math.floor(Math.random() * FAST_MONEY_SETS.length);
-  const set = pickFastMoneyPrompts(room.deck, room.rounds, 5);
+  const setIndex = randIndex(FAST_MONEY_SETS.length);
+  const set = pickFastMoneyPrompts(room.deck, room.rounds, 5, room.usedQuestions);
+  recordUsedQuestions(room, set.map(p => p.prompt));
   let p1 = null;
   let p2 = null;
   let p1Schedule = [];
@@ -1250,7 +1258,7 @@ function resetToLobby(room) {
   room.scores = [0, 0];
   room.strikes = 0;
   room.roundIndex = 0;
-  room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount);
+  room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions);
   room.controlTeam = null;
   room.activePlayerId = null;
   room.lastGuess = null;
@@ -1294,7 +1302,8 @@ function handleHostAction(room, msg) {
       const livePlayers = room.players.filter(p => p.connected);
       if (livePlayers.length === 0 || !livePlayers.every(p => p.ready)) return;
       room.scores = [0, 0];
-      room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount);
+      room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions);
+      recordUsedQuestions(room, room.rounds.map(r => r.question));
       room.turnCursor = [0, 0];
       room.faceoffCursor = [0, 0];
       room.players.forEach(p => {
@@ -1350,7 +1359,7 @@ function handleHostAction(room, msg) {
         room.deck = msg.rounds.map(cloneRound);
         room.settings.roundCount = Math.min(room.settings.roundCount, room.deck.length);
         if (room.phase === 'LOBBY') {
-          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount);
+          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions);
         }
         broadcastState(room);
       }
@@ -1369,7 +1378,7 @@ function handleHostAction(room, msg) {
         const customRound = cloneRound({ question: q, multiplier: mult, isCustom: true, answers: cleaned });
         room.deck.unshift(customRound);
         if (room.phase === 'LOBBY') {
-          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount);
+          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions);
         }
         broadcastState(room);
       }
