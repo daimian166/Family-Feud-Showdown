@@ -1,4 +1,4 @@
-# Survey Showdown Live (Family Feud Showdown)
+# Friends And Feud (Family Feud Showdown)
 
 A Jackbox-style multiplayer **Family Feud** party game built for live TV / projector displays, mobile phones, tablets, and PCs—with a dedicated **Owner / Game Host Console**, real-time WebSockets, show audio cues, and Cloudflare Workers + Durable Objects hosting.
 

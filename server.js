@@ -26,7 +26,7 @@ function loadDefaultDeck() {
     const data = JSON.parse(raw);
     if (Array.isArray(data.rounds) && data.rounds.length) {
       return {
-        title: data.title || 'SURVEY SHOWDOWN — LIVE',
+        title: data.title || 'Friends And Feud',
         teamNames: Array.isArray(data.teamNames) && data.teamNames.length === 2 ? data.teamNames : ['TEAM BLUE', 'TEAM GOLD'],
         rounds: data.rounds
       };
@@ -35,7 +35,7 @@ function loadDefaultDeck() {
     console.warn('Could not read survey_showdown_party_questions.json:', err.message);
   }
   return {
-    title: 'SURVEY SHOWDOWN — LIVE',
+    title: 'Friends And Feud',
     teamNames: ['TEAM BLUE', 'TEAM GOLD'],
     rounds: [
       {
@@ -2179,7 +2179,7 @@ setInterval(() => {
 server.listen(PORT, '0.0.0.0', () => {
   const lanUrls = getLanUrls(PORT);
   console.log('\n====================================================');
-  console.log('  SURVEY SHOWDOWN LIVE — JACKBOX-STYLE EDITION');
+  console.log('  FRIENDS AND FEUD — JACKBOX-STYLE EDITION');
   console.log('====================================================');
   console.log(`  TV / Stream Screen : http://localhost:${PORT}`);
   console.log(`  Game Host / Owner  : http://localhost:${PORT}/host`);

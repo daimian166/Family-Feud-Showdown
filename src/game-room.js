@@ -9,7 +9,7 @@ const { FAST_MONEY_SETS, scoreFastMoneyGuess, isFastMoneyDuplicate } = fastmoney
 const AVATARS = ['😎', '🔥', '🦊', '🐼', '🐸', '🦁', '🦄', '🐙', '👑', '⚡', '🎯', '🍕', '🌮', '🎸', '🚀', '💎'];
 
 const DEFAULT_DECK = {
-  title: defaultDeckJson?.title || 'SURVEY SHOWDOWN — LIVE',
+  title: defaultDeckJson?.title || 'Friends And Feud',
   teamNames:
     Array.isArray(defaultDeckJson?.teamNames) && defaultDeckJson.teamNames.length === 2
       ? defaultDeckJson.teamNames
@@ -134,6 +134,9 @@ export class GameRoom extends DurableObject {
     if (rows.length) {
       try {
         this.room = JSON.parse(rows[0].value);
+        if (this.room && /^SURVEY SHOWDOWN/i.test(this.room.title || '')) {
+          this.room.title = 'Friends And Feud';
+        }
       } catch {
         this.room = null;
       }
