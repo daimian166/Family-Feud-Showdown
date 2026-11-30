@@ -237,9 +237,15 @@
     }
     .answer-bar .btn {
       padding: 0;
-      font-size: 26px;
       display: grid;
       place-items: center;
+    }
+    .answer-bar .send-tri {
+      width: 24px;
+      height: 24px;
+      display: block;
+      transform: translateX(1.5px);
+      filter: drop-shadow(0 2px 3px rgba(0, 12, 48, 0.55));
     }
 
     .avatar-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
@@ -1237,7 +1243,11 @@
           <label class="lbl">${labelText}</label>
           <div class="answer-bar">
             <input class="input" id="ansInput" maxlength="65" placeholder="${placeholderText}" autocomplete="off" required />
-            <button class="btn" type="submit" title="Submit">↑</button>
+            <button class="btn" type="submit" title="Submit Answer" aria-label="Submit Answer">
+              <svg class="send-tri" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6.2 4.3c-1.1-.65-2.5.14-2.5 1.42v12.56c0 1.28 1.4 2.07 2.5 1.42l11.2-6.28c1.14-.64 1.14-2.2 0-2.84L6.2 4.3z"/>
+              </svg>
+            </button>
           </div>
           ${timerBarHtml()}
         `;
