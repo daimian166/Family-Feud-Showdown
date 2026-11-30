@@ -1308,6 +1308,8 @@
 
       <div id="turnSpotlightBar" class="turn-spotlight hidden"></div>
 
+      <div id="liveQuestionCard" class="q-card hidden"></div>
+
       <div id="mainContent"></div>
 
       <!-- Team Members & Live Turn Order Card -->
@@ -2474,23 +2476,58 @@
         `;
       }
 
-      function questionBoxHtml() {
+      function renderLiveQuestion() {
+        const el = $('liveQuestionCard');
+        if (!el || !state) return;
+        const ph = state.phase;
+        const boardPhases = ph === 'FACEOFF' || ph === 'PLAY_OR_PASS' || ph === 'MAIN_ROUND' || ph === 'STEAL' || ph === 'ROUND_END';
         const r = state.round;
-        if (!r) return '';
-        const revealedChips = r.answers
-          .filter(a => a.revealed && a.text)
-          .map(a => `<span class="rev-chip">${esc(a.text)} · ${a.points}</span>`)
-          .join('');
-        const qHtml = r.questionRevealed && r.question
-          ? `<div class="q">${esc(r.question)}</div>`
-          : `<div class="q" style="color:var(--cyan)">🎤 Listen to the Host!</div>`;
-        return `
-          <div class="q-card">
-            <div class="meta">Round ${state.roundIndex + 1} of ${state.totalRounds}${r.multiplier > 1 ? ` • ${r.multiplier}× Points` : ''}</div>
-            ${qHtml}
-            ${revealedChips ? `<div class="rev-list">${revealedChips}</div>` : ''}
-          </div>
-        `;
+        const fm = state.fastMoney;
+
+        // Board rounds: ONLY display on player phones when shown on the main TV board (r.questionRevealed && r.question)
+        if (boardPhases && r && r.questionRevealed && r.question) {
+          const revealedChips = (r.answers || [])
+            .filter(a => a.revealed && a.text)
+            .map(a => `<span class="rev-chip">${esc(a.text)} · ${a.points}</span>`)
+            .join('');
+          const metaTxt = `📺 On TV • Round ${state.roundIndex + 1} of ${state.totalRounds}${r.multiplier > 1 ? ` • ${r.multiplier}× Points` : ''}`;
+          const qKey = `board:${state.roundIndex}:${r.question}:${revealedChips}`;
+          if (el.dataset.qkey !== qKey) {
+            el.dataset.qkey = qKey;
+            el.classList.remove('hidden');
+            el.innerHTML = `
+              <div class="meta">${esc(metaTxt)}</div>
+              <div class="q">${esc(r.question)}</div>
+              ${revealedChips ? `<div class="rev-list">${revealedChips}</div>` : ''}
+            `;
+          }
+          return;
+        }
+
+        // Fast Money: ONLY display on player phones when shown on the main TV Fast Money banner
+        const fmShownOnTv = (ph === 'FAST_MONEY_PLAY' || (ph === 'FAST_MONEY_REVEAL' && (fm?.revealStep || 0) >= 1))
+          && Boolean(fm?.activePromptText);
+        if (fmShownOnTv) {
+          const totalQ = fm.promptCount || fm.prompts?.length || 5;
+          const qNum = (fm.activePromptIndex ?? fm.currentIndex ?? 0) + 1;
+          const metaTxt = `📺 On TV • Fast Money Question ${qNum} of ${totalQ}`;
+          const qKey = `fm:${ph}:${qNum}:${fm.activePromptText}`;
+          if (el.dataset.qkey !== qKey) {
+            el.dataset.qkey = qKey;
+            el.classList.remove('hidden');
+            el.innerHTML = `
+              <div class="meta">${esc(metaTxt)}</div>
+              <div class="q">${esc(fm.activePromptText)}</div>
+            `;
+          }
+          return;
+        }
+
+        if (el.dataset.qkey !== 'hidden') {
+          el.dataset.qkey = 'hidden';
+          el.classList.add('hidden');
+          el.innerHTML = '';
+        }
       }
 
       function renderAnswerForm(container, labelText, placeholderText, onSubmit) {
@@ -2565,6 +2602,7 @@
         $('pBank').textContent = state.bank;
         renderTeamVipDock(p);
         renderTurnAndRoster(p);
+        renderLiveQuestion();
 
         const root = $('mainContent');
         const phaseKey = `${state.phase}:${state.activePlayerId}:${state.pendingGuess ? state.pendingGuess.timestamp : ''}:${state.fastMoney?.currentIndex ?? ''}:${state.roundIndex}`;
@@ -2682,7 +2720,6 @@
         }
 
         if (state.pendingGuess && (state.phase === 'FACEOFF' || state.phase === 'MAIN_ROUND' || state.phase === 'STEAL')) {
-          root.innerHTML = questionBoxHtml();
           const pg = state.pendingGuess;
           const card = document.createElement('div');
           card.className = 'card accent-gold';
@@ -2700,7 +2737,6 @@
         }
 
         if (state.phase === 'FACEOFF') {
-          root.innerHTML = questionBoxHtml();
           const card = document.createElement('div');
           card.className = `card ${teamClass}`;
           const inFaceoff = state.faceoff.pair.includes(p.id);
@@ -2772,7 +2808,6 @@
         }
 
         if (state.phase === 'PLAY_OR_PASS') {
-          root.innerHTML = questionBoxHtml();
           const card = document.createElement('div');
           card.className = `card ${teamClass}`;
           if (p.team === state.faceoff.winnerTeam) {
@@ -2801,7 +2836,6 @@
         }
 
         if (state.phase === 'MAIN_ROUND') {
-          root.innerHTML = questionBoxHtml();
           const card = document.createElement('div');
           card.className = `card ${teamClass}`;
           const active = playerById(state.activePlayerId);
@@ -2829,7 +2863,6 @@
         }
 
         if (state.phase === 'STEAL') {
-          root.innerHTML = questionBoxHtml();
           const card = document.createElement('div');
           card.className = `card ${teamClass}`;
           const stealTeam = state.controlTeam === 0 ? 1 : 0;
@@ -2865,7 +2898,6 @@
         }
 
         if (state.phase === 'ROUND_END') {
-          root.innerHTML = questionBoxHtml();
           const card = document.createElement('div');
           const wTeam = state.round?.awardedTo;
           const wonRound = wTeam !== null && wTeam === p.team;
@@ -2974,7 +3006,6 @@
                 card.innerHTML = `
                   <div style="text-align:center">
                     <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--green)">✓ ANSWER #${qNum} LOCKED IN</div>
-                    <h2 style="margin-top:6px;color:#fff">Question ${qNum}: ${esc(fm.activePromptText || '')}</h2>
                     <p style="color:var(--cyan);font-weight:700;margin:8px 0 0">⏳ Waiting for ${esc(otherName)} to lock in...</p>
                   </div>`;
               } else {
@@ -2985,8 +3016,7 @@
                     : `Score ${goalPts}+ combined pts for a +${bonusPts} comeback bonus! Answers stay hidden until tally.`);
                 card.innerHTML = `
                   <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ ${isTie ? 'TIE-BREAKER' : 'FAST MONEY'} • QUESTION ${qNum} OF ${totalQ}</div>
-                  <h2 style="margin-top:6px;color:#fff">Question ${qNum}: ${esc(fm.activePromptText || '')}</h2>
-                  <p style="margin:4px 0 8px;font-size:12px;color:var(--muted)">${subNote}</p>
+                  <p style="margin:6px 0 8px;font-size:12px;color:var(--muted)">${subNote}</p>
                   ${myWarn ? `<div class="err" style="margin-bottom:8px">🚨 ${esc(myWarn)}</div>` : ''}
                 `;
                 renderAnswerForm(card, isSolo && fm.p1Locked ? `2nd Answer for Q${qNum}` : `Your Answer for Q${qNum}`, 'Type fast...', txt => send({ type: 'submit_answer', text: txt }));
@@ -3000,7 +3030,6 @@
               card.innerHTML = `
                 <div style="text-align:center">
                   <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ ${isTie ? 'TIE-BREAKER' : 'FAST MONEY'} • QUESTION ${qNum} OF ${totalQ}</div>
-                  <h2 style="margin-top:6px;color:#fff">Question ${qNum}: ${esc(fm.activePromptText || '')}</h2>
                   <p style="color:var(--muted);margin:8px 0 0">${p1Obj ? esc(p1Obj.name) : 'Player 1'} (${fm.p1Locked ? '✓ Locked' : '⏳ Typing'}) &amp; ${p2Obj ? esc(p2Obj.name) : 'Player 2'} (${fm.p2Locked ? '✓ Locked' : '⏳ Typing'})</p>
                   ${nextNote}
                 </div>`;
@@ -3014,7 +3043,7 @@
                   <div style="font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;color:var(--neon-gold);margin:6px 0">
                     ${esc(state.teamNames[0])}: ${fm.runningP1Total || 0} &nbsp;—&nbsp; ${esc(state.teamNames[1])}: ${fm.runningP2Total || 0}
                   </div>
-                  <p style="color:var(--muted);margin:0">${fm.activePromptText ? esc(fm.activePromptText) : 'Watch the TV screen as the Host reveals each answer!'}</p>
+                  <p style="color:var(--muted);margin:0">Watch the TV screen as the Host reveals each answer!</p>
                 </div>`;
             } else {
               const running = fm.runningTotal || 0;
@@ -3023,7 +3052,7 @@
                   <h2>⚡ Fast Money Comeback Tally</h2>
                   <div style="font-family:'Oswald',sans-serif;font-size:34px;font-weight:700;color:${running >= goalPts ? 'var(--green)' : 'var(--neon-gold)'};margin:4px 0">${running} / ${goalPts}</div>
                   <p style="font-size:12px;font-weight:800;color:${running >= goalPts ? 'var(--green)' : 'var(--cyan)'};margin:0 0 6px">${running >= goalPts ? `🎉 +${bonusPts} BONUS POINTS EARNED!` : `Hit ${goalPts} pts for a +${bonusPts} pt bonus!`}</p>
-                  <p style="color:var(--muted);margin:0">${fm.activePromptText ? esc(fm.activePromptText) : 'Watch the TV screen as the Host reveals each answer!'}</p>
+                  <p style="color:var(--muted);margin:0">Watch the TV screen as the Host reveals each answer!</p>
                 </div>`;
             }
             root.appendChild(card);
