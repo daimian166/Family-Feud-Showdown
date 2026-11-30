@@ -235,7 +235,7 @@
     ];
 
     let rosterMode = '5v5'; // '1v1' | '5v5'
-    let nsfwTestEnabled = false;
+    let nsfwTestMode = 'off'; // 'off' | 'mix' | 'only'
     let currentCode = '';
     let currentPin = '';
     let currentSpecs = [];
@@ -533,7 +533,7 @@
             if (connected.length >= currentSpecs.length && connected.every(p => p.ready) && !sentStart) {
               sentStart = true;
               const roundCount = targetMode === '5v5' ? 8 : 1;
-              ws.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { roundCount, enableFastMoney: true, enableNsfw: nsfwTestEnabled } }));
+              ws.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { roundCount, enableFastMoney: true, nsfwMode: nsfwTestMode } }));
               setTimeout(() => {
                 ws.send(JSON.stringify({ type: 'host_action', action: 'start_game', skipIntro: true }));
               }, 100);
@@ -671,12 +671,13 @@
     document.getElementById('newTestBtn').onclick = () => loadStudio({ stageMode: '' });
     document.getElementById('stage5v5Btn').onclick = () => loadStudio({ stageMode: '5v5' });
     document.getElementById('toggleNsfwTestBtn').onclick = () => {
-      nsfwTestEnabled = !nsfwTestEnabled;
+      const order = ['off', 'mix', 'only'];
+      nsfwTestMode = order[(order.indexOf(nsfwTestMode) + 1) % order.length];
       const b = document.getElementById('toggleNsfwTestBtn');
-      b.textContent = nsfwTestEnabled ? '🌶️ NSFW: ON' : '🌶️ NSFW: OFF';
-      b.style.background = nsfwTestEnabled ? '#e11d48' : '';
+      b.textContent = nsfwTestMode === 'only' ? '🔥🔥 18+ ONLY' : (nsfwTestMode === 'mix' ? '🌶️ NSFW MIX' : '🌶️ NSFW: OFF');
+      b.style.background = nsfwTestMode === 'only' ? '#be123c' : (nsfwTestMode === 'mix' ? '#9d174d' : '');
       if (watcherWs && watcherWs.readyState === 1) {
-        watcherWs.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { enableNsfw: nsfwTestEnabled } }));
+        watcherWs.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { nsfwMode: nsfwTestMode } }));
       }
     };
     document.getElementById('stageFastMoneyBtn').onclick = () => loadStudio({ stageMode: 'fastmoney' });

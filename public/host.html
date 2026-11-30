@@ -675,8 +675,14 @@
           <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700">
             <input type="checkbox" id="hFastMoneyChk" /> Enable Fast Money Finale
           </label>
-          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:800;color:#fda4af">
-            <input type="checkbox" id="hNsfwChk" /> 🌶️ NSFW Mode (18+ After Dark)
+          <label class="lbl" style="color:#fda4af;margin-top:10px">🌶️ 18+ Content / Heat Level</label>
+          <select class="input" id="hNsfwSel" style="padding:8px;border-color:rgba(251,113,133,0.5)">
+            <option value="off">Clean (Family / Standard)</option>
+            <option value="mix">🌶️ Spicy Mix (50% NSFW + 50% Classic)</option>
+            <option value="only">🔥🔥 After Dark Only (100% 18+ Unhinged)</option>
+          </select>
+          <label id="hSipWrap" style="display:none;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:800;color:#fde68a">
+            <input type="checkbox" id="hSipChk" /> 🍻 Sip on Strike (Drink Penalty Rule)
           </label>
           <label class="lbl">Show Title</label>
           <input class="input" id="hTitleInp" maxlength="44" style="padding:8px 10px" />
@@ -1202,7 +1208,10 @@
         // Settings sync
         $('hRoundsSel').value = String(state.settings.roundCount);
         $('hFastMoneyChk').checked = !!state.settings.enableFastMoney;
-        if ($('hNsfwChk')) $('hNsfwChk').checked = !!state.settings.enableNsfw;
+        const hMode = state.settings.nsfwMode || (state.settings.enableNsfw ? 'mix' : 'off');
+        if ($('hNsfwSel')) $('hNsfwSel').value = hMode;
+        if ($('hSipWrap')) $('hSipWrap').style.display = hMode !== 'off' ? 'flex' : 'none';
+        if ($('hSipChk')) $('hSipChk').checked = !!state.settings.sipOnStrike;
         if ($('hTitleInp') !== document.activeElement) $('hTitleInp').value = state.title;
         if ($('hBlueInp') !== document.activeElement) $('hBlueInp').value = state.teamNames[0];
         if ($('hGoldInp') !== document.activeElement) $('hGoldInp').value = state.teamNames[1];
@@ -1238,7 +1247,8 @@
 
       $('hRoundsSel').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
       $('hFastMoneyChk').onchange = e => sendHost('update_settings', { settings: { enableFastMoney: e.target.checked } });
-      $('hNsfwChk').onchange = e => sendHost('update_settings', { settings: { enableNsfw: e.target.checked } });
+      $('hNsfwSel').onchange = e => sendHost('update_settings', { settings: { nsfwMode: e.target.value } });
+      $('hSipChk').onchange = e => sendHost('update_settings', { settings: { sipOnStrike: e.target.checked } });
       $('hTitleInp').oninput = e => sendHost('update_settings', { title: e.target.value });
       $('hBlueInp').oninput = e => sendHost('update_settings', { teamNames: [e.target.value, $('hGoldInp').value] });
       $('hGoldInp').oninput = e => sendHost('update_settings', { teamNames: [$('hBlueInp').value, e.target.value] });
