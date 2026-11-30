@@ -94,6 +94,34 @@
       will-change: transform;
     }
 
+    /* ================= 18+ AFTER DARK NEON VELVET STAGE THEME ================= */
+    body.after-dark .studio-wall {
+      background:
+        radial-gradient(ellipse 80% 55% at 50% 45%, #5b0d3b 0%, #260624 55%, #0c0212 100%);
+    }
+
+    body.after-dark .led-matrix {
+      background-image:
+        radial-gradient(circle, rgba(251, 113, 133, 0.42) 0 4px, rgba(190, 24, 93, 0.16) 5px 8px, transparent 9px);
+    }
+
+    body.after-dark .laser-beam {
+      background:
+        linear-gradient(90deg, transparent 0%, rgba(244, 63, 94, 0.28) 28%, rgba(255, 228, 236, 0.72) 50%, rgba(217, 70, 239, 0.28) 72%, transparent 100%);
+    }
+
+    body.after-dark .board-stadium-ring {
+      background-color: #1f0524;
+      border-color: #ff4d8d;
+      box-shadow:
+        0 0 0 4px #831843,
+        0 0 42px rgba(255, 77, 141, 0.9),
+        inset 0 0 0 6px #701a45,
+        inset 0 0 0 11px #ff4d8d,
+        inset 0 0 34px rgba(244, 63, 94, 0.68),
+        0 26px 64px rgba(0, 0, 0, 0.88);
+    }
+
     .laser-beam.l1 {
       left: 10%;
       transform: rotate(24deg);
@@ -2421,8 +2449,15 @@
             <label style="display:flex;align-items:center;gap:7px">
               <input type="checkbox" id="lobbyFastMoneyCheck" checked /> Fast Money Finale
             </label>
-            <label style="display:flex;align-items:center;gap:7px;color:#fda4af">
-              <input type="checkbox" id="lobbyNsfwCheck" /> 🌶️ NSFW Mode
+            <label style="color:#fda4af">Heat
+              <select id="lobbyNsfwSelect" style="border-color:rgba(251,113,133,0.55);color:#ffe4e6">
+                <option value="off">Clean (Standard)</option>
+                <option value="mix">🌶️ Spicy Mix (50/50)</option>
+                <option value="only">🔥🔥 18+ Unhinged Only</option>
+              </select>
+            </label>
+            <label id="lobbySipWrap" style="display:none;align-items:center;gap:7px;color:#fde68a">
+              <input type="checkbox" id="lobbySipCheck" /> 🍻 Sip on Strike
             </label>
           </div>
           <button class="play-cta" id="lobbyStartBtn" disabled>Waiting for players...</button>
@@ -3223,8 +3258,15 @@
         }
         lastGuessSeenAt = g.timestamp;
         clearTimeout(guessBannerTimeout);
-        // No toast for misses — the centered red [X] overlay + Wrong Buzzer already handle it!
+        // No toast for misses unless Sip on Strike party rule is active!
         if (g.outcome === 'miss' || g.outcome === 'steal_fail') {
+          if (state.settings?.sipOnStrike) {
+            banner.className = 'guess-toast visible';
+            renderGuessAvatar(g.playerId, g.playerName);
+            $('guessBannerText').textContent = `🍻 STRIKE! ${g.playerName} whiffed — TAKE A SIP!`;
+            guessBannerTimeout = setTimeout(() => banner.classList.remove('visible'), 3400);
+            return;
+          }
           banner.classList.remove('visible');
           return;
         }
@@ -3298,7 +3340,10 @@
 
         $('lobbyRoundsSelect').value = String(state.settings.roundCount);
         $('lobbyFastMoneyCheck').checked = !!state.settings.enableFastMoney;
-        if ($('lobbyNsfwCheck')) $('lobbyNsfwCheck').checked = !!state.settings.enableNsfw;
+        const curNsfwMode = state.settings.nsfwMode || (state.settings.enableNsfw ? 'mix' : 'off');
+        if ($('lobbyNsfwSelect')) $('lobbyNsfwSelect').value = curNsfwMode;
+        if ($('lobbySipWrap')) $('lobbySipWrap').style.display = curNsfwMode !== 'off' ? 'flex' : 'none';
+        if ($('lobbySipCheck')) $('lobbySipCheck').checked = !!state.settings.sipOnStrike;
 
         const btn = $('lobbyStartBtn');
         const livePlayers = state.players.filter(p => p.connected);
@@ -3809,7 +3854,14 @@
         // Show Options & Remake Lobby buttons ONLY on the starting Lobby screen; auto-close drawer once show starts
         $('openHostDrawerBtn').style.display = isLobby ? 'inline-flex' : 'none';
         $('remakeLobbyBtn').style.display = isLobby ? 'inline-flex' : 'none';
-        if ($('nsfwHudBadge')) $('nsfwHudBadge').style.display = state.settings?.enableNsfw ? 'inline-flex' : 'none';
+        const activeNsfwMode = state.settings?.nsfwMode || (state.settings?.enableNsfw ? 'mix' : 'off');
+        document.body.classList.toggle('after-dark', activeNsfwMode !== 'off');
+        if ($('nsfwHudBadge')) {
+          $('nsfwHudBadge').style.display = activeNsfwMode !== 'off' ? 'inline-flex' : 'none';
+          $('nsfwHudBadge').textContent = activeNsfwMode === 'only'
+            ? `🔥🔥 18+ UNHINGED${state.settings?.sipOnStrike ? ' • 🍻 SIP' : ''}`
+            : `🌶️ SPICY MIX${state.settings?.sipOnStrike ? ' • 🍻 SIP' : ''}`;
+        }
         if (!isLobby) $('hostDrawerBackdrop').classList.remove('open');
         if ($('deckCountNote')) $('deckCountNote').textContent = `Loaded deck: ${state.deckSize || 0} questions`;
 
@@ -3848,7 +3900,8 @@
       $('skipIntroTvBtn').onclick = () => sendHost('skip_intro');
       $('lobbyRoundsSelect').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
       $('lobbyFastMoneyCheck').onchange = e => sendHost('update_settings', { settings: { enableFastMoney: e.target.checked } });
-      $('lobbyNsfwCheck').onchange = e => sendHost('update_settings', { settings: { enableNsfw: e.target.checked } });
+      $('lobbyNsfwSelect').onchange = e => sendHost('update_settings', { settings: { nsfwMode: e.target.value } });
+      $('lobbySipCheck').onchange = e => sendHost('update_settings', { settings: { sipOnStrike: e.target.checked } });
 
       $('boardNextBtn').onclick = () => sendHost('next_round');
       $('fmActionBtn').onclick = () => {

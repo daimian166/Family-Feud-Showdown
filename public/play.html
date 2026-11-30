@@ -53,6 +53,16 @@
       opacity: 0.7;
     }
 
+    body.after-dark {
+      background:
+        radial-gradient(ellipse 100% 60% at 50% 0%, #610d3f 0%, #260624 48%, #0b0211 100%);
+    }
+
+    body.after-dark::before {
+      background-image:
+        radial-gradient(circle, rgba(251, 113, 133, 0.36) 0 3px, rgba(190, 24, 93, 0.12) 4px 7px, transparent 8px);
+    }
+
     button,
     input,
     select {
@@ -2591,6 +2601,9 @@
         const p = me();
         if (!state || !p) return;
 
+        const isAfterDark = (state.settings?.nsfwMode && state.settings.nsfwMode !== 'off') || !!state.settings?.enableNsfw;
+        document.body.classList.toggle('after-dark', isAfterDark);
+
         const lg = state.lastGuess;
         if (lastSeenGuessTs === null) {
           lastSeenGuessTs = lg ? lg.timestamp : 0;
@@ -2602,6 +2615,20 @@
               showToast(`✦ On the board! +${lg.points} pts!`);
             } else if (lg.outcome === 'miss' || lg.outcome === 'steal_fail') {
               triggerPhoneFlash('miss');
+              if (state.settings?.sipOnStrike) {
+                const SIP_LINES = [
+                  '🍻 STRIKE! Take a sip — that answer was tragic!',
+                  '🥃 RED [X]! Drink up while your brain reboots!',
+                  '🍺 Survey says: NOPE. Take a sip!',
+                  '🍸 Whiffed it! Penalty sip for you!'
+                ];
+                showToast(SIP_LINES[Math.floor(Math.random() * SIP_LINES.length)], 'warn');
+              }
+            }
+          } else if ((lg.outcome === 'miss' || lg.outcome === 'steal_fail') && state.settings?.sipOnStrike) {
+            const missPl = playerById(lg.playerId);
+            if (missPl && missPl.team === p.team) {
+              showToast(`🍻 TEAM STRIKE! ${missPl.name} whiffed — take a sip!`, 'warn');
             }
           }
         }

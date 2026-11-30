@@ -10,7 +10,7 @@ const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 
 const { matchAnswer } = require('./lib/matcher');
-const { FAST_MONEY_SETS, isRoundAdult, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
+const { FAST_MONEY_SETS, isRoundAdult, normalizeNsfwMode, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -109,18 +109,23 @@ function roundMultiplierForSlot(slotIndex, totalRounds) {
   return 3;
 }
 
-function pickBalancedRounds(allRounds, count, usedHistory = [], enableNsfw = false) {
+function pickBalancedRounds(allRounds, count, usedHistory = [], nsfwModeOrBool = 'off') {
+  const mode = normalizeNsfwMode(nsfwModeOrBool);
   const n = Math.max(1, Math.min(allRounds.length, count));
   const usedSet = new Set((Array.isArray(usedHistory) ? usedHistory : []).map(q => String(q || '').trim().toLowerCase()).filter(Boolean));
   const custom = shuffleArray(allRounds.filter(r => r.isCustom));
-  const bankAll = allRounds.filter(r => !r.isCustom && (enableNsfw || !isRoundAdult(r)));
+  const bankAll = allRounds.filter(r => {
+    if (r.isCustom) return false;
+    if (mode === 'off') return !isRoundAdult(r);
+    if (mode === 'only') return isRoundAdult(r);
+    return true;
+  });
 
   const picked = custom.slice(0, n).map(cloneRound);
   let needed = n - picked.length;
 
   if (needed > 0 && bankAll.length > 0) {
-    if (enableNsfw) {
-      // Blend ~50% single-word NSFW pack + ~50% spicy/classic surveys so flipping NSFW ON hits immediately!
+    if (mode !== 'off') {
       const nsfwAll = bankAll.filter(r => r.nsfw);
       const otherAll = bankAll.filter(r => !r.nsfw);
       let freshNsfw = shuffleArray(nsfwAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
@@ -133,7 +138,11 @@ function pickBalancedRounds(allRounds, count, usedHistory = [], enableNsfw = fal
         const foSet = new Set(freshOther.map(r => r.question));
         freshOther = [...freshOther, ...shuffleArray(otherAll.filter(r => !foSet.has(r.question)))];
       }
-      const nsfwQuota = Math.min(freshNsfw.length, Math.ceil(needed * 0.5));
+      // 'only': 100% from the 80 CAH single-word NSFW pack (falling back to spicy adult TV questions only if needed > 80)
+      // 'mix': 50% from the 80 single-word NSFW pack + 50% from the rest of the deck
+      const nsfwQuota = mode === 'only'
+        ? Math.min(freshNsfw.length, needed)
+        : Math.min(freshNsfw.length, Math.ceil(needed * 0.5));
       const otherQuota = Math.min(freshOther.length, needed - nsfwQuota);
       const blended = shuffleArray([
         ...freshNsfw.slice(0, nsfwQuota),
@@ -202,11 +211,13 @@ function createRoom(requestedCode, requestedPin) {
       faceoffSeconds: 15,
       stealSeconds: 25,
       enableFastMoney: true,
-      enableNsfw: false
+      enableNsfw: false,
+      nsfwMode: 'off',
+      sipOnStrike: false
     },
     deck: DEFAULT_DECK.rounds.map(cloneRound),
     usedQuestions: [],
-    rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, [], false),
+    rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, [], 'off'),
     roundIndex: 0,
     scores: [0, 0],
     strikes: 0,
@@ -977,7 +988,7 @@ function recordUsedQuestions(room, list) {
 function startFastMoneyPick(room, team, mode = 'comeback') {
   stopTimers(room);
   const setIndex = randIndex(FAST_MONEY_SETS.length);
-  const set = pickFastMoneyPrompts(room.deck, room.rounds, 5, room.usedQuestions, !!room.settings.enableNsfw);
+  const set = pickFastMoneyPrompts(room.deck, room.rounds, 5, room.usedQuestions, room.settings.nsfwMode || room.settings.enableNsfw);
   recordUsedQuestions(room, set.map(p => p.prompt));
   let p1 = null;
   let p2 = null;
@@ -1284,7 +1295,7 @@ function resetToLobby(room) {
   room.scores = [0, 0];
   room.strikes = 0;
   room.roundIndex = 0;
-  room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
+  room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, room.settings.nsfwMode || room.settings.enableNsfw);
   room.controlTeam = null;
   room.activePlayerId = null;
   room.lastGuess = null;
@@ -1328,7 +1339,7 @@ function handleHostAction(room, msg) {
       const livePlayers = room.players.filter(p => p.connected);
       if (livePlayers.length === 0 || !livePlayers.every(p => p.ready)) return;
       room.scores = [0, 0];
-      room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
+      room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, room.settings.nsfwMode || room.settings.enableNsfw);
       recordUsedQuestions(room, room.rounds.map(r => r.question));
       room.turnCursor = [0, 0];
       room.faceoffCursor = [0, 0];
@@ -1364,7 +1375,7 @@ function handleHostAction(room, msg) {
         if (msg.settings.roundCount !== undefined) {
           room.settings.roundCount = Math.max(1, Math.min(room.deck.length, Number(msg.settings.roundCount) || 8));
           if (room.phase === 'LOBBY') {
-            room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
+            room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, room.settings.nsfwMode || room.settings.enableNsfw);
           }
         }
         if (msg.settings.turnSeconds !== undefined) {
@@ -1379,14 +1390,24 @@ function handleHostAction(room, msg) {
         if (msg.settings.enableFastMoney !== undefined) {
           room.settings.enableFastMoney = !!msg.settings.enableFastMoney;
         }
-        if (msg.settings.enableNsfw !== undefined) {
-          const nextNsfw = !!msg.settings.enableNsfw;
-          if (room.settings.enableNsfw !== nextNsfw) {
-            room.settings.enableNsfw = nextNsfw;
-            if (room.phase === 'LOBBY') {
-              room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, nextNsfw);
-            }
+        if (msg.settings.nsfwMode !== undefined || msg.settings.enableNsfw !== undefined) {
+          const nextMode = msg.settings.nsfwMode !== undefined
+            ? normalizeNsfwMode(msg.settings.nsfwMode)
+            : (msg.settings.enableNsfw ? 'mix' : 'off');
+          const prevMode = normalizeNsfwMode(room.settings.nsfwMode ?? room.settings.enableNsfw);
+          room.settings.nsfwMode = nextMode;
+          room.settings.enableNsfw = nextMode !== 'off';
+          if (nextMode === 'off' && msg.settings.sipOnStrike === undefined) {
+            room.settings.sipOnStrike = false;
+          } else if (nextMode === 'only' && prevMode === 'off' && msg.settings.sipOnStrike === undefined) {
+            room.settings.sipOnStrike = true;
           }
+          if (prevMode !== nextMode && room.phase === 'LOBBY') {
+            room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, nextMode);
+          }
+        }
+        if (msg.settings.sipOnStrike !== undefined) {
+          room.settings.sipOnStrike = !!msg.settings.sipOnStrike;
         }
       }
       broadcastState(room);
@@ -1397,7 +1418,7 @@ function handleHostAction(room, msg) {
         room.deck = msg.rounds.map(cloneRound);
         room.settings.roundCount = Math.min(room.settings.roundCount, room.deck.length);
         if (room.phase === 'LOBBY') {
-          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
+          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, room.settings.nsfwMode || room.settings.enableNsfw);
         }
         broadcastState(room);
       }
@@ -1416,7 +1437,7 @@ function handleHostAction(room, msg) {
         const customRound = cloneRound({ question: q, multiplier: mult, isCustom: true, answers: cleaned });
         room.deck.unshift(customRound);
         if (room.phase === 'LOBBY') {
-          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
+          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, room.settings.nsfwMode || room.settings.enableNsfw);
         }
         broadcastState(room);
       }

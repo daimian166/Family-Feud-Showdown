@@ -4,7 +4,7 @@ import fastmoney from '../lib/fastmoney.js';
 import defaultDeckJson from '../survey_showdown_party_questions.json';
 
 const { matchAnswer } = matcher;
-const { FAST_MONEY_SETS, isRoundAdult, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = fastmoney;
+const { FAST_MONEY_SETS, isRoundAdult, normalizeNsfwMode, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = fastmoney;
 
 const AVATARS = ['😎', '🔥', '🦊', '🐼', '🐸', '🦁', '🦄', '🐙', '👑', '⚡', '🎯', '🍕', '🌮', '🎸', '🚀', '💎'];
 
@@ -73,17 +73,23 @@ function cloneRound(r) {
   };
 }
 
-function pickBalancedRounds(allRounds, count, usedHistory = [], enableNsfw = false) {
+function pickBalancedRounds(allRounds, count, usedHistory = [], nsfwModeOrBool = 'off') {
+  const mode = normalizeNsfwMode(nsfwModeOrBool);
   const n = Math.max(1, Math.min(allRounds.length, count));
   const usedSet = new Set((Array.isArray(usedHistory) ? usedHistory : []).map(q => String(q || '').trim().toLowerCase()).filter(Boolean));
   const custom = shuffleArray(allRounds.filter(r => r.isCustom));
-  const bankAll = allRounds.filter(r => !r.isCustom && (enableNsfw || !isRoundAdult(r)));
+  const bankAll = allRounds.filter(r => {
+    if (r.isCustom) return false;
+    if (mode === 'off') return !isRoundAdult(r);
+    if (mode === 'only') return isRoundAdult(r);
+    return true;
+  });
 
   const picked = custom.slice(0, n).map(cloneRound);
   let needed = n - picked.length;
 
   if (needed > 0 && bankAll.length > 0) {
-    if (enableNsfw) {
+    if (mode !== 'off') {
       const nsfwAll = bankAll.filter(r => r.nsfw);
       const otherAll = bankAll.filter(r => !r.nsfw);
       let freshNsfw = shuffleArray(nsfwAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
@@ -96,7 +102,9 @@ function pickBalancedRounds(allRounds, count, usedHistory = [], enableNsfw = fal
         const foSet = new Set(freshOther.map(r => r.question));
         freshOther = [...freshOther, ...shuffleArray(otherAll.filter(r => !foSet.has(r.question)))];
       }
-      const nsfwQuota = Math.min(freshNsfw.length, Math.ceil(needed * 0.5));
+      const nsfwQuota = mode === 'only'
+        ? Math.min(freshNsfw.length, needed)
+        : Math.min(freshNsfw.length, Math.ceil(needed * 0.5));
       const otherQuota = Math.min(freshOther.length, needed - nsfwQuota);
       const blended = shuffleArray([
         ...freshNsfw.slice(0, nsfwQuota),
@@ -161,14 +169,16 @@ export class GameRoom extends DurableObject {
         if (this.room && /^SURVEY SHOWDOWN/i.test(this.room.title || '')) {
           this.room.title = 'Friends And Feud';
         }
-        if (this.room && Array.isArray(this.room.deck) && !this.room.deck.some(r => r.nsfw)) {
+        if (this.room && Array.isArray(this.room.deck) && this.room.deck.filter(r => r.nsfw).length < 80) {
           const customs = this.room.deck.filter(r => r.isCustom).map(cloneRound);
           this.room.deck = [...customs, ...DEFAULT_DECK.rounds.map(cloneRound)];
-          if (this.room.settings && this.room.settings.enableNsfw === undefined) {
-            this.room.settings.enableNsfw = false;
+          if (this.room.settings) {
+            if (this.room.settings.enableNsfw === undefined) this.room.settings.enableNsfw = false;
+            if (!this.room.settings.nsfwMode) this.room.settings.nsfwMode = this.room.settings.enableNsfw ? 'mix' : 'off';
+            if (this.room.settings.sipOnStrike === undefined) this.room.settings.sipOnStrike = false;
           }
           if (this.room.phase === 'LOBBY') {
-            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings?.roundCount || 8, this.room.usedQuestions, !!this.room.settings?.enableNsfw);
+            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings?.roundCount || 8, this.room.usedQuestions, this.room.settings?.nsfwMode || 'off');
           }
         }
       } catch {
@@ -208,11 +218,13 @@ export class GameRoom extends DurableObject {
         faceoffSeconds: 15,
         stealSeconds: 25,
         enableFastMoney: true,
-        enableNsfw: false
+        enableNsfw: false,
+        nsfwMode: 'off',
+        sipOnStrike: false
       },
       deck: DEFAULT_DECK.rounds.map(cloneRound),
       usedQuestions: [],
-      rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, [], false),
+      rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, [], 'off'),
       roundIndex: 0,
       scores: [0, 0],
       strikes: 0,
@@ -987,7 +999,7 @@ export class GameRoom extends DurableObject {
   }
 
   startFastMoneyPick(team, mode = 'comeback') {
-    const set = pickFastMoneyPrompts(this.room.deck, this.room.rounds, 5, this.room.usedQuestions, !!this.room.settings.enableNsfw);
+    const set = pickFastMoneyPrompts(this.room.deck, this.room.rounds, 5, this.room.usedQuestions, this.room.settings.nsfwMode || this.room.settings.enableNsfw);
     this.recordUsedQuestions(set.map(p => p.prompt));
     this.room.fastMoneySetCursor++;
     let p1 = null;
@@ -1276,7 +1288,7 @@ export class GameRoom extends DurableObject {
     this.room.scores = [0, 0];
     this.room.strikes = 0;
     this.room.roundIndex = 0;
-    this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
+    this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, this.room.settings.nsfwMode || this.room.settings.enableNsfw);
     this.room.controlTeam = null;
     this.room.activePlayerId = null;
     this.room.lastGuess = null;
@@ -1302,7 +1314,7 @@ export class GameRoom extends DurableObject {
         const livePlayers = this.room.players.filter(p => p.connected);
         if (livePlayers.length === 0 || !livePlayers.every(p => p.ready)) return;
         this.room.scores = [0, 0];
-        this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
+        this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, this.room.settings.nsfwMode || this.room.settings.enableNsfw);
         this.recordUsedQuestions(this.room.rounds.map(r => r.question));
         this.room.turnCursor = [0, 0];
         this.room.faceoffCursor = [0, 0];
@@ -1338,20 +1350,30 @@ export class GameRoom extends DurableObject {
           if (msg.settings.roundCount !== undefined) {
             this.room.settings.roundCount = Math.max(1, Math.min(this.room.deck.length, Number(msg.settings.roundCount) || 8));
             if (this.room.phase === 'LOBBY') {
-              this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
+              this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, this.room.settings.nsfwMode || this.room.settings.enableNsfw);
             }
           }
           if (msg.settings.enableFastMoney !== undefined) {
             this.room.settings.enableFastMoney = !!msg.settings.enableFastMoney;
           }
-          if (msg.settings.enableNsfw !== undefined) {
-            const nextNsfw = !!msg.settings.enableNsfw;
-            if (this.room.settings.enableNsfw !== nextNsfw) {
-              this.room.settings.enableNsfw = nextNsfw;
-              if (this.room.phase === 'LOBBY') {
-                this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, nextNsfw);
-              }
+          if (msg.settings.nsfwMode !== undefined || msg.settings.enableNsfw !== undefined) {
+            const nextMode = msg.settings.nsfwMode !== undefined
+              ? normalizeNsfwMode(msg.settings.nsfwMode)
+              : (msg.settings.enableNsfw ? 'mix' : 'off');
+            const prevMode = normalizeNsfwMode(this.room.settings.nsfwMode ?? this.room.settings.enableNsfw);
+            this.room.settings.nsfwMode = nextMode;
+            this.room.settings.enableNsfw = nextMode !== 'off';
+            if (nextMode === 'off' && msg.settings.sipOnStrike === undefined) {
+              this.room.settings.sipOnStrike = false;
+            } else if (nextMode === 'only' && prevMode === 'off' && msg.settings.sipOnStrike === undefined) {
+              this.room.settings.sipOnStrike = true;
             }
+            if (prevMode !== nextMode && this.room.phase === 'LOBBY') {
+              this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, nextMode);
+            }
+          }
+          if (msg.settings.sipOnStrike !== undefined) {
+            this.room.settings.sipOnStrike = !!msg.settings.sipOnStrike;
           }
         }
         this.broadcastState();
@@ -1362,7 +1384,7 @@ export class GameRoom extends DurableObject {
           this.room.deck = msg.rounds.map(cloneRound);
           this.room.settings.roundCount = Math.min(this.room.settings.roundCount, this.room.deck.length);
           if (this.room.phase === 'LOBBY') {
-            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
+            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, this.room.settings.nsfwMode || this.room.settings.enableNsfw);
           }
           this.broadcastState();
         }
@@ -1381,7 +1403,7 @@ export class GameRoom extends DurableObject {
           const customRound = cloneRound({ question: q, multiplier: mult, isCustom: true, answers: cleaned });
           this.room.deck.unshift(customRound);
           if (this.room.phase === 'LOBBY') {
-            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
+            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, this.room.settings.nsfwMode || this.room.settings.enableNsfw);
           }
           this.broadcastState();
         }
