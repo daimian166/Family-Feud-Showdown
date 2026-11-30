@@ -4,7 +4,7 @@ import fastmoney from '../lib/fastmoney.js';
 import defaultDeckJson from '../survey_showdown_party_questions.json';
 
 const { matchAnswer } = matcher;
-const { FAST_MONEY_SETS, scoreFastMoneyGuess, isFastMoneyDuplicate } = fastmoney;
+const { FAST_MONEY_SETS, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = fastmoney;
 
 const AVATARS = ['😎', '🔥', '🦊', '🐼', '🐸', '🦁', '🦄', '🐙', '👑', '⚡', '🎯', '🍕', '🌮', '🎸', '🚀', '💎'];
 
@@ -136,6 +136,13 @@ export class GameRoom extends DurableObject {
         this.room = JSON.parse(rows[0].value);
         if (this.room && /^SURVEY SHOWDOWN/i.test(this.room.title || '')) {
           this.room.title = 'Friends And Feud';
+        }
+        if (this.room && Array.isArray(this.room.deck) && this.room.deck.filter(r => !r.isCustom).length < 100) {
+          const customs = this.room.deck.filter(r => r.isCustom).map(cloneRound);
+          this.room.deck = [...customs, ...DEFAULT_DECK.rounds.map(cloneRound)];
+          if (this.room.phase === 'LOBBY') {
+            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings?.roundCount || 8);
+          }
         }
       } catch {
         this.room = null;
@@ -936,7 +943,7 @@ export class GameRoom extends DurableObject {
   }
 
   startFastMoneyPick(team, mode = 'comeback') {
-    const set = FAST_MONEY_SETS[this.room.fastMoneySetCursor % FAST_MONEY_SETS.length];
+    const set = pickFastMoneyPrompts(this.room.deck, this.room.rounds, 5);
     this.room.fastMoneySetCursor++;
     let p1 = null;
     let p2 = null;

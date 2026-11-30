@@ -10,7 +10,7 @@ const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 
 const { matchAnswer } = require('./lib/matcher');
-const { FAST_MONEY_SETS, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
+const { FAST_MONEY_SETS, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -944,7 +944,7 @@ function advanceAfterRound(room) {
 function startFastMoneyPick(room, team, mode = 'comeback') {
   stopTimers(room);
   const setIndex = Math.floor(Math.random() * FAST_MONEY_SETS.length);
-  const set = FAST_MONEY_SETS[setIndex];
+  const set = pickFastMoneyPrompts(room.deck, room.rounds, 5);
   let p1 = null;
   let p2 = null;
   let p1Schedule = [];
