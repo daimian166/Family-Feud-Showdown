@@ -1850,7 +1850,12 @@ export class GameRoom extends DurableObject {
     }
 
     if (msg.type === 'play_or_pass' && this.room.phase === 'PLAY_OR_PASS') {
-      if (player.team === this.room.faceoff.winnerTeam) {
+      const wid = this.room.faceoff.winnerPlayerId || this.room.activePlayerId;
+      const wPlayer = wid ? this.findPlayer(wid) : null;
+      const allowedId = (wPlayer && wPlayer.connected)
+        ? wPlayer.id
+        : (this.getTeamPlayers(this.room.faceoff.winnerTeam)[0]?.id || wid);
+      if (player.id === allowedId) {
         const chosenTeam = msg.choice === 'pass' ? (this.room.faceoff.winnerTeam === 0 ? 1 : 0) : this.room.faceoff.winnerTeam;
         this.broadcastFX('music_intro_5s');
         await this.startMainRound(chosenTeam);
