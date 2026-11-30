@@ -2108,7 +2108,12 @@ wss.on('connection', ws => {
     }
 
     if (msg.type === 'play_or_pass' && room.phase === 'PLAY_OR_PASS') {
-      if (player.team === room.faceoff.winnerTeam) {
+      const wid = room.faceoff.winnerPlayerId || room.activePlayerId;
+      const wPlayer = wid ? findPlayer(room, wid) : null;
+      const allowedId = (wPlayer && wPlayer.connected)
+        ? wPlayer.id
+        : (getTeamPlayers(room, room.faceoff.winnerTeam)[0]?.id || wid);
+      if (player.id === allowedId) {
         const chosenTeam = msg.choice === 'pass' ? (room.faceoff.winnerTeam === 0 ? 1 : 0) : room.faceoff.winnerTeam;
         broadcastFX(room, 'music_intro_5s');
         startMainRound(room, chosenTeam);

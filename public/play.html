@@ -2822,11 +2822,18 @@
         if (state.phase === 'PLAY_OR_PASS') {
           const card = document.createElement('div');
           card.className = `card ${teamClass}`;
-          if (p.team === state.faceoff.winnerTeam) {
+          const wTeam = state.faceoff.winnerTeam;
+          const wid = state.faceoff.winnerPlayerId || state.activePlayerId;
+          const wPlayer = wid ? playerById(wid) : null;
+          const decider = (wPlayer && wPlayer.connected)
+            ? wPlayer
+            : (teamActivePlayers(wTeam)[0] || wPlayer);
+
+          if (decider && p.id === decider.id) {
             card.innerHTML = `
               <div style="text-align:center">
-                <h2 style="color:var(--neon-gold)">🏆 ${esc(state.teamNames[state.faceoff.winnerTeam])} Won!</h2>
-                <p style="color:var(--muted);font-size:13px">Play or pass this question?</p>
+                <h2 style="color:var(--neon-gold)">🏆 You Won the Face-Off!</h2>
+                <p style="color:var(--muted);font-size:13px">Play or pass this question for ${esc(state.teamNames[wTeam])}?</p>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
                   <button class="btn green" id="playBtn">▶ Play</button>
                   <button class="btn red" id="passBtn">⇄ Pass</button>
@@ -2835,12 +2842,26 @@
             root.appendChild(card);
             card.querySelector('#playBtn').onclick = () => send({ type: 'play_or_pass', choice: 'play' });
             card.querySelector('#passBtn').onclick = () => send({ type: 'play_or_pass', choice: 'pass' });
+          } else if (p.team === wTeam) {
+            const decAv = decider
+              ? (decider.photo
+                ? `<img src="${decider.photo}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon-orange)" />`
+                : `<span style="font-size:38px">${esc(decider.avatar)}</span>`)
+              : '<span style="font-size:38px">🏆</span>';
+            card.innerHTML = `
+              <div style="text-align:center">
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">FACE-OFF WON</div>
+                <div style="margin:8px 0">${decAv}</div>
+                <h3>${decider ? `${esc(decider.name)} Won the Face-Off!` : `${esc(state.teamNames[wTeam])} Won!`}</h3>
+                <p style="color:var(--muted);font-size:13px;margin:4px 0 0">Waiting for ${decider ? esc(decider.name) : 'your teammate'} to choose <strong>Play</strong> or <strong>Pass</strong>...</p>
+              </div>`;
+            root.appendChild(card);
           } else {
             card.innerHTML = `
               <div style="text-align:center">
                 <div style="font-size:38px">👀</div>
-                <h3>${esc(state.teamNames[state.faceoff.winnerTeam])} Won the Face-Off</h3>
-                <p style="color:var(--muted);font-size:13px;margin:0">Sit tight and watch — waiting to see if they Play or Pass...</p>
+                <h3>${esc(state.teamNames[wTeam])} Won the Face-Off</h3>
+                <p style="color:var(--muted);font-size:13px;margin:0">Waiting for ${decider ? esc(decider.name) : 'them'} to choose Play or Pass...</p>
               </div>`;
             root.appendChild(card);
           }
