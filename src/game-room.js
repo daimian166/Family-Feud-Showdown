@@ -165,6 +165,8 @@ export class GameRoom extends DurableObject {
       updatedAt: Date.now(),
       title: DEFAULT_DECK.title,
       teamNames: [...DEFAULT_DECK.teamNames],
+      teamHasPhoto: [false, false],
+      teamPhotoVer: [0, 0],
       logoData: '',
       settings: {
         roundCount: 8,
@@ -389,6 +391,7 @@ export class GameRoom extends DurableObject {
       hostOwner: room.hostOwner,
       title: room.title,
       teamNames: room.teamNames,
+      teamPhotos: [0, 1].map(t => (room.teamHasPhoto?.[t] ? `/api/photo/${room.code}/team_${t}?v=${room.teamPhotoVer?.[t] || 1}` : '')),
       logoData: room.logoData,
       settings: room.settings,
       phase: room.phase,
@@ -1226,6 +1229,10 @@ export class GameRoom extends DurableObject {
     this.room.pendingGuess = null;
     this.room.fastMoney = null;
     this.ctx.storage.sql.exec('DELETE FROM player_photos');
+    const tv0 = this.room.teamPhotoVer?.[0] || 0;
+    const tv1 = this.room.teamPhotoVer?.[1] || 0;
+    this.room.teamHasPhoto = [false, false];
+    this.room.teamPhotoVer = [tv0 + 1, tv1 + 1];
     this.room.players.forEach(p => {
       p.stats = { points: 0, correct: 0, buzzWins: 0 };
       p.ready = false;
@@ -1588,7 +1595,7 @@ export class GameRoom extends DurableObject {
       );
     }
 
-    const photoMatch = url.pathname.match(/^\/photo\/([a-f0-9]+)$/i);
+    const photoMatch = url.pathname.match(/^\/photo\/([a-z0-9_-]+)$/i);
     if (photoMatch) {
       const pid = photoMatch[1];
       const rows = this.ctx.storage.sql
@@ -1789,6 +1796,17 @@ export class GameRoom extends DurableObject {
       const clean = String(msg.name || '').trim().slice(0, 24);
       if (!clean) return;
       this.room.teamNames[player.team] = clean.toUpperCase();
+      this.broadcastState();
+      return;
+    }
+
+    if (msg.type === 'set_team_photo' && this.room.phase === 'LOBBY') {
+      if (!player.isVip) return;
+      const t = player.team === 1 ? 1 : 0;
+      if (!Array.isArray(this.room.teamHasPhoto)) this.room.teamHasPhoto = [false, false];
+      if (!Array.isArray(this.room.teamPhotoVer)) this.room.teamPhotoVer = [0, 0];
+      this.room.teamHasPhoto[t] = this.savePlayerPhoto(`team_${t}`, msg.photo);
+      this.room.teamPhotoVer[t] = (this.room.teamPhotoVer[t] || 0) + 1;
       this.broadcastState();
       return;
     }

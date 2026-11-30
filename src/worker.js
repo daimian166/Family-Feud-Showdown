@@ -82,7 +82,7 @@ export default {
       return stub.fetch(new Request(`https://room.internal/meta?code=${code}`, { method: 'GET' }));
     }
 
-    const photoMatch = pathname.match(/^\/api\/photo\/([A-Z]{4})\/([a-f0-9]+)$/i);
+    const photoMatch = pathname.match(/^\/api\/photo\/([A-Z]{4})\/([a-z0-9_-]+)$/i);
     if (photoMatch) {
       const code = photoMatch[1].toUpperCase();
       const playerId = photoMatch[2];

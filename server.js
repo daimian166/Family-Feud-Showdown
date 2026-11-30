@@ -176,6 +176,9 @@ function createRoom(requestedCode, requestedPin) {
     createdAt: Date.now(),
     title: DEFAULT_DECK.title,
     teamNames: [...DEFAULT_DECK.teamNames],
+    teamPhotoBuf: [null, null],
+    teamPhotoMime: ['', ''],
+    teamPhotoVer: [0, 0],
     logoData: '',
     settings: {
       roundCount: 8,
@@ -428,6 +431,7 @@ function sanitizeRoomState(room, audienceRole) {
     hostOwner: room.hostOwner,
     title: room.title,
     teamNames: room.teamNames,
+    teamPhotos: [0, 1].map(t => (room.teamPhotoBuf?.[t] ? `/api/photo/${room.code}/team_${t}?v=${room.teamPhotoVer?.[t] || 1}` : '')),
     logoData: room.logoData,
     settings: room.settings,
     phase: room.phase,
@@ -1250,6 +1254,9 @@ function resetToLobby(room) {
   room.lastGuess = null;
   room.pendingGuess = null;
   room.fastMoney = null;
+  room.teamPhotoBuf = [null, null];
+  room.teamPhotoMime = ['', ''];
+  room.teamPhotoVer = [(room.teamPhotoVer?.[0] || 0) + 1, (room.teamPhotoVer?.[1] || 0) + 1];
   room.players.forEach(p => {
     p.stats = { points: 0, correct: 0, buzzWins: 0 };
     p.ready = false;
@@ -1717,10 +1724,26 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const photoMatch = pathname.match(/^\/api\/photo\/([A-Z]{4})\/([a-f0-9]+)$/i);
+  const photoMatch = pathname.match(/^\/api\/photo\/([A-Z]{4})\/([a-z0-9_-]+)$/i);
   if (photoMatch) {
     const r = rooms.get(photoMatch[1].toUpperCase());
-    const p = r ? findPlayer(r, photoMatch[2]) : null;
+    const id = photoMatch[2];
+    if (r && (id === 'team_0' || id === 'team_1')) {
+      const t = id === 'team_1' ? 1 : 0;
+      const buf = r.teamPhotoBuf?.[t];
+      if (!buf) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': r.teamPhotoMime?.[t] || 'image/jpeg',
+        'Cache-Control': 'no-store'
+      });
+      res.end(buf);
+      return;
+    }
+    const p = r ? findPlayer(r, id) : null;
     if (!p || !p.photoBuf) {
       res.writeHead(404);
       res.end();
@@ -2020,6 +2043,23 @@ wss.on('connection', ws => {
       const clean = String(msg.name || '').trim().slice(0, 24);
       if (!clean) return;
       room.teamNames[player.team] = clean.toUpperCase();
+      broadcastState(room);
+      return;
+    }
+
+    if (msg.type === 'set_team_photo' && room.phase === 'LOBBY') {
+      if (!player.isVip) return;
+      const t = player.team === 1 ? 1 : 0;
+      const val = msg.photo;
+      const m = typeof val === 'string' && val.length <= 160000
+        ? val.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i)
+        : null;
+      if (!Array.isArray(room.teamPhotoBuf)) room.teamPhotoBuf = [null, null];
+      if (!Array.isArray(room.teamPhotoMime)) room.teamPhotoMime = ['', ''];
+      if (!Array.isArray(room.teamPhotoVer)) room.teamPhotoVer = [0, 0];
+      room.teamPhotoBuf[t] = m ? Buffer.from(m[2], 'base64') : null;
+      room.teamPhotoMime[t] = m ? (m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase()) : '';
+      room.teamPhotoVer[t] = (room.teamPhotoVer[t] || 0) + 1;
       broadcastState(room);
       return;
     }
