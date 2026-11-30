@@ -1287,7 +1287,9 @@
 
     .tile-ans {
       flex: 1;
-      padding: 0 14px;
+      min-width: 0;
+      margin: 0 10px;
+      padding: 0;
       text-align: center;
       font-family: 'Oswald', sans-serif;
       font-size: clamp(20px, 2.5vw, 44px);
@@ -1298,7 +1300,7 @@
       text-shadow: 2px 3px 0 #000000, 0 0 8px rgba(0, 0, 0, 0.85);
       white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
+      word-break: break-word;
     }
 
     .tile-pts {
@@ -1772,7 +1774,8 @@
       border-radius: 5px;
       display: flex;
       align-items: center;
-      padding: 0 clamp(12px, 1.5vw, 20px);
+      min-width: 0;
+      padding: 0 clamp(10px, 1.3vw, 18px);
       font-family: 'Oswald', sans-serif;
       font-size: clamp(20px, 2.4vw, 36px);
       font-weight: 700;
@@ -1780,8 +1783,15 @@
       text-transform: uppercase;
       color: #ffffff;
       overflow: hidden;
+    }
+
+    .fm-cell-txt {
+      display: block;
+      width: 100%;
+      min-width: 0;
       white-space: nowrap;
-      text-overflow: ellipsis;
+      overflow: hidden;
+      word-break: break-word;
     }
 
     .fm-cell.active-row {
@@ -3123,6 +3133,62 @@
       }
       function findPlayer(id) { return state?.players.find(p => p.id === id) || null; }
 
+      function fitAnswerBox(el, vwRatio = 0.025, minBasePx = 20, maxBasePx = 44, minSinglePx = 12) {
+        if (!el) return;
+        const txt = (el.textContent || '').trim();
+        if (!txt) {
+          el.style.fontSize = '';
+          el.style.whiteSpace = 'nowrap';
+          el.style.lineHeight = '';
+          return;
+        }
+        el.style.whiteSpace = 'nowrap';
+        el.style.lineHeight = '';
+        const cw = el.clientWidth;
+        if (cw <= 12) return;
+
+        const basePx = Math.max(minBasePx, Math.min(maxBasePx, Math.round(window.innerWidth * vwRatio)));
+        el.style.fontSize = basePx + 'px';
+        const sw = el.scrollWidth;
+        if (sw <= cw) return;
+
+        let targetPx = Math.max(minSinglePx, Math.floor((basePx * (cw - 2)) / sw));
+        el.style.fontSize = targetPx + 'px';
+        while (el.scrollWidth > cw && targetPx > minSinglePx) {
+          targetPx -= 1;
+          el.style.fontSize = targetPx + 'px';
+        }
+        if (el.scrollWidth <= cw) return;
+
+        const parentH = (el.parentElement && el.parentElement.clientHeight) || 52;
+        el.style.whiteSpace = 'normal';
+        el.style.lineHeight = '1.05';
+        let wrapPx = Math.min(basePx, Math.max(11, Math.floor(parentH * 0.36)));
+        el.style.fontSize = wrapPx + 'px';
+        while ((el.scrollHeight > parentH - 4 || el.scrollWidth > cw) && wrapPx > 10) {
+          wrapPx -= 1;
+          el.style.fontSize = wrapPx + 'px';
+        }
+      }
+
+      function refitAllAnswerBoxes() {
+        document.querySelectorAll('#answerBoard .tile-ans').forEach(el => {
+          if (el.textContent) fitAnswerBox(el, 0.025, 20, 44, 12);
+        });
+        document.querySelectorAll('#fmRows .fm-cell-txt').forEach(el => {
+          if (el.textContent) fitAnswerBox(el, 0.024, 18, 36, 11);
+        });
+      }
+
+      let resizeFitRaf = 0;
+      window.addEventListener('resize', () => {
+        if (resizeFitRaf) cancelAnimationFrame(resizeFitRaf);
+        resizeFitRaf = requestAnimationFrame(() => {
+          resizeFitRaf = 0;
+          refitAllAnswerBoxes();
+        });
+      });
+
       function renderGuessAvatar(playerId, fallbackName) {
         const pl = findPlayer(playerId);
         const avEl = $('guessBannerAv');
@@ -3341,8 +3407,10 @@
           card.dataset.tkey = tkey;
           if (!ans) { card.className = 'tile-card empty'; continue; }
           card.className = 'tile-card' + (ans.revealed ? ' revealed' : '');
-          card.querySelector('.tile-ans').textContent = ans.text || '';
+          const ansEl = card.querySelector('.tile-ans');
+          ansEl.textContent = ans.text || '';
           card.querySelector('.tile-pts').textContent = ans.points ?? '';
+          fitAnswerBox(ansEl, 0.025, 20, 44, 12);
         }
 
         const active = findPlayer(state.activePlayerId);
@@ -3569,13 +3637,14 @@
           const p2CellCls = state.phase === 'FAST_MONEY_REVEAL' && fm.activeSlot === 2 && fm.activePromptIndex === i ? 'fm-cell active-row' : 'fm-cell';
 
           row.innerHTML = `
-            <div class="${p1CellCls}">${p1Ans}</div>
+            <div class="${p1CellCls}"><span class="fm-cell-txt">${p1Ans}</span></div>
             <div class="${p1PtsCls}">${pr.p1Pending ? '' : p1PtsTxt}</div>
             <div></div>
-            <div class="${p2CellCls}">${p2Ans}</div>
+            <div class="${p2CellCls}"><span class="fm-cell-txt">${p2Ans}</span></div>
             <div class="${p2PtsCls}">${pr.p2Pending ? '' : p2PtsTxt}</div>
           `;
           rows.appendChild(row);
+          row.querySelectorAll('.fm-cell-txt').forEach(el => fitAnswerBox(el, 0.024, 18, 36, 11));
         });
       }
 
