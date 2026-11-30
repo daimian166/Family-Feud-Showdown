@@ -4,7 +4,7 @@ import fastmoney from '../lib/fastmoney.js';
 import defaultDeckJson from '../survey_showdown_party_questions.json';
 
 const { matchAnswer } = matcher;
-const { FAST_MONEY_SETS, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = fastmoney;
+const { FAST_MONEY_SETS, isRoundAdult, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = fastmoney;
 
 const AVATARS = ['😎', '🔥', '🦊', '🐼', '🐸', '🦁', '🦄', '🐙', '👑', '⚡', '🎯', '🍕', '🌮', '🎸', '🚀', '💎'];
 
@@ -61,6 +61,7 @@ function cloneRound(r) {
     question: String(r.question || 'Survey question').slice(0, 180),
     multiplier: [1, 2, 3].includes(Number(r.multiplier)) ? Number(r.multiplier) : 1,
     isCustom: !!r.isCustom,
+    nsfw: !!r.nsfw,
     questionRevealed: !!r.questionRevealed,
     answers: (Array.isArray(r.answers) ? r.answers : []).slice(0, 8).map(a => [
       String(Array.isArray(a) ? a[0] : 'Answer').slice(0, 60),
@@ -72,24 +73,49 @@ function cloneRound(r) {
   };
 }
 
-function pickBalancedRounds(allRounds, count, usedHistory = []) {
+function pickBalancedRounds(allRounds, count, usedHistory = [], enableNsfw = false) {
   const n = Math.max(1, Math.min(allRounds.length, count));
   const usedSet = new Set((Array.isArray(usedHistory) ? usedHistory : []).map(q => String(q || '').trim().toLowerCase()).filter(Boolean));
   const custom = shuffleArray(allRounds.filter(r => r.isCustom));
-  const bankAll = allRounds.filter(r => !r.isCustom);
+  const bankAll = allRounds.filter(r => !r.isCustom && (enableNsfw || !isRoundAdult(r)));
 
-  let freshBank = shuffleArray(bankAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
   const picked = custom.slice(0, n).map(cloneRound);
   let needed = n - picked.length;
 
-  if (needed > 0) {
-    if (freshBank.length < needed) {
-      const freshSet = new Set(freshBank.map(r => r.question));
-      const recycled = shuffleArray(bankAll.filter(r => !freshSet.has(r.question)));
-      freshBank = [...freshBank, ...recycled];
-    }
-    for (let i = 0; i < Math.min(needed, freshBank.length); i++) {
-      picked.push(cloneRound(freshBank[i]));
+  if (needed > 0 && bankAll.length > 0) {
+    if (enableNsfw) {
+      const nsfwAll = bankAll.filter(r => r.nsfw);
+      const otherAll = bankAll.filter(r => !r.nsfw);
+      let freshNsfw = shuffleArray(nsfwAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
+      if (freshNsfw.length < needed) {
+        const fsSet = new Set(freshNsfw.map(r => r.question));
+        freshNsfw = [...freshNsfw, ...shuffleArray(nsfwAll.filter(r => !fsSet.has(r.question)))];
+      }
+      let freshOther = shuffleArray(otherAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
+      if (freshOther.length < needed) {
+        const foSet = new Set(freshOther.map(r => r.question));
+        freshOther = [...freshOther, ...shuffleArray(otherAll.filter(r => !foSet.has(r.question)))];
+      }
+      const nsfwQuota = Math.min(freshNsfw.length, Math.ceil(needed * 0.5));
+      const otherQuota = Math.min(freshOther.length, needed - nsfwQuota);
+      const blended = shuffleArray([
+        ...freshNsfw.slice(0, nsfwQuota),
+        ...freshOther.slice(0, otherQuota)
+      ]);
+      if (blended.length < needed) {
+        blended.push(...freshNsfw.slice(nsfwQuota, nsfwQuota + (needed - blended.length)));
+      }
+      blended.slice(0, needed).forEach(r => picked.push(cloneRound(r)));
+    } else {
+      let freshBank = shuffleArray(bankAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
+      if (freshBank.length < needed) {
+        const freshSet = new Set(freshBank.map(r => r.question));
+        const recycled = shuffleArray(bankAll.filter(r => !freshSet.has(r.question)));
+        freshBank = [...freshBank, ...recycled];
+      }
+      for (let i = 0; i < Math.min(needed, freshBank.length); i++) {
+        picked.push(cloneRound(freshBank[i]));
+      }
     }
   }
 
@@ -135,11 +161,14 @@ export class GameRoom extends DurableObject {
         if (this.room && /^SURVEY SHOWDOWN/i.test(this.room.title || '')) {
           this.room.title = 'Friends And Feud';
         }
-        if (this.room && Array.isArray(this.room.deck) && this.room.deck.filter(r => !r.isCustom).length < 100) {
+        if (this.room && Array.isArray(this.room.deck) && !this.room.deck.some(r => r.nsfw)) {
           const customs = this.room.deck.filter(r => r.isCustom).map(cloneRound);
           this.room.deck = [...customs, ...DEFAULT_DECK.rounds.map(cloneRound)];
+          if (this.room.settings && this.room.settings.enableNsfw === undefined) {
+            this.room.settings.enableNsfw = false;
+          }
           if (this.room.phase === 'LOBBY') {
-            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings?.roundCount || 8);
+            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings?.roundCount || 8, this.room.usedQuestions, !!this.room.settings?.enableNsfw);
           }
         }
       } catch {
@@ -178,11 +207,12 @@ export class GameRoom extends DurableObject {
         turnSeconds: 25,
         faceoffSeconds: 15,
         stealSeconds: 25,
-        enableFastMoney: true
+        enableFastMoney: true,
+        enableNsfw: false
       },
       deck: DEFAULT_DECK.rounds.map(cloneRound),
       usedQuestions: [],
-      rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, []),
+      rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, [], false),
       roundIndex: 0,
       scores: [0, 0],
       strikes: 0,
@@ -957,7 +987,7 @@ export class GameRoom extends DurableObject {
   }
 
   startFastMoneyPick(team, mode = 'comeback') {
-    const set = pickFastMoneyPrompts(this.room.deck, this.room.rounds, 5, this.room.usedQuestions);
+    const set = pickFastMoneyPrompts(this.room.deck, this.room.rounds, 5, this.room.usedQuestions, !!this.room.settings.enableNsfw);
     this.recordUsedQuestions(set.map(p => p.prompt));
     this.room.fastMoneySetCursor++;
     let p1 = null;
@@ -1246,7 +1276,7 @@ export class GameRoom extends DurableObject {
     this.room.scores = [0, 0];
     this.room.strikes = 0;
     this.room.roundIndex = 0;
-    this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
+    this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
     this.room.controlTeam = null;
     this.room.activePlayerId = null;
     this.room.lastGuess = null;
@@ -1272,7 +1302,7 @@ export class GameRoom extends DurableObject {
         const livePlayers = this.room.players.filter(p => p.connected);
         if (livePlayers.length === 0 || !livePlayers.every(p => p.ready)) return;
         this.room.scores = [0, 0];
-        this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
+        this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
         this.recordUsedQuestions(this.room.rounds.map(r => r.question));
         this.room.turnCursor = [0, 0];
         this.room.faceoffCursor = [0, 0];
@@ -1308,11 +1338,20 @@ export class GameRoom extends DurableObject {
           if (msg.settings.roundCount !== undefined) {
             this.room.settings.roundCount = Math.max(1, Math.min(this.room.deck.length, Number(msg.settings.roundCount) || 8));
             if (this.room.phase === 'LOBBY') {
-              this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
+              this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
             }
           }
           if (msg.settings.enableFastMoney !== undefined) {
             this.room.settings.enableFastMoney = !!msg.settings.enableFastMoney;
+          }
+          if (msg.settings.enableNsfw !== undefined) {
+            const nextNsfw = !!msg.settings.enableNsfw;
+            if (this.room.settings.enableNsfw !== nextNsfw) {
+              this.room.settings.enableNsfw = nextNsfw;
+              if (this.room.phase === 'LOBBY') {
+                this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, nextNsfw);
+              }
+            }
           }
         }
         this.broadcastState();
@@ -1323,7 +1362,7 @@ export class GameRoom extends DurableObject {
           this.room.deck = msg.rounds.map(cloneRound);
           this.room.settings.roundCount = Math.min(this.room.settings.roundCount, this.room.deck.length);
           if (this.room.phase === 'LOBBY') {
-            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
+            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
           }
           this.broadcastState();
         }
@@ -1342,7 +1381,7 @@ export class GameRoom extends DurableObject {
           const customRound = cloneRound({ question: q, multiplier: mult, isCustom: true, answers: cleaned });
           this.room.deck.unshift(customRound);
           if (this.room.phase === 'LOBBY') {
-            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
+            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, !!this.room.settings.enableNsfw);
           }
           this.broadcastState();
         }

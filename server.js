@@ -10,7 +10,7 @@ const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 
 const { matchAnswer } = require('./lib/matcher');
-const { FAST_MONEY_SETS, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
+const { FAST_MONEY_SETS, isRoundAdult, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -109,29 +109,53 @@ function roundMultiplierForSlot(slotIndex, totalRounds) {
   return 3;
 }
 
-function pickBalancedRounds(allRounds, count, usedHistory = []) {
+function pickBalancedRounds(allRounds, count, usedHistory = [], enableNsfw = false) {
   const n = Math.max(1, Math.min(allRounds.length, count));
   const usedSet = new Set((Array.isArray(usedHistory) ? usedHistory : []).map(q => String(q || '').trim().toLowerCase()).filter(Boolean));
   const custom = shuffleArray(allRounds.filter(r => r.isCustom));
-  const bankAll = allRounds.filter(r => !r.isCustom);
+  const bankAll = allRounds.filter(r => !r.isCustom && (enableNsfw || !isRoundAdult(r)));
 
-  // Prefer unseen questions first; seamlessly wrap around if a marathon session exhausts the 780-question bank
-  let freshBank = shuffleArray(bankAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
   const picked = custom.slice(0, n).map(cloneRound);
   let needed = n - picked.length;
 
-  if (needed > 0) {
-    if (freshBank.length < needed) {
-      const freshSet = new Set(freshBank.map(r => r.question));
-      const recycled = shuffleArray(bankAll.filter(r => !freshSet.has(r.question)));
-      freshBank = [...freshBank, ...recycled];
-    }
-    for (let i = 0; i < Math.min(needed, freshBank.length); i++) {
-      picked.push(cloneRound(freshBank[i]));
+  if (needed > 0 && bankAll.length > 0) {
+    if (enableNsfw) {
+      // Blend ~50% single-word NSFW pack + ~50% spicy/classic surveys so flipping NSFW ON hits immediately!
+      const nsfwAll = bankAll.filter(r => r.nsfw);
+      const otherAll = bankAll.filter(r => !r.nsfw);
+      let freshNsfw = shuffleArray(nsfwAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
+      if (freshNsfw.length < needed) {
+        const fsSet = new Set(freshNsfw.map(r => r.question));
+        freshNsfw = [...freshNsfw, ...shuffleArray(nsfwAll.filter(r => !fsSet.has(r.question)))];
+      }
+      let freshOther = shuffleArray(otherAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
+      if (freshOther.length < needed) {
+        const foSet = new Set(freshOther.map(r => r.question));
+        freshOther = [...freshOther, ...shuffleArray(otherAll.filter(r => !foSet.has(r.question)))];
+      }
+      const nsfwQuota = Math.min(freshNsfw.length, Math.ceil(needed * 0.5));
+      const otherQuota = Math.min(freshOther.length, needed - nsfwQuota);
+      const blended = shuffleArray([
+        ...freshNsfw.slice(0, nsfwQuota),
+        ...freshOther.slice(0, otherQuota)
+      ]);
+      if (blended.length < needed) {
+        blended.push(...freshNsfw.slice(nsfwQuota, nsfwQuota + (needed - blended.length)));
+      }
+      blended.slice(0, needed).forEach(r => picked.push(cloneRound(r)));
+    } else {
+      let freshBank = shuffleArray(bankAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
+      if (freshBank.length < needed) {
+        const freshSet = new Set(freshBank.map(r => r.question));
+        const recycled = shuffleArray(bankAll.filter(r => !freshSet.has(r.question)));
+        freshBank = [...freshBank, ...recycled];
+      }
+      for (let i = 0; i < Math.min(needed, freshBank.length); i++) {
+        picked.push(cloneRound(freshBank[i]));
+      }
     }
   }
 
-  // Stamp clean 1x -> 2x -> 3x show progression while keeping every question in the 780-survey pool equally likely in any slot!
   return picked.map((rd, idx) => ({
     ...rd,
     multiplier: rd.isCustom ? rd.multiplier : roundMultiplierForSlot(idx, picked.length)
@@ -143,6 +167,7 @@ function cloneRound(r) {
     question: String(r.question || 'Survey question').slice(0, 180),
     multiplier: [1, 2, 3].includes(Number(r.multiplier)) ? Number(r.multiplier) : 1,
     isCustom: !!r.isCustom,
+    nsfw: !!r.nsfw,
     answers: (Array.isArray(r.answers) ? r.answers : []).slice(0, 8).map(a => [
       String(Array.isArray(a) ? a[0] : 'Answer').slice(0, 60),
       Math.max(0, Math.min(999, Math.round(Number(Array.isArray(a) ? a[1] : 0) || 0)))
@@ -176,11 +201,12 @@ function createRoom(requestedCode, requestedPin) {
       turnSeconds: 25,
       faceoffSeconds: 15,
       stealSeconds: 25,
-      enableFastMoney: true
+      enableFastMoney: true,
+      enableNsfw: false
     },
     deck: DEFAULT_DECK.rounds.map(cloneRound),
     usedQuestions: [],
-    rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, []),
+    rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, [], false),
     roundIndex: 0,
     scores: [0, 0],
     strikes: 0,
@@ -951,7 +977,7 @@ function recordUsedQuestions(room, list) {
 function startFastMoneyPick(room, team, mode = 'comeback') {
   stopTimers(room);
   const setIndex = randIndex(FAST_MONEY_SETS.length);
-  const set = pickFastMoneyPrompts(room.deck, room.rounds, 5, room.usedQuestions);
+  const set = pickFastMoneyPrompts(room.deck, room.rounds, 5, room.usedQuestions, !!room.settings.enableNsfw);
   recordUsedQuestions(room, set.map(p => p.prompt));
   let p1 = null;
   let p2 = null;
@@ -1258,7 +1284,7 @@ function resetToLobby(room) {
   room.scores = [0, 0];
   room.strikes = 0;
   room.roundIndex = 0;
-  room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions);
+  room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
   room.controlTeam = null;
   room.activePlayerId = null;
   room.lastGuess = null;
@@ -1302,7 +1328,7 @@ function handleHostAction(room, msg) {
       const livePlayers = room.players.filter(p => p.connected);
       if (livePlayers.length === 0 || !livePlayers.every(p => p.ready)) return;
       room.scores = [0, 0];
-      room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions);
+      room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
       recordUsedQuestions(room, room.rounds.map(r => r.question));
       room.turnCursor = [0, 0];
       room.faceoffCursor = [0, 0];
@@ -1337,6 +1363,9 @@ function handleHostAction(room, msg) {
       if (msg.settings && typeof msg.settings === 'object') {
         if (msg.settings.roundCount !== undefined) {
           room.settings.roundCount = Math.max(1, Math.min(room.deck.length, Number(msg.settings.roundCount) || 8));
+          if (room.phase === 'LOBBY') {
+            room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
+          }
         }
         if (msg.settings.turnSeconds !== undefined) {
           room.settings.turnSeconds = Math.max(10, Math.min(60, Number(msg.settings.turnSeconds) || 25));
@@ -1350,6 +1379,15 @@ function handleHostAction(room, msg) {
         if (msg.settings.enableFastMoney !== undefined) {
           room.settings.enableFastMoney = !!msg.settings.enableFastMoney;
         }
+        if (msg.settings.enableNsfw !== undefined) {
+          const nextNsfw = !!msg.settings.enableNsfw;
+          if (room.settings.enableNsfw !== nextNsfw) {
+            room.settings.enableNsfw = nextNsfw;
+            if (room.phase === 'LOBBY') {
+              room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, nextNsfw);
+            }
+          }
+        }
       }
       broadcastState(room);
       break;
@@ -1359,7 +1397,7 @@ function handleHostAction(room, msg) {
         room.deck = msg.rounds.map(cloneRound);
         room.settings.roundCount = Math.min(room.settings.roundCount, room.deck.length);
         if (room.phase === 'LOBBY') {
-          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions);
+          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
         }
         broadcastState(room);
       }
@@ -1378,7 +1416,7 @@ function handleHostAction(room, msg) {
         const customRound = cloneRound({ question: q, multiplier: mult, isCustom: true, answers: cleaned });
         room.deck.unshift(customRound);
         if (room.phase === 'LOBBY') {
-          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions);
+          room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, !!room.settings.enableNsfw);
         }
         broadcastState(room);
       }

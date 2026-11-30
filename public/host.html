@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Friends And Feud — Game Host Console</title>
+  <title>Friends And Feud — Game Host</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -84,6 +84,7 @@
       .grid4 {
         grid-template-columns: 1fr 1fr;
       }
+
       .hud-score strong {
         font-size: 22px;
       }
@@ -95,21 +96,26 @@
         padding: 18px 24px 40px;
         gap: 16px;
       }
+
       .host-login-wrap {
         margin: 28px auto;
       }
+
       .host-console-grid {
         display: grid;
         grid-template-columns: 1.18fr 1fr;
         align-items: start;
         gap: 16px;
       }
+
       .host-full-span {
         grid-column: 1 / -1;
       }
+
       .card {
         padding: 18px;
       }
+
       .ans-text {
         font-size: 16px;
       }
@@ -562,7 +568,8 @@
           </div>
           <div class="hud-strip">
             <div class="hud-score"><small id="hBlueName">TEAM BLUE</small><strong id="hBlueScore">0</strong></div>
-            <div class="hud-center"><small>BANK • STRK <span id="hStrikes">0</span>/3</small><strong id="hBank">0</strong>
+            <div class="hud-center"><small>BANK • STRK <span id="hStrikes">0</span>/3</small><strong
+                id="hBank">0</strong>
             </div>
             <div class="hud-score"><small id="hGoldName">TEAM GOLD</small><strong id="hGoldScore">0</strong></div>
           </div>
@@ -580,7 +587,8 @@
           </div>
           <div id="hostReadPrompt"
             style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:rgba(99,226,255,0.14);border:1.5px solid var(--cyan)">
-            <span style="font-size:12px;font-weight:800;color:#e0f9ff">🎤 READ ALOUD — Hidden on TV until first answer is
+            <span style="font-size:12px;font-weight:800;color:#e0f9ff">🎤 READ ALOUD — Hidden on TV until first answer
+              is
               submitted!</span>
             <button type="button" class="chip-btn" id="revealQuestionBtn" style="white-space:nowrap">👁 Show on
               TV</button>
@@ -662,10 +670,13 @@
             <option value="5">5 Rounds</option>
             <option value="8">8 Rounds</option>
             <option value="12">12 Rounds</option>
-            <option value="24">All 24</option>
+            <option value="24">24 Rounds</option>
           </select>
           <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700">
             <input type="checkbox" id="hFastMoneyChk" /> Enable Fast Money Finale
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:800;color:#fda4af">
+            <input type="checkbox" id="hNsfwChk" /> 🌶️ NSFW Mode (18+ After Dark)
           </label>
           <label class="lbl">Show Title</label>
           <input class="input" id="hTitleInp" maxlength="44" style="padding:8px 10px" />
@@ -782,8 +793,8 @@
         $('turnBanner').textContent = act
           ? `Turn: ${act.name}`
           : (state.phase === 'LOBBY'
-              ? (livePlayers.length ? `${readyCount}/${livePlayers.length} Ready` : 'Waiting for players')
-              : state.phase);
+            ? (livePlayers.length ? `${readyCount}/${livePlayers.length} Ready` : 'Waiting for players')
+            : state.phase);
 
         // Only show Pause Intro button during 28s opening sequence (no gameplay timers)
         const t = state.timer;
@@ -960,8 +971,8 @@
             wrap.innerHTML = `
               <div style="padding:10px 12px;border-radius:10px;background:rgba(99,226,255,0.12);border:1.5px solid var(--cyan);margin-bottom:10px;font-size:13px;font-weight:700;color:#e0f9ff">
                 ${isTie
-                  ? `⚡ Scores are tied! <strong>${esc(state.teamNames[0])}</strong> vs <strong>${esc(state.teamNames[1])}</strong> — teammates rotate across all 5 questions simultaneously!`
-                  : `⚡ Losing team (<strong>${esc(state.teamNames[fm.team])}</strong>) enters Comeback Fast Money! Score <strong>${goalPts}+ pts</strong> to win a <strong>+${bonusPts} pt bonus</strong>!`}
+                ? `⚡ Scores are tied! <strong>${esc(state.teamNames[0])}</strong> vs <strong>${esc(state.teamNames[1])}</strong> — teammates rotate across all 5 questions simultaneously!`
+                : `⚡ Losing team (<strong>${esc(state.teamNames[fm.team])}</strong>) enters Comeback Fast Money! Score <strong>${goalPts}+ pts</strong> to win a <strong>+${bonusPts} pt bonus</strong>!`}
               </div>
               <div style="display:grid;gap:6px;margin-bottom:12px">
                 ${fm.prompts.map((pr, i) => {
@@ -1004,15 +1015,15 @@
               </div>
               <div style="display:grid;gap:5px">
                 ${fm.prompts.map((pr, i) => {
-                  const done = i < (fm.currentIndex || 0);
-                  const active = i === curIdx;
-                  const n1 = nameOf(pr.p1PlayerId, 'P1');
-                  const n2 = nameOf(pr.p2PlayerId, 'P2');
-                  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:${active ? 'rgba(56,189,248,0.18)' : '#030c2e'};border:1px solid ${active ? 'var(--cyan)' : 'rgba(120,175,255,0.25)'};font-size:12px">
+              const done = i < (fm.currentIndex || 0);
+              const active = i === curIdx;
+              const n1 = nameOf(pr.p1PlayerId, 'P1');
+              const n2 = nameOf(pr.p2PlayerId, 'P2');
+              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:${active ? 'rgba(56,189,248,0.18)' : '#030c2e'};border:1px solid ${active ? 'var(--cyan)' : 'rgba(120,175,255,0.25)'};font-size:12px">
                     <span><strong>Q${i + 1}:</strong> ${esc(pr.prompt || '')} <em style="color:var(--muted)">(${esc(n1)} / ${esc(n2)})</em></span>
                     <span style="font-weight:800;color:${done ? 'var(--green)' : (active ? 'var(--gold)' : 'var(--muted)')};white-space:nowrap">${done ? '✓ Both Locked' : (active ? '● LIVE' : 'Pending')}</span>
                   </div>`;
-                }).join('')}
+            }).join('')}
               </div>
             `;
             fmBody.appendChild(wrap);
@@ -1191,6 +1202,7 @@
         // Settings sync
         $('hRoundsSel').value = String(state.settings.roundCount);
         $('hFastMoneyChk').checked = !!state.settings.enableFastMoney;
+        if ($('hNsfwChk')) $('hNsfwChk').checked = !!state.settings.enableNsfw;
         if ($('hTitleInp') !== document.activeElement) $('hTitleInp').value = state.title;
         if ($('hBlueInp') !== document.activeElement) $('hBlueInp').value = state.teamNames[0];
         if ($('hGoldInp') !== document.activeElement) $('hGoldInp').value = state.teamNames[1];
@@ -1226,6 +1238,7 @@
 
       $('hRoundsSel').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
       $('hFastMoneyChk').onchange = e => sendHost('update_settings', { settings: { enableFastMoney: e.target.checked } });
+      $('hNsfwChk').onchange = e => sendHost('update_settings', { settings: { enableNsfw: e.target.checked } });
       $('hTitleInp').oninput = e => sendHost('update_settings', { title: e.target.value });
       $('hBlueInp').oninput = e => sendHost('update_settings', { teamNames: [e.target.value, $('hGoldInp').value] });
       $('hGoldInp').oninput = e => sendHost('update_settings', { teamNames: [$('hBlueInp').value, e.target.value] });
