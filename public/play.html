@@ -1398,9 +1398,9 @@
       let myId = null;
       const params = new URLSearchParams(location.search);
       const sessionSuffix = params.get('slot') ? `_${params.get('slot')}` : '';
-      let myToken = localStorage.getItem('ss_player_token' + sessionSuffix) || '';
-      // Pick a random emoji for every new entry (and scrub any legacy saved avatar/photo)
-      let selectedAvatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+      let myToken = params.get('token') || localStorage.getItem('ss_player_token' + sessionSuffix) || '';
+      // Pick a random emoji for every new entry (or URL-requested avatar)
+      let selectedAvatar = AVATARS.includes(params.get('avatar')) ? params.get('avatar') : AVATARS[Math.floor(Math.random() * AVATARS.length)];
       try { localStorage.removeItem('ss_photo' + sessionSuffix); localStorage.removeItem('ss_photo'); localStorage.removeItem('ss_avatar' + sessionSuffix); } catch { }
       let selectedPhoto = '';
       let avatarMode = 'emoji';
@@ -1933,11 +1933,11 @@
         return conn.length ? conn : all;
       }
 
-      function miniAvHtml(pl, fallbackEmoji = '🎤') {
-        if (!pl) return `<span>${fallbackEmoji}</span>`;
+      function miniAvHtml(pl, fallbackTxt = '—') {
+        if (!pl) return `<span style="font-size:12px;font-weight:900;color:var(--cyan)">${esc(fallbackTxt)}</span>`;
         return pl.photo
           ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />`
-          : `<span>${esc(pl.avatar || fallbackEmoji)}</span>`;
+          : `<span>${esc(pl.avatar || fallbackTxt)}</span>`;
       }
 
       function computeGlobalTurnSummary(viewer) {
@@ -1949,14 +1949,14 @@
           const b0 = teamActivePlayers(0)[(state.faceoffCursors?.[0] || 0) % Math.max(1, teamActivePlayers(0).length)] || null;
           const g0 = teamActivePlayers(1)[(state.faceoffCursors?.[1] || 0) % Math.max(1, teamActivePlayers(1).length)] || null;
           return {
-            nowKicker: '🎬 SHOW INTRO',
+            nowKicker: 'SHOW INTRO',
             nowPlayer: null,
-            nowEmoji: '🎬',
+            nowFallback: 'TV',
             nowName: 'Starting Soon',
             nowSub: 'Round 1 on deck',
-            nextKicker: '⏭ ROUND 1 FACE-OFF',
+            nextKicker: 'ROUND 1 FACE-OFF',
             nextPlayer: viewer.team === 0 ? b0 : g0,
-            nextEmoji: '⚡',
+            nextFallback: 'R1',
             nextName: [b0?.name, g0?.name].filter(Boolean).join(' vs ') || 'Waiting...',
             nextSub: 'First to the buzzer'
           };
@@ -1979,27 +1979,28 @@
             const reboundAvail = !state.faceoff?.secondChancePlayerId && otherFo && otherFo.id !== active.id;
             const nextP = reboundAvail ? otherFo : myNextAfterFo;
             return {
-              nowKicker: active.id === viewer.id ? '🎤 YOUR TURN NOW' : '🎤 GOING NOW',
+              nowKicker: active.id === viewer.id ? 'YOUR TURN NOW' : 'GOING NOW',
               nowPlayer: active,
+              nowFallback: 'GO',
               nowName: active.id === viewer.id ? `${active.name} (You)` : active.name,
               nowSub: `${state.teamNames[active.team]} • Face-Off`,
-              nextKicker: reboundAvail ? '⏭ IF MISS (REBOUND)' : '⏭ NEXT ON YOUR TEAM',
+              nextKicker: reboundAvail ? 'IF MISS (REBOUND)' : 'NEXT UP',
               nextPlayer: nextP,
-              nextEmoji: '⏭',
+              nextFallback: 'NX',
               nextName: nextP ? (nextP.id === viewer.id ? `${nextP.name} (You)` : nextP.name) : 'Solo Squad',
-              nextSub: reboundAvail && nextP ? state.teamNames[nextP.team] : (nextP ? 'If your team plays' : 'Ready to play')
+              nextSub: reboundAvail && nextP ? state.teamNames[nextP.team] : (nextP ? 'If team plays' : 'Ready to play')
             };
           }
 
           return {
-            nowKicker: pairIds.includes(viewer.id) ? '⚡ YOU ARE AT BUZZER' : '⚡ AT THE BUZZER',
+            nowKicker: pairIds.includes(viewer.id) ? 'YOU ARE AT BUZZER' : 'AT THE BUZZER',
             nowPlayer: viewer.team === 0 ? (p0 || p1) : (p1 || p0),
-            nowEmoji: '⚡',
+            nowFallback: 'VS',
             nowName: [p0?.name, p1?.name].filter(Boolean).join(' vs ') || 'Face-Off',
             nowSub: 'Round ' + (state.roundIndex + 1) + ' Face-Off',
-            nextKicker: '⏭ NEXT ON YOUR TEAM',
+            nextKicker: 'NEXT UP',
             nextPlayer: myNextAfterFo || playerById(myFoId),
-            nextEmoji: '⏭',
+            nextFallback: 'NX',
             nextName: myNextAfterFo ? (myNextAfterFo.id === viewer.id ? `${myNextAfterFo.name} (You)` : myNextAfterFo.name) : (playerById(myFoId)?.name || '—'),
             nextSub: myNextAfterFo ? 'Up 1st if team plays' : 'Solo rotation'
           };
@@ -2014,14 +2015,14 @@
             ? wRoster[(wIdx >= 0 ? wIdx + 1 : (state.turnCursors?.[wTeam] || 0)) % wRoster.length]
             : null;
           return {
-            nowKicker: viewer.team === wTeam ? '🏆 DECIDING NOW' : '👀 DECIDING NOW',
+            nowKicker: 'DECIDING NOW',
             nowPlayer: winner,
-            nowEmoji: '🏆',
+            nowFallback: 'GO',
             nowName: winner ? (winner.id === viewer.id ? `${winner.name} (You)` : winner.name) : state.teamNames[wTeam],
             nowSub: `${state.teamNames[wTeam]} • Play or Pass`,
-            nextKicker: '⏭ NEXT IF PLAY',
+            nextKicker: 'NEXT IF PLAY',
             nextPlayer: nextIfPlay,
-            nextEmoji: '⏭',
+            nextFallback: 'NX',
             nextName: nextIfPlay ? (nextIfPlay.id === viewer.id ? `${nextIfPlay.name} (You)` : nextIfPlay.name) : '—',
             nextSub: nextIfPlay ? state.teamNames[wTeam] : ''
           };
@@ -2035,16 +2036,17 @@
           const stealCapt = teamActivePlayers(stealTeam)[0] || null;
           const nextP = onDeck || (cTeam !== viewer.team ? stealCapt : active);
           const nextKick = onDeck
-            ? (onDeck.id === viewer.id ? '⏭ YOU ARE NEXT UP!' : '⏭ NEXT UP')
-            : (cTeam !== viewer.team && stealCapt ? '🔥 STEAL CAPTAIN' : '🔁 SOLO TURN');
+            ? (onDeck.id === viewer.id ? 'YOU ARE NEXT UP' : 'NEXT UP')
+            : (cTeam !== viewer.team && stealCapt ? 'STEAL CAPTAIN' : 'SOLO TURN');
           return {
-            nowKicker: active?.id === viewer.id ? '🎤 YOUR TURN NOW!' : '🎤 GOING NOW',
+            nowKicker: active?.id === viewer.id ? 'YOUR TURN NOW' : 'GOING NOW',
             nowPlayer: active,
+            nowFallback: 'GO',
             nowName: active ? (active.id === viewer.id ? `${active.name} (You)` : active.name) : '—',
             nowSub: `${state.teamNames[cTeam]} • ${state.strikes}/3 Strikes`,
             nextKicker: nextKick,
             nextPlayer: nextP,
-            nextEmoji: '⏭',
+            nextFallback: 'NX',
             nextName: nextP ? (nextP.id === viewer.id ? `${nextP.name} (You)` : nextP.name) : '—',
             nextSub: onDeck ? state.teamNames[cTeam] : (cTeam !== viewer.team && stealCapt ? 'If 3 strikes hit' : 'Keeps shooting')
           };
@@ -2059,14 +2061,14 @@
             ? myRoster[(state.faceoffCursors?.[viewer.team] || 0) % myRoster.length]
             : null;
           return {
-            nowKicker: capt?.id === viewer.id ? '🔥 YOU LOCK STEAL!' : '🔥 STEALING NOW',
+            nowKicker: capt?.id === viewer.id ? 'YOU LOCK STEAL' : 'STEALING NOW',
             nowPlayer: capt,
-            nowEmoji: '🔥',
+            nowFallback: 'ST',
             nowName: capt ? (capt.id === viewer.id ? `${capt.name} (You)` : capt.name) : state.teamNames[stealTeam],
             nowSub: `${state.teamNames[stealTeam]} • Steal Shot`,
-            nextKicker: nextFo ? '⏭ NEXT FACE-OFF' : '🏁 FINAL RESULT',
+            nextKicker: nextFo ? 'NEXT FACE-OFF' : 'FINAL RESULT',
             nextPlayer: nextFo,
-            nextEmoji: nextFo ? '⚡' : '🏁',
+            nextFallback: 'NX',
             nextName: nextFo ? (nextFo.id === viewer.id ? `${nextFo.name} (You)` : nextFo.name) : 'End of Round',
             nextSub: nextFo ? `Round ${state.roundIndex + 2} (${state.teamNames[viewer.team]})` : 'After steal'
           };
@@ -2081,14 +2083,14 @@
           const myNext = viewer.team === 0 ? n0 : n1;
           const oppNext = viewer.team === 0 ? n1 : n0;
           return {
-            nowKicker: '⏭ NEXT FACE-OFF (YOUR TEAM)',
+            nowKicker: 'NEXT FACE-OFF',
             nowPlayer: myNext,
-            nowEmoji: '⚡',
+            nowFallback: 'FO',
             nowName: myNext ? (myNext.id === viewer.id ? `${myNext.name} (You)` : myNext.name) : '—',
             nowSub: `Round ${state.roundIndex + 2} • ${state.teamNames[viewer.team]}`,
-            nextKicker: '⚡ VS OPPONENT',
+            nextKicker: 'VS OPPONENT',
             nextPlayer: oppNext,
-            nextEmoji: '⚡',
+            nextFallback: 'VS',
             nextName: oppNext ? oppNext.name : '—',
             nextSub: state.teamNames[viewer.team === 0 ? 1 : 0]
           };
@@ -2108,14 +2110,14 @@
           const meNow = p1?.id === viewer.id || p2?.id === viewer.id;
           const meNext = n1?.id === viewer.id || n2?.id === viewer.id;
           return {
-            nowKicker: meNow ? '⚡ YOU ARE UP NOW!' : `⚡ GOING NOW (Q${curIdx + 1})`,
+            nowKicker: meNow ? 'YOU ARE UP NOW' : `GOING NOW (Q${curIdx + 1})`,
             nowPlayer: p1?.id === viewer.id ? p1 : (p2?.id === viewer.id ? p2 : (p1 || p2)),
-            nowEmoji: '⚡',
+            nowFallback: 'FM',
             nowName: nowNames,
             nowSub: ph === 'FAST_MONEY_PICK' ? 'Getting set' : `Question ${curIdx + 1} of ${fm.promptCount || 5}`,
-            nextKicker: n1 || n2 ? `⏭ NEXT UP (Q${nextIdx + 1})` : '🏁 UP NEXT',
+            nextKicker: n1 || n2 ? `NEXT UP (Q${nextIdx + 1})` : 'UP NEXT',
             nextPlayer: meNext ? viewer : (n1 || n2),
-            nextEmoji: '⏭',
+            nextFallback: 'NX',
             nextName: nextNames,
             nextSub: n1 || n2 ? `Question ${nextIdx + 1}` : 'Scoreboard Reveal',
             forceNowYou: meNow,
@@ -2182,16 +2184,16 @@
 
           if (ph === 'LOBBY') {
             badgeCls = pl.ready ? 'b-ready' : 'b-subtle';
-            badgeTxt = pl.ready ? '✓ READY' : '⏳ WAITING';
+            badgeTxt = pl.ready ? 'READY' : 'WAITING';
             if (pl.id === firstFoId) {
-              badgeTxt = pl.ready ? '✓ READY • #1 UP' : '#1 FACE-OFF';
+              badgeTxt = pl.ready ? 'READY • #1 UP' : '#1 FACE-OFF';
               if (!pl.ready) badgeCls = 'b-queue';
             }
           } else if (ph === 'SHOW_INTRO') {
             if (pl.id === firstFoId) {
               rowCls = 'is-next';
               badgeCls = 'b-next';
-              badgeTxt = '⚡ R1 FACE-OFF';
+              badgeTxt = 'R1 FACE-OFF';
             } else {
               badgeCls = 'b-queue';
               badgeTxt = `#${idx + 1} IN LINE`;
@@ -2202,16 +2204,16 @@
             if (state.activePlayerId === pl.id) {
               rowCls = 'is-going';
               badgeCls = 'b-going';
-              badgeTxt = '🎤 GOING NOW';
+              badgeTxt = 'GOING NOW';
             } else if (pl.id === foId) {
               if (!state.activePlayerId) {
                 rowCls = 'is-going';
                 badgeCls = 'b-buzz';
-                badgeTxt = '⚡ AT BUZZER';
+                badgeTxt = 'AT BUZZER';
               } else if (state.activePlayerId === otherFoId && !state.faceoff?.secondChancePlayerId) {
                 rowCls = 'is-next';
                 badgeCls = 'b-next';
-                badgeTxt = '⏭ REBOUND';
+                badgeTxt = 'REBOUND';
               } else {
                 badgeCls = 'b-subtle';
                 badgeTxt = 'BUZZED';
@@ -2219,7 +2221,7 @@
             } else if (idx === 1 && pl.connected) {
               rowCls = 'is-next';
               badgeCls = 'b-next';
-              badgeTxt = '⏭ NEXT UP';
+              badgeTxt = 'NEXT UP';
             } else {
               badgeCls = 'b-queue';
               badgeTxt = `#${idx + 1} IN LINE`;
@@ -2234,25 +2236,25 @@
             if (pl.id === state.faceoff?.winnerPlayerId) {
               rowCls = 'is-going';
               badgeCls = 'b-going';
-              badgeTxt = '🏆 DECIDING';
+              badgeTxt = 'DECIDING';
             } else if (pl.id === nextPlayId) {
               rowCls = 'is-next';
               badgeCls = 'b-next';
-              badgeTxt = wTeam === team ? '⏭ NEXT (PLAY)' : '⏭ NEXT (PASS)';
+              badgeTxt = wTeam === team ? 'NEXT (PLAY)' : 'NEXT (PASS)';
             } else {
               badgeCls = 'b-queue';
-              badgeTxt = 'TEAMMATE';
+              badgeTxt = `#${idx + 1} IN LINE`;
             }
           } else if (ph === 'MAIN_ROUND') {
             if (state.controlTeam === team) {
               if (pl.id === state.activePlayerId) {
                 rowCls = 'is-going';
                 badgeCls = 'b-going';
-                badgeTxt = '🎤 GOING NOW';
+                badgeTxt = 'GOING NOW';
               } else if (pl.id === state.onDeckPlayerId) {
                 rowCls = 'is-next';
                 badgeCls = 'b-next';
-                badgeTxt = '⏭ NEXT UP';
+                badgeTxt = 'NEXT UP';
               } else if (pl.connected) {
                 badgeCls = 'b-queue';
                 badgeTxt = `#${idx + 1} IN LINE`;
@@ -2265,13 +2267,13 @@
               const rotNext = activeList.length ? activeList[(state.turnCursors?.[team] || 0) % activeList.length] : null;
               if (stealCapt && pl.id === stealCapt.id) {
                 badgeCls = 'b-steal';
-                badgeTxt = '🔥 STEAL CAPT';
+                badgeTxt = 'STEAL CAPT';
               } else if (rotNext && pl.id === rotNext.id) {
                 badgeCls = 'b-queue';
-                badgeTxt = '⏭ NEXT TURN';
+                badgeTxt = 'NEXT TURN';
               } else {
                 badgeCls = 'b-subtle';
-                badgeTxt = 'WATCHING';
+                badgeTxt = `#${idx + 1} IN LINE`;
               }
             }
           } else if (ph === 'STEAL') {
@@ -2280,10 +2282,10 @@
               if (pl.id === state.activePlayerId) {
                 rowCls = 'is-going';
                 badgeCls = 'b-steal';
-                badgeTxt = '🔥 GOING NOW';
+                badgeTxt = 'GOING NOW';
               } else {
                 badgeCls = 'b-next';
-                badgeTxt = '💡 IDEAS';
+                badgeTxt = 'IDEAS';
               }
             } else {
               badgeCls = 'b-subtle';
@@ -2293,7 +2295,7 @@
             if (state.roundIndex + 1 < state.totalRounds && pl.id === firstFoId) {
               rowCls = 'is-next';
               badgeCls = 'b-next';
-              badgeTxt = '⏭ NEXT FACE-OFF';
+              badgeTxt = 'NEXT FACE-OFF';
             } else {
               badgeCls = 'b-subtle';
               badgeTxt = `${pl.stats?.points || 0} PTS`;
@@ -2310,18 +2312,18 @@
               badgeCls = 'b-going';
               const locked = (pl.id === fm.activeP1Id && fm.p1Locked) && (pl.id !== fm.activeP2Id || fm.p2Locked)
                 || (pl.id === fm.activeP2Id && fm.p2Locked && pl.id !== fm.activeP1Id);
-              badgeTxt = locked ? '✓ LOCKED IN' : '🎤 GOING NOW';
+              badgeTxt = locked ? 'LOCKED IN' : 'GOING NOW';
             } else if (ph === 'FAST_MONEY_PLAY' && nextIds.includes(pl.id)) {
               rowCls = 'is-next';
               badgeCls = 'b-next';
-              badgeTxt = `⏭ UP Q${curIdx + 2}`;
+              badgeTxt = `UP Q${curIdx + 2}`;
             } else {
               badgeCls = 'b-subtle';
-              badgeTxt = 'CHEERING';
+              badgeTxt = 'STANDBY';
             }
           } else if (ph === 'GAME_OVER') {
             badgeCls = idx === 0 && (pl.stats?.points || 0) > 0 ? 'b-buzz' : 'b-queue';
-            badgeTxt = `${idx === 0 && (pl.stats?.points || 0) > 0 ? '🏆 ' : ''}${pl.stats?.points || 0} PTS`;
+            badgeTxt = `${idx === 0 && (pl.stats?.points || 0) > 0 ? 'TOP • ' : ''}${pl.stats?.points || 0} PTS`;
           }
 
           const classes = ['roster-row'];
@@ -2331,17 +2333,17 @@
 
           const metaParts = [];
           if (!pl.connected) metaParts.push('Offline');
+          if (pl.isVip) metaParts.push('VIP');
           if (ph !== 'LOBBY' && ph !== 'GAME_OVER') metaParts.push(`${pl.stats?.points || 0} pts`);
-          else if (ph === 'LOBBY') metaParts.push(pl.isVip ? 'Team VIP' : 'Teammate');
+          else if (ph === 'LOBBY' && !pl.isVip) metaParts.push('Teammate');
 
           return `
             <div class="${classes.join(' ')}">
               <div class="roster-left">
-                <div class="roster-av">${miniAvHtml(pl, '😀')}</div>
+                <div class="roster-av">${miniAvHtml(pl, pl.name ? pl.name[0].toUpperCase() : 'P')}</div>
                 <div style="min-width:0;flex:1">
                   <div class="roster-name-line">
                     <span class="roster-name-txt">${esc(pl.name)}</span>
-                    ${pl.isVip ? '<span title="Team VIP">👑</span>' : ''}
                     ${pl.id === viewer.id ? '<span class="you-tag">YOU</span>' : ''}
                   </div>
                   <div class="roster-meta">${esc(metaParts.join(' • '))}</div>
@@ -2378,7 +2380,7 @@
             spotEl.classList.remove('hidden');
             spotEl.innerHTML = `
               <div class="turn-slot now ${nowYou ? 'is-you' : ''}">
-                <div class="turn-mini-av">${miniAvHtml(summary.nowPlayer, summary.nowEmoji || '🎤')}</div>
+                <div class="turn-mini-av">${miniAvHtml(summary.nowPlayer, summary.nowFallback || 'GO')}</div>
                 <div class="turn-slot-txt">
                   <div class="turn-slot-kicker">${esc(summary.nowKicker)}</div>
                   <div class="turn-slot-name">${esc(summary.nowName || '—')}</div>
@@ -2386,7 +2388,7 @@
                 </div>
               </div>
               <div class="turn-slot next ${nextYou ? 'is-you' : ''}">
-                <div class="turn-mini-av">${miniAvHtml(summary.nextPlayer, summary.nextEmoji || '⏭')}</div>
+                <div class="turn-mini-av">${miniAvHtml(summary.nextPlayer, summary.nextFallback || 'NX')}</div>
                 <div class="turn-slot-txt">
                   <div class="turn-slot-kicker">${esc(summary.nextKicker)}</div>
                   <div class="turn-slot-name">${esc(summary.nextName || '—')}</div>
@@ -2422,16 +2424,26 @@
         rosterEl.className = `card ${myTeam === 0 ? 'team-blue' : 'team-gold'}`;
         const myRows = buildOrderedTeamRows(myTeam, viewer);
         const myTeamPhoto = state.teamPhotos?.[myTeam] || '';
-        const thumbInner = myTeamPhoto
-          ? `<img src="${myTeamPhoto}" alt="" />`
-          : (myTeam === 0 ? '🔵' : '🟡');
+        const myThumbHtml = myTeamPhoto
+          ? `<div class="roster-team-thumb"><img src="${myTeamPhoto}" alt="" /></div>`
+          : '';
 
         let otherHtml = '';
         if (showBothTeamsRoster) {
           const oppRows = buildOrderedTeamRows(otherTeam, viewer);
+          const oppPhoto = state.teamPhotos?.[otherTeam] || '';
+          const oppThumbHtml = oppPhoto
+            ? `<div class="roster-team-thumb"><img src="${oppPhoto}" alt="" /></div>`
+            : '';
           otherHtml = `
-            <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12)">
-              <div class="roster-subhead">${esc(state.teamNames[otherTeam])} (${oppRows.length})</div>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">
+              <div class="roster-title-wrap" style="margin-bottom:8px">
+                ${oppThumbHtml}
+                <div style="min-width:0">
+                  <div style="font-size:14px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.teamNames[otherTeam])} <span style="color:var(--muted);font-weight:700;font-size:12px">(${oppRows.length})</span></div>
+                  <div style="font-size:10.5px;font-weight:900;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase;margin-top:2px">Turn Order</div>
+                </div>
+              </div>
               <div class="roster-list">
                 ${oppRows.length ? oppRows.join('') : '<div style="font-size:12px;color:var(--muted);padding:4px 2px">No players on this team yet.</div>'}
               </div>
@@ -2441,13 +2453,13 @@
         rosterEl.innerHTML = `
           <div class="roster-head">
             <div class="roster-title-wrap">
-              <div class="roster-team-thumb">${thumbInner}</div>
+              ${myThumbHtml}
               <div style="min-width:0">
-                <div style="font-size:10.5px;font-weight:900;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase">Your Team • Turn Order</div>
                 <div style="font-size:14px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.teamNames[myTeam])} <span style="color:var(--muted);font-weight:700;font-size:12px">(${myRows.length})</span></div>
+                <div style="font-size:10.5px;font-weight:900;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase;margin-top:2px">Turn Order</div>
               </div>
             </div>
-            <button type="button" class="roster-scope-btn" id="toggleRosterScopeBtn">${showBothTeamsRoster ? '👥 My Team' : '👥 Both Teams'}</button>
+            <button type="button" class="roster-scope-btn" id="toggleRosterScopeBtn">${showBothTeamsRoster ? 'MY TEAM' : 'BOTH TEAMS'}</button>
           </div>
           <div class="roster-list">
             ${myRows.length ? myRows.join('') : '<div style="font-size:12px;color:var(--muted);padding:4px 2px">Waiting for teammates...</div>'}
@@ -2490,7 +2502,7 @@
             .filter(a => a.revealed && a.text)
             .map(a => `<span class="rev-chip">${esc(a.text)} · ${a.points}</span>`)
             .join('');
-          const metaTxt = `📺 On TV • Round ${state.roundIndex + 1} of ${state.totalRounds}${r.multiplier > 1 ? ` • ${r.multiplier}× Points` : ''}`;
+          const metaTxt = `Round ${state.roundIndex + 1} of ${state.totalRounds}${r.multiplier > 1 ? ` • ${r.multiplier}× Points` : ''}`;
           const qKey = `board:${state.roundIndex}:${r.question}:${revealedChips}`;
           if (el.dataset.qkey !== qKey) {
             el.dataset.qkey = qKey;
@@ -2510,7 +2522,7 @@
         if (fmShownOnTv) {
           const totalQ = fm.promptCount || fm.prompts?.length || 5;
           const qNum = (fm.activePromptIndex ?? fm.currentIndex ?? 0) + 1;
-          const metaTxt = `📺 On TV • Fast Money Question ${qNum} of ${totalQ}`;
+          const metaTxt = `Fast Money • Question ${qNum} of ${totalQ}`;
           const qKey = `fm:${ph}:${qNum}:${fm.activePromptText}`;
           if (el.dataset.qkey !== qKey) {
             el.dataset.qkey = qKey;

@@ -19,42 +19,46 @@
     }
     .layout {
       display: grid;
-      grid-template-rows: 48px 1fr;
+      grid-template-rows: auto 1fr;
       height: 100vh;
     }
     .bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
+      flex-wrap: wrap;
+      min-height: 48px;
+      padding: 6px 14px;
       background: #0b1126;
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       font-size: 13px;
-      gap: 10px;
+      gap: 8px;
     }
     .bar strong {
       font-family: 'Outfit', sans-serif;
       color: #22d3ee;
       letter-spacing: 0.04em;
     }
-    .bar-actions { display: flex; gap: 8px; align-items: center; }
+    .bar-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .btn {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.2);
       color: #f8fafc;
       border-radius: 8px;
-      padding: 5px 12px;
+      padding: 5px 10px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
+      white-space: nowrap;
     }
     .btn:hover { background: rgba(255, 255, 255, 0.16); }
     .btn.active { background: #22d3ee; color: #041028; border-color: #cffafe; }
     .btn.gold { background: #f59e0b; color: #090d1e; border-color: #fde047; }
+    .btn.emerald { background: linear-gradient(180deg, #10b981, #047857); border-color: #6ee7b7; color: #ffffff; }
     .panes {
       display: grid;
-      grid-template-columns: 1fr 410px;
+      grid-template-columns: 1fr 420px;
       min-height: 0;
     }
     .panes.size-tablet { grid-template-columns: 1fr 780px; }
@@ -87,6 +91,25 @@
     }
     .side-view.hidden { visibility: hidden; pointer-events: none; z-index: 0; }
     .side-view.visible { visibility: visible; pointer-events: auto; z-index: 2; }
+    .phones-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 12px;
+      background: #081029;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .phones-toolbar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      color: #6ee7b7;
+    }
     .phones-grid {
       display: grid;
       grid-template-rows: 1fr 1fr;
@@ -101,10 +124,14 @@
     }
     .phone-wrap:last-child { border-bottom: 0; }
     .phone-lbl {
-      padding: 5px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 10px;
       font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       background: #0d1633;
       color: #94a3b8;
@@ -113,6 +140,16 @@
     .phone-lbl.blue { color: #60a5fa; }
     .phone-lbl.gold { color: #fbbf24; }
     .phone-lbl.host { color: #22d3ee; }
+    .player-select {
+      background: #050b21;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
     iframe {
       width: 100%;
       height: 100%;
@@ -125,19 +162,23 @@
 <body>
   <div class="layout">
     <div class="bar">
-      <div><strong>TEST STUDIO</strong> &nbsp;•&nbsp; Room <span id="codeLbl">----</span> &nbsp;•&nbsp; Host PIN <span id="pinLbl">----</span></div>
+      <div><strong>TEST STUDIO</strong> &nbsp;•&nbsp; Room <span id="codeLbl">----</span> &nbsp;•&nbsp; PIN <span id="pinLbl">----</span></div>
       <div class="bar-actions">
-        <button class="btn active" id="tabHostBtn">🎤 Host</button>
-        <button class="btn" id="tabPlayersBtn">📱 2 Players</button>
+        <button class="btn active" id="tabHostBtn">Host</button>
+        <button class="btn" id="tabPlayersBtn">Players (10)</button>
         <span style="opacity:0.3">|</span>
-        <button class="btn active" id="sizePhoneBtn" title="Phone width (410px)">📱 Phone</button>
-        <button class="btn" id="sizeTabletBtn" title="Tablet width (780px)">📲 Tablet</button>
-        <button class="btn" id="sizePcBtn" title="Full PC width">💻 PC</button>
+        <button class="btn" id="roster2Btn" title="1v1 (2 players)">1v1</button>
+        <button class="btn active" id="roster10Btn" title="5v5 (10 players)">5v5</button>
         <span style="opacity:0.3">|</span>
-        <button class="btn gold" id="newTestBtn">↻ Fresh Room</button>
-        <button class="btn" id="stageFastMoneyBtn" style="background:linear-gradient(180deg,#a855f7,#7e22ce);border-color:#d8b4fe;color:#fff" title="Jump straight into Comeback Fast Money (losing team playing for +150 bonus)">⚡ Comeback FM</button>
-        <button class="btn" id="stageTieBtn" style="background:linear-gradient(180deg,#f59e0b,#b45309);border-color:#fde68a;color:#fff" title="Jump straight into Tie-Breaker Fast Money (Team Blue vs Team Gold)">⚡ Tie-Breaker</button>
-        <button class="btn" id="stageTallyBtn" style="background:linear-gradient(180deg,#0ea5e9,#0369a1);border-color:#7dd3fc;color:#fff" title="Auto-fill 5 P1 + 5 P2 answers and jump straight to the Fast Money LCD Tally Board">⚡ FM Tally</button>
+        <button class="btn active" id="sizePhoneBtn" title="Phone width (420px)">Phone</button>
+        <button class="btn" id="sizeTabletBtn" title="Tablet width (780px)">Tablet</button>
+        <button class="btn" id="sizePcBtn" title="Full PC width">PC</button>
+        <span style="opacity:0.3">|</span>
+        <button class="btn gold" id="newTestBtn">↻ Fresh Lobby</button>
+        <button class="btn emerald" id="stage5v5Btn" title="Spawn 5v5 (10 players) and jump straight into a live Main Round with question revealed">5v5 Live Round</button>
+        <button class="btn" id="stageFastMoneyBtn" style="background:linear-gradient(180deg,#a855f7,#7e22ce);border-color:#d8b4fe;color:#fff" title="Jump straight into Comeback Fast Money">Comeback FM</button>
+        <button class="btn" id="stageTieBtn" style="background:linear-gradient(180deg,#f59e0b,#b45309);border-color:#fde68a;color:#fff" title="Jump straight into Tie-Breaker Fast Money">Tie-Breaker</button>
+        <button class="btn" id="stageTallyBtn" style="background:linear-gradient(180deg,#0ea5e9,#0369a1);border-color:#7dd3fc;color:#fff" title="Auto-fill 5 P1 + 5 P2 answers and jump straight to the Fast Money LCD Tally Board">FM Tally</button>
         <a class="btn" id="openHostTab" href="/host" target="_blank">Host ↗</a>
         <a class="btn" id="openPlayTab" href="/play" target="_blank">Player ↗</a>
         <a class="btn" href="/" target="_blank">TV ↗</a>
@@ -147,17 +188,27 @@
       <div class="tv-pane"><iframe id="tvFrame"></iframe></div>
       <div class="side-pane">
         <div class="side-view visible" id="hostView">
-          <div class="phone-lbl host">🎤 Game Host Phone Console</div>
+          <div class="phone-lbl host">Game Host Console</div>
           <iframe id="hostFrame"></iframe>
         </div>
         <div class="side-view hidden" id="playersView">
+          <div class="phones-toolbar" id="phonesToolbar">
+            <span id="squadStatusTxt">5v5 Squad Active (10 Players Connected)</span>
+            <label><input type="checkbox" id="autoFollowChk" checked /> Auto-follow active turn</label>
+          </div>
           <div class="phones-grid">
             <div class="phone-wrap">
-              <div class="phone-lbl blue" id="p1Lbl">📱 Phone 1 — Alex (Team Blue)</div>
+              <div class="phone-lbl blue" id="p1Lbl">
+                <span id="p1TitleTxt">Phone 1 — Team Blue</span>
+                <select class="player-select" id="p1Select"></select>
+              </div>
               <iframe id="p1Frame"></iframe>
             </div>
             <div class="phone-wrap">
-              <div class="phone-lbl gold" id="p2Lbl">📱 Phone 2 — Jordan (Team Gold)</div>
+              <div class="phone-lbl gold" id="p2Lbl">
+                <span id="p2TitleTxt">Phone 2 — Team Gold</span>
+                <select class="player-select" id="p2Select"></select>
+              </div>
               <iframe id="p2Frame"></iframe>
             </div>
           </div>
@@ -167,7 +218,31 @@
   </div>
   <script>
     const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const BLUE_ROSTER = [
+      { slot: 'b0', name: 'Alex', avatar: '😎', team: 0 },
+      { slot: 'b1', name: 'Sam', avatar: '🦊', team: 0 },
+      { slot: 'b2', name: 'Mia', avatar: '🦄', team: 0 },
+      { slot: 'b3', name: 'Leo', avatar: '🦁', team: 0 },
+      { slot: 'b4', name: 'Chloe', avatar: '🚀', team: 0 }
+    ];
+    const GOLD_ROSTER = [
+      { slot: 'g0', name: 'Jordan', avatar: '🐼', team: 1 },
+      { slot: 'g1', name: 'Taylor', avatar: '🔥', team: 1 },
+      { slot: 'g2', name: 'Riley', avatar: '🐸', team: 1 },
+      { slot: 'g3', name: 'Casey', avatar: '🐙', team: 1 },
+      { slot: 'g4', name: 'Morgan', avatar: '🎸', team: 1 }
+    ];
+
+    let rosterMode = '5v5'; // '1v1' | '5v5'
+    let currentCode = '';
+    let currentPin = '';
+    let currentSpecs = [];
+    let botClients = new Map(); // slot -> { spec, token, ws, playerId }
     let stageWs = null;
+    let watcherWs = null;
+    let activeFrameSlot1 = '';
+    let activeFrameSlot2 = '';
+
     function randomCode() {
       let c = '';
       for (let i = 0; i < 4; i++) c += CHARS[Math.floor(Math.random() * CHARS.length)];
@@ -176,6 +251,7 @@
     function randomPin() {
       return String(1000 + Math.floor(Math.random() * 9000));
     }
+
     function setTab(which) {
       const isHost = which === 'host';
       document.getElementById('hostView').className = 'side-view ' + (isHost ? 'visible' : 'hidden');
@@ -199,46 +275,231 @@
     document.getElementById('sizeTabletBtn').onclick = () => setSize('tablet');
     document.getElementById('sizePcBtn').onclick = () => setSize('pc');
 
-    function submitIframeAnswer(frameId, text) {
-      try {
-        const doc = document.getElementById(frameId)?.contentDocument;
-        const inp = doc && doc.getElementById('ansInput');
-        const form = inp && inp.closest('form');
-        if (!inp || !form) return false;
-        inp.value = text;
-        const btn = form.querySelector('button[type="submit"]');
-        if (btn) btn.click();
-        else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        return true;
-      } catch {
-        return false;
+    function syncRosterModeUi() {
+      const is5v5 = rosterMode === '5v5';
+      document.getElementById('roster2Btn').classList.toggle('active', !is5v5);
+      document.getElementById('roster10Btn').classList.toggle('active', is5v5);
+      document.getElementById('tabPlayersBtn').textContent = is5v5 ? 'Players (10)' : 'Players (2)';
+    }
+    document.getElementById('roster2Btn').onclick = () => {
+      rosterMode = '1v1';
+      syncRosterModeUi();
+      loadStudio({ stageMode: '' });
+    };
+    document.getElementById('roster10Btn').onclick = () => {
+      rosterMode = '5v5';
+      syncRosterModeUi();
+      loadStudio({ stageMode: '' });
+    };
+
+    function closeAllConnections() {
+      if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
+      if (watcherWs) { try { watcherWs.close(); } catch {} watcherWs = null; }
+      for (const c of botClients.values()) {
+        try { c.ws.close(); } catch {}
+      }
+      botClients.clear();
+    }
+
+    function loadPhoneFrame(whichPane, slot) {
+      const entry = botClients.get(slot);
+      if (!entry) return;
+      const spec = entry.spec;
+      if (whichPane === 1) {
+        if (activeFrameSlot1 === slot) return;
+        activeFrameSlot1 = slot;
+        document.getElementById('p1Select').value = slot;
+        document.getElementById('p1TitleTxt').textContent = `Phone 1 — ${spec.name} (${spec.team === 0 ? 'Team Blue' : 'Team Gold'})`;
+        document.getElementById('p1Lbl').className = 'phone-lbl ' + (spec.team === 0 ? 'blue' : 'gold');
+        document.getElementById('p1Frame').src = `/play?room=${currentCode}&slot=${spec.slot}&token=${encodeURIComponent(entry.token)}&name=${encodeURIComponent(spec.name)}&avatar=${encodeURIComponent(spec.avatar)}&team=${spec.team}&autojoin=1&v=${Date.now()}`;
+      } else {
+        if (activeFrameSlot2 === slot) return;
+        activeFrameSlot2 = slot;
+        document.getElementById('p2Select').value = slot;
+        document.getElementById('p2TitleTxt').textContent = `Phone 2 — ${spec.name} (${spec.team === 0 ? 'Team Blue' : 'Team Gold'})`;
+        document.getElementById('p2Lbl').className = 'phone-lbl ' + (spec.team === 0 ? 'blue' : 'gold');
+        document.getElementById('p2Frame').src = `/play?room=${currentCode}&slot=${spec.slot}&token=${encodeURIComponent(entry.token)}&name=${encodeURIComponent(spec.name)}&avatar=${encodeURIComponent(spec.avatar)}&team=${spec.team}&autojoin=1&v=${Date.now()}`;
       }
     }
 
-    function runFastMoneyStager(code, pin, targetMode) {
+    document.getElementById('p1Select').onchange = e => loadPhoneFrame(1, e.target.value);
+    document.getElementById('p2Select').onchange = e => loadPhoneFrame(2, e.target.value);
+
+    function populateSelectors(specs, isComeback1v1) {
+      const sel1 = document.getElementById('p1Select');
+      const sel2 = document.getElementById('p2Select');
+      sel1.innerHTML = '';
+      sel2.innerHTML = '';
+      specs.forEach(sp => {
+        const label = `${sp.name} (${sp.team === 0 ? 'Blue' : 'Gold'})`;
+        const o1 = document.createElement('option');
+        o1.value = sp.slot;
+        o1.textContent = label;
+        sel1.appendChild(o1);
+        const o2 = document.createElement('option');
+        o2.value = sp.slot;
+        o2.textContent = label;
+        sel2.appendChild(o2);
+      });
+      const default1 = specs.find(s => s.team === 0) || specs[0];
+      const default2 = isComeback1v1
+        ? (specs[1] || specs[0])
+        : (specs.find(s => s.team === 1) || specs[1] || specs[0]);
+      activeFrameSlot1 = '';
+      activeFrameSlot2 = '';
+      if (default1) loadPhoneFrame(1, default1.slot);
+      if (default2) loadPhoneFrame(2, default2.slot);
+    }
+
+    function connectSquadPlayers(code, specs, autoReady, onAllJoined) {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      let joinedCount = 0;
+      let fired = false;
+
+      specs.forEach((spec, idx) => {
+        const token = `tst_${code}_${spec.slot}`;
+        const entry = { spec, token, ws: null, playerId: null };
+        botClients.set(spec.slot, entry);
+
+        setTimeout(() => {
+          if (currentCode !== code) return;
+          const ws = new WebSocket(`${proto}//${location.host}/ws/${code}`);
+          entry.ws = ws;
+          ws.onopen = () => {
+            ws.send(JSON.stringify({
+              type: 'join_room',
+              roomCode: code,
+              token,
+              name: spec.name,
+              avatar: spec.avatar,
+              team: spec.team
+            }));
+          };
+          ws.onmessage = ev => {
+            let msg;
+            try { msg = JSON.parse(ev.data); } catch { return; }
+            if (msg.type === 'joined') {
+              entry.playerId = msg.playerId;
+              if (autoReady) {
+                ws.send(JSON.stringify({ type: 'toggle_ready', ready: true }));
+              }
+              joinedCount++;
+              document.getElementById('squadStatusTxt').textContent = `${specs.length === 10 ? '5v5' : '1v1'} Squad Active (${joinedCount}/${specs.length} Connected)`;
+              if (!fired && joinedCount >= specs.length) {
+                fired = true;
+                if (onAllJoined) onAllJoined();
+              }
+            }
+          };
+        }, idx * 35);
+      });
+    }
+
+    function startTurnAutoFollower(code, pin) {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws/${code}`);
+      watcherWs = ws;
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name: 'Steve' }));
+      };
+      ws.onmessage = ev => {
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch { return; }
+        const st = msg.state;
+        if (!st || !document.getElementById('autoFollowChk').checked) return;
+
+        const slotByPlayerId = id => {
+          for (const [slot, entry] of botClients.entries()) {
+            if (entry.playerId === id) return slot;
+          }
+          return null;
+        };
+
+        if (st.phase === 'FAST_MONEY_PLAY' && st.fastMoney) {
+          const s1 = slotByPlayerId(st.fastMoney.activeP1Id);
+          const s2 = slotByPlayerId(st.fastMoney.activeP2Id);
+          if (s1) loadPhoneFrame(1, s1);
+          if (s2 && s2 !== s1) loadPhoneFrame(2, s2);
+          return;
+        }
+
+        if (st.phase === 'FACEOFF' && Array.isArray(st.faceoff?.pair)) {
+          const sb = slotByPlayerId(st.faceoff.pair[0]);
+          const sg = slotByPlayerId(st.faceoff.pair[1]);
+          if (sb) loadPhoneFrame(1, sb);
+          if (sg) loadPhoneFrame(2, sg);
+          return;
+        }
+
+        if (st.activePlayerId) {
+          const actPl = (st.players || []).find(p => p.id === st.activePlayerId);
+          const actSlot = slotByPlayerId(st.activePlayerId);
+          if (actPl && actSlot) {
+            loadPhoneFrame(actPl.team === 0 ? 1 : 2, actSlot);
+          }
+        }
+      };
+    }
+
+    function sendAnswerAsPlayer(playerId, text) {
+      for (const entry of botClients.values()) {
+        if (entry.playerId === playerId && entry.ws && entry.ws.readyState === 1) {
+          entry.ws.send(JSON.stringify({ type: 'submit_answer', text }));
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function sendPlayAsPlayer(playerId) {
+      for (const entry of botClients.values()) {
+        if (entry.playerId === playerId && entry.ws && entry.ws.readyState === 1) {
+          entry.ws.send(JSON.stringify({ type: 'play_or_pass', choice: 'play' }));
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function sendBuzzAsPlayer(playerId) {
+      for (const entry of botClients.values()) {
+        if (entry.playerId === playerId && entry.ws && entry.ws.readyState === 1) {
+          entry.ws.send(JSON.stringify({ type: 'buzz' }));
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function runStageAutomation(code, pin, targetMode) {
       if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
+      const btn5v5 = document.getElementById('stage5v5Btn');
       const fmBtn = document.getElementById('stageFastMoneyBtn');
       const tieBtn = document.getElementById('stageTieBtn');
       const tallyBtn = document.getElementById('stageTallyBtn');
-      const activeBtn = targetMode === 'tally' ? tallyBtn : (targetMode === 'tiebreaker' ? tieBtn : fmBtn);
-      activeBtn.textContent = '⚡ Staging...';
-      fmBtn.disabled = true;
-      tieBtn.disabled = true;
-      tallyBtn.disabled = true;
+      const allBtns = [btn5v5, fmBtn, tieBtn, tallyBtn];
+      const activeBtn = targetMode === '5v5'
+        ? btn5v5
+        : (targetMode === 'tally' ? tallyBtn : (targetMode === 'tiebreaker' ? tieBtn : fmBtn));
+      activeBtn.textContent = 'Staging...';
+      allBtns.forEach(b => { b.disabled = true; });
 
       function finishStaging(tab) {
-        fmBtn.textContent = '⚡ Comeback FM';
-        tieBtn.textContent = '⚡ Tie-Breaker';
-        tallyBtn.textContent = '⚡ FM Tally';
-        fmBtn.disabled = false;
-        tieBtn.disabled = false;
-        tallyBtn.disabled = false;
+        btn5v5.textContent = '5v5 Live Round';
+        fmBtn.textContent = 'Comeback FM';
+        tieBtn.textContent = 'Tie-Breaker';
+        tallyBtn.textContent = 'FM Tally';
+        allBtns.forEach(b => { b.disabled = false; });
         if (tab) setTab(tab);
         if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
       }
 
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
       let sentStart = false;
+      let sentBuzz = false;
+      let sentFoAns = false;
+      let sentFoJudge = false;
+      let sentPlay = false;
       let sentAward = false;
       let sentNext = false;
       let sentStartFm = false;
@@ -267,20 +528,45 @@
 
           if (st.phase === 'LOBBY') {
             const connected = (st.players || []).filter(p => p.connected);
-            if (connected.length >= 2 && connected.every(p => p.ready) && !sentStart) {
+            if (connected.length >= currentSpecs.length && connected.every(p => p.ready) && !sentStart) {
               sentStart = true;
-              ws.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { roundCount: 1, enableFastMoney: true } }));
+              const roundCount = targetMode === '5v5' ? 8 : 1;
+              ws.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { roundCount, enableFastMoney: true } }));
               setTimeout(() => {
                 ws.send(JSON.stringify({ type: 'host_action', action: 'start_game', skipIntro: true }));
               }, 100);
             }
-          } else if ((st.phase === 'ROUND_INTRO' || st.phase === 'FACEOFF') && !sentAward) {
+            return;
+          }
+
+          // 5v5 Live Round: Buzz with Alex -> Host approves #1 -> Play -> lands in 5v5 MAIN_ROUND with TV question revealed!
+          if (targetMode === '5v5') {
+            if (st.phase === 'FACEOFF') {
+              const bId = st.faceoff?.pair?.[0];
+              if (!st.activePlayerId && bId && !sentBuzz) {
+                sentBuzz = true;
+                sendBuzzAsPlayer(bId);
+              } else if (st.activePlayerId && !st.pendingGuess && !sentFoAns) {
+                sentFoAns = true;
+                sendAnswerAsPlayer(st.activePlayerId, 'top survey answer');
+              } else if (st.pendingGuess && !sentFoJudge) {
+                sentFoJudge = true;
+                ws.send(JSON.stringify({ type: 'host_action', action: 'judge_approve', tileIndex: 0 }));
+              }
+            } else if (st.phase === 'PLAY_OR_PASS' && !sentPlay) {
+              sentPlay = true;
+              sendPlayAsPlayer(st.faceoff?.winnerPlayerId || st.activePlayerId);
+            } else if (st.phase === 'MAIN_ROUND') {
+              finishStaging('players');
+            }
+            return;
+          }
+
+          if ((st.phase === 'ROUND_INTRO' || st.phase === 'FACEOFF') && !sentAward) {
             sentAward = true;
             if (targetMode === 'tiebreaker') {
-              // Tie 0-0 -> enters Tie-Breaker Fast Money!
               ws.send(JSON.stringify({ type: 'host_action', action: 'award_round', team: 0 }));
             } else {
-              // Award Round 1 to Team Gold so Team Blue (Alex & Jordan) is the losing team -> Comeback Fast Money!
               ws.send(JSON.stringify({ type: 'host_action', action: 'toggle_tile', tileIndex: 0 }));
               setTimeout(() => {
                 ws.send(JSON.stringify({ type: 'host_action', action: 'award_round', team: 1 }));
@@ -310,16 +596,9 @@
                 const pick1 = pr?.topAnswers?.[0]?.[0] || `Answer ${idx + 1}`;
                 const pick2 = pr?.topAnswers?.[1]?.[0] || pr?.topAnswers?.[2]?.[0] || `Alt ${idx + 1}`;
                 setTimeout(() => {
-                  const ok1 = st.fastMoney.p1Locked || submitIframeAnswer('p1Frame', pick1);
+                  if (!st.fastMoney.p1Locked) sendAnswerAsPlayer(st.fastMoney.activeP1Id, pick1);
                   setTimeout(() => {
-                    const ok2 = st.fastMoney.p2Locked || submitIframeAnswer('p2Frame', pick2);
-                    if (!ok1 || !ok2) {
-                      lastAutoAnsKey = '';
-                      setTimeout(() => {
-                        submitIframeAnswer('p1Frame', pick1);
-                        submitIframeAnswer('p2Frame', pick2);
-                      }, 220);
-                    }
+                    if (!st.fastMoney.p2Locked) sendAnswerAsPlayer(st.fastMoney.activeP2Id, pick2);
                   }, 120);
                 }, 120);
               }
@@ -343,40 +622,61 @@
     }
 
     function loadStudio(opts = {}) {
-      if (stageWs) { try { stageWs.close(); } catch {} stageWs = null; }
+      closeAllConnections();
       const stageMode = opts.stageMode || '';
-      const isStaged = stageMode === 'fastmoney' || stageMode === 'tally' || stageMode === 'tiebreaker';
-      const isComeback = stageMode === 'fastmoney' || stageMode === 'tally';
+      if (stageMode === '5v5') {
+        rosterMode = '5v5';
+      }
+      syncRosterModeUi();
+
+      const is5v5 = rosterMode === '5v5';
+      const isStaged = ['5v5', 'fastmoney', 'tally', 'tiebreaker'].includes(stageMode);
+      const isComeback1v1 = !is5v5 && (stageMode === 'fastmoney' || stageMode === 'tally');
+
       const code = randomCode();
       const pin = randomPin();
       const bust = Date.now();
-      const p2Team = isComeback ? 0 : 1;
-      const readyFlag = isStaged ? '&autoready=1' : '';
+      currentCode = code;
+      currentPin = pin;
+
+      currentSpecs = is5v5
+        ? [...BLUE_ROSTER, ...GOLD_ROSTER]
+        : [
+            { slot: 'b0', name: 'Alex', avatar: '😎', team: 0 },
+            { slot: 'g0', name: 'Jordan', avatar: '🐼', team: isComeback1v1 ? 0 : 1 }
+          ];
+
       document.getElementById('codeLbl').textContent = code;
       document.getElementById('pinLbl').textContent = pin;
-      document.getElementById('p2Lbl').textContent = isComeback
-        ? '📱 Phone 2 — Jordan (Team Blue)'
-        : '📱 Phone 2 — Jordan (Team Gold)';
-      document.getElementById('p2Lbl').className = 'phone-lbl ' + (isComeback ? 'blue' : 'gold');
+      document.getElementById('squadStatusTxt').textContent = `Connecting ${currentSpecs.length} players...`;
       document.getElementById('openHostTab').href = `/host?room=${code}&pin=${pin}`;
       document.getElementById('openPlayTab').href = `/play?room=${code}`;
       document.getElementById('tvFrame').src = `/tv?room=${code}&pin=${pin}&v=${bust}`;
 
       waitForRoomReady(code, () => {
+        if (currentCode !== code) return;
         document.getElementById('hostFrame').src = `/host?room=${code}&pin=${pin}&name=Steve&autojoin=1&v=${bust}`;
-        document.getElementById('p1Frame').src = `/play?room=${code}&slot=1&name=Alex&team=0&autojoin=1${readyFlag}&v=${bust}`;
-        document.getElementById('p2Frame').src = `/play?room=${code}&slot=2&name=Jordan&team=${p2Team}&autojoin=1${readyFlag}&v=${bust}`;
-        if (isStaged) setTimeout(() => runFastMoneyStager(code, pin, stageMode), 350);
+        connectSquadPlayers(code, currentSpecs, isStaged || is5v5, () => {
+          populateSelectors(currentSpecs, isComeback1v1);
+          startTurnAutoFollower(code, pin);
+          if (isStaged) {
+            setTimeout(() => runStageAutomation(code, pin, stageMode), 180);
+          }
+        });
       });
     }
+
     document.getElementById('newTestBtn').onclick = () => loadStudio({ stageMode: '' });
+    document.getElementById('stage5v5Btn').onclick = () => loadStudio({ stageMode: '5v5' });
     document.getElementById('stageFastMoneyBtn').onclick = () => loadStudio({ stageMode: 'fastmoney' });
     document.getElementById('stageTieBtn').onclick = () => loadStudio({ stageMode: 'tiebreaker' });
     document.getElementById('stageTallyBtn').onclick = () => loadStudio({ stageMode: 'tally' });
 
     const qs = new URLSearchParams(location.search);
+    if (qs.get('roster') === '1v1') rosterMode = '1v1';
+    else rosterMode = '5v5';
     const sParam = qs.get('stage');
-    const initStage = ['tally', 'fastmoney', 'tiebreaker'].includes(sParam) ? sParam : '';
+    const initStage = ['5v5', 'tally', 'fastmoney', 'tiebreaker'].includes(sParam) ? sParam : '';
     loadStudio({ stageMode: initStage });
   </script>
 </body>
