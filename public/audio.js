@@ -14,8 +14,17 @@
 
   class ShowAudio {
     constructor() {
-      this.muted = false;
-      this.volume = 0.7;
+      let savedMute = false;
+      let savedVol = 0.7;
+      try {
+        savedMute = localStorage.getItem('ss_tv_muted') === '1';
+        const rawVol = localStorage.getItem('ss_tv_vol');
+        if (rawVol !== null && !Number.isNaN(Number(rawVol))) {
+          savedVol = Math.max(0, Math.min(1, Number(rawVol)));
+        }
+      } catch {}
+      this.muted = savedMute;
+      this.volume = savedVol;
       this.unlocked = false;
       this.ctx = null;
       this.musicPlayer = null;
@@ -50,6 +59,7 @@
 
     unlock() {
       this.unlocked = true;
+      if (this.muted) return Promise.resolve(true);
       const a = this.ensureContext();
       if (a && a.state === 'suspended') {
         return a.resume().then(() => true).catch(() => true);
@@ -59,15 +69,20 @@
 
     setVolume(val) {
       this.volume = Math.max(0, Math.min(1, val));
+      try { localStorage.setItem('ss_tv_vol', String(this.volume)); } catch {}
       if (this.musicPlayer) this.musicPlayer.volume = this.volume;
       for (const p of this.activeEffects) p.volume = this.volume;
     }
 
     setMuted(m) {
       this.muted = !!m;
+      try { localStorage.setItem('ss_tv_muted', this.muted ? '1' : '0'); } catch {}
       if (this.muted) {
         this.stopMusic();
         this.stopEffects();
+        if (this.ctx && this.ctx.state === 'running') {
+          this.ctx.suspend().catch(() => {});
+        }
       }
     }
 
@@ -120,6 +135,7 @@
     }
 
     playIntroBumper(seconds = 5) {
+      if (this.muted) return;
       this.playTrack('intro', false);
       if (this.musicStopTimer) clearTimeout(this.musicStopTimer);
       this.musicStopTimer = setTimeout(() => {

@@ -2034,10 +2034,22 @@
       })();
 
       function refreshAudioBtn() {
-        $('muteBtn').textContent = audio.muted ? '🔇 Muted' : '🔊 Sound On';
+        const b = $('muteBtn');
+        b.textContent = audio.muted ? '🔇 Sound Off' : '🔊 Sound On';
+        b.style.borderColor = audio.muted ? 'rgba(255, 107, 129, 0.65)' : '';
+        b.style.color = audio.muted ? '#fecdd3' : '';
       }
-      document.addEventListener('pointerdown', () => { if (!audio.isUnlocked()) audio.unlock().then(refreshAudioBtn); }, { once: true });
-      $('muteBtn').onclick = () => { audio.setMuted(!audio.muted); refreshAudioBtn(); };
+      if ($('volRange')) {
+        const initPct = Math.round(audio.volume * 100);
+        $('volRange').value = String(initPct);
+        if ($('volPct')) $('volPct').textContent = `${initPct}%`;
+      }
+      document.addEventListener('pointerdown', () => { if (!audio.muted && !audio.isUnlocked()) audio.unlock().then(refreshAudioBtn); }, { once: true });
+      $('muteBtn').onclick = () => {
+        audio.setMuted(!audio.muted);
+        if (!audio.muted) audio.unlock();
+        refreshAudioBtn();
+      };
       $('fullscreenBtn').onclick = () => {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
         else document.exitFullscreen?.();
