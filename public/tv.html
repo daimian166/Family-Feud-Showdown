@@ -532,13 +532,17 @@
       max-width: 100%;
     }
     .tc-score-num {
+      display: inline-block;
       font-family: 'Oswald', sans-serif;
       font-size: clamp(32px, 3.2vw, 56px);
       font-weight: 700;
-      line-height: 1;
+      line-height: 1.1;
+      min-width: 3.6ch;
+      text-align: center;
       color: #ffffff;
       text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85);
       font-variant-numeric: tabular-nums;
+      will-change: transform;
     }
 
     /* Dark Navy Translucent Question Header Card (Reference #2 top center!) */
@@ -683,7 +687,6 @@
       position: absolute;
       inset: 0;
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 45%, rgba(30, 232, 255, 0.14) 100%);
-      animation: wingPulse 2.8s ease-in-out infinite alternate;
       pointer-events: none;
     }
     .wing-player-av {
@@ -778,7 +781,8 @@
       position: absolute;
       top: -16px;
       left: 50%;
-      transform: translateX(-50%);
+      transform: translateX(-50%) translateZ(0);
+      contain: layout paint;
       z-index: 8;
       min-width: clamp(176px, 14vw, 240px);
       padding: 6px 32px;
@@ -795,12 +799,15 @@
       text-align: center;
     }
     .bank-val {
+      display: inline-block;
+      min-width: 3ch;
+      text-align: center;
       font-family: 'Oswald', sans-serif;
       font-size: clamp(30px, 3.4vw, 56px);
       font-weight: 700;
-      line-height: 1;
+      line-height: 1.06;
       color: #ffffff;
-      text-shadow: 0 3px 10px rgba(0, 12, 52, 0.85), 0 0 14px rgba(255, 255, 255, 0.45);
+      text-shadow: 0 3px 10px rgba(0, 12, 52, 0.85);
       font-variant-numeric: tabular-nums;
     }
 
@@ -843,6 +850,7 @@
       width: 100%;
       height: 100%;
       transform-style: preserve-3d;
+      will-change: transform;
       transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
       cursor: pointer;
     }
@@ -2272,6 +2280,10 @@
           cancelAnimationFrame(el._rafId);
           el._rafId = 0;
         }
+        if (el._leadTid) {
+          clearTimeout(el._leadTid);
+          el._leadTid = 0;
+        }
 
         const startVal = numCurrent[id] ?? 0;
         numTarget[id] = nextVal;
@@ -2283,38 +2295,47 @@
           return;
         }
 
-        if (nextVal > startVal && (id === 'boardBlueScore' || id === 'boardGoldScore' || id === 'fmTotal' || id === 'fmTotal2')) {
-          el.classList.remove('score-pop');
-          el.onanimationend = () => el.classList.remove('score-pop');
-          requestAnimationFrame(() => el.classList.add('score-pop'));
-        }
-
-        const diff = nextVal - startVal;
-        const duration = Math.min(1150, Math.max(600, Math.abs(diff) * 26));
-        const t0 = performance.now();
-        let lastShown = startVal;
-        el.textContent = String(startVal);
-
-        const stepFn = now => {
-          const elapsed = now - t0;
-          const p = Math.min(1, elapsed / duration);
-          // Smooth ease-out so every single integer ticks past cleanly and settles gently on target
-          const eased = 1 - Math.pow(1 - p, 2.4);
-          const cur = p >= 1 ? nextVal : Math.round(startVal + diff * eased);
-          numCurrent[id] = cur;
-          if (cur !== lastShown) {
-            lastShown = cur;
-            el.textContent = String(cur);
+        const beginRoll = () => {
+          el._leadTid = 0;
+          if (nextVal > startVal) {
+            el.classList.remove('score-pop');
+            el.onanimationend = () => el.classList.remove('score-pop');
+            requestAnimationFrame(() => el.classList.add('score-pop'));
           }
-          if (p < 1) {
-            el._rafId = requestAnimationFrame(stepFn);
-          } else {
-            el._rafId = 0;
-            numCurrent[id] = nextVal;
-            el.textContent = String(nextVal);
-          }
+
+          const diff = nextVal - startVal;
+          const duration = Math.min(1150, Math.max(620, Math.abs(diff) * 26));
+          const t0 = performance.now();
+          let lastShown = startVal;
+          el.textContent = String(startVal);
+
+          const stepFn = now => {
+            const elapsed = now - t0;
+            const p = Math.min(1, elapsed / duration);
+            const eased = 1 - Math.pow(1 - p, 2.4);
+            const cur = p >= 1 ? nextVal : Math.round(startVal + diff * eased);
+            numCurrent[id] = cur;
+            if (cur !== lastShown) {
+              lastShown = cur;
+              el.textContent = String(cur);
+            }
+            if (p < 1) {
+              el._rafId = requestAnimationFrame(stepFn);
+            } else {
+              el._rafId = 0;
+              numCurrent[id] = nextVal;
+              el.textContent = String(nextVal);
+            }
+          };
+          el._rafId = requestAnimationFrame(stepFn);
         };
-        el._rafId = requestAnimationFrame(stepFn);
+
+        // Let the 3D answer tile start its flip cleanly first (160ms), then roll the bank smoothly at 60fps!
+        if (id === 'boardBank' && nextVal > startVal) {
+          el._leadTid = setTimeout(beginRoll, 160);
+        } else {
+          beginRoll();
+        }
       }
 
       function animateOptionalNumber(id, target, visible) {
@@ -2322,6 +2343,7 @@
         if (!el) return;
         if (!visible) {
           if (el._rafId) { cancelAnimationFrame(el._rafId); el._rafId = 0; }
+          if (el._leadTid) { clearTimeout(el._leadTid); el._leadTid = 0; }
           numCurrent[id] = 0;
           numTarget[id] = 0;
           if (el.textContent !== '') el.textContent = '';
@@ -2394,6 +2416,10 @@
       }
 
       function renderLobby() {
+        for (const k of ['boardBlueScore', 'boardGoldScore', 'boardBank', 'fmTotal', 'fmTotal2']) {
+          numCurrent[k] = 0;
+          numTarget[k] = 0;
+        }
         const shortTitle = state.title.replace(/\s*[—-].*$/, '');
         $('lobbyTitleText').textContent = shortTitle;
         const hasLogo = !!state.logoData;
@@ -2538,6 +2564,9 @@
         for (let i = 0; i < 8; i++) {
           const card = board.children[i].querySelector('.tile-card');
           const ans = r.answers[i];
+          const tkey = ans ? `${ans.revealed ? 1 : 0}:${ans.text || ''}:${ans.points ?? ''}` : 'empty';
+          if (card.dataset.tkey === tkey) continue;
+          card.dataset.tkey = tkey;
           if (!ans) { card.className = 'tile-card empty'; continue; }
           card.className = 'tile-card' + (ans.revealed ? ' revealed' : '');
           card.querySelector('.tile-ans').textContent = ans.text || '';
