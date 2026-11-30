@@ -23324,6 +23324,936 @@
           6
         ]
       ]
+    },
+    {
+      "question": "Name one word someone screams in the bedroom that also makes sense on a roller coaster.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "FASTER",
+          34
+        ],
+        [
+          "HARDER",
+          24
+        ],
+        [
+          "STOP",
+          16
+        ],
+        [
+          "AGAIN",
+          11
+        ],
+        [
+          "HIGHER",
+          9
+        ],
+        [
+          "MOMMY",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name a liquid that sometimes ends up in the bedroom on a wild night.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "TEQUILA",
+          31
+        ],
+        [
+          "WINE",
+          23
+        ],
+        [
+          "SWEAT",
+          18
+        ],
+        [
+          "LUBE",
+          14
+        ],
+        [
+          "CHAMPAGNE",
+          9
+        ],
+        [
+          "SYRUP",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one word for a spot in the house couples hook up besides the bed.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "COUCH",
+          38
+        ],
+        [
+          "SHOWER",
+          24
+        ],
+        [
+          "COUNTER",
+          16
+        ],
+        [
+          "FLOOR",
+          11
+        ],
+        [
+          "WASHER",
+          7
+        ],
+        [
+          "DESK",
+          4
+        ]
+      ]
+    },
+    {
+      "question": "Name a one-word excuse someone gives when they are NOT in the mood.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "TIRED",
+          39
+        ],
+        [
+          "HEADACHE",
+          26
+        ],
+        [
+          "BLOATED",
+          14
+        ],
+        [
+          "WORK",
+          10
+        ],
+        [
+          "SLEEPY",
+          6
+        ],
+        [
+          "CRAMPS",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name a fruit or vegetable people use as a flirty texting euphemism.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "EGGPLANT",
+          44
+        ],
+        [
+          "PEACH",
+          29
+        ],
+        [
+          "BANANA",
+          12
+        ],
+        [
+          "CHERRIES",
+          8
+        ],
+        [
+          "MELONS",
+          5
+        ],
+        [
+          "CUCUMBER",
+          2
+        ]
+      ]
+    },
+    {
+      "question": "Name one thing you pray you NEVER find under your parents' bed.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "HANDCUFFS",
+          35
+        ],
+        [
+          "VIBRATOR",
+          27
+        ],
+        [
+          "LUBE",
+          15
+        ],
+        [
+          "WHIP",
+          10
+        ],
+        [
+          "MAGAZINES",
+          8
+        ],
+        [
+          "CAMERA",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name a profession that always gets turned into a naughty Halloween costume.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "NURSE",
+          36
+        ],
+        [
+          "COP",
+          24
+        ],
+        [
+          "MAID",
+          16
+        ],
+        [
+          "FIREFIGHTER",
+          11
+        ],
+        [
+          "TEACHER",
+          8
+        ],
+        [
+          "NUN",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one body part someone kisses when things start heating up.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "NECK",
+          42
+        ],
+        [
+          "LIPS",
+          26
+        ],
+        [
+          "EARS",
+          12
+        ],
+        [
+          "CHEST",
+          9
+        ],
+        [
+          "STOMACH",
+          6
+        ],
+        [
+          "THIGH",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name a liquor or drink that makes people text their ex at 2 AM.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "TEQUILA",
+          45
+        ],
+        [
+          "VODKA",
+          21
+        ],
+        [
+          "WINE",
+          14
+        ],
+        [
+          "WHISKEY",
+          10
+        ],
+        [
+          "HENNESSY",
+          6
+        ],
+        [
+          "MARGARITAS",
+          4
+        ]
+      ]
+    },
+    {
+      "question": "Name the first piece of clothing that comes off when a date goes REALLY well.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "SHOES",
+          33
+        ],
+        [
+          "SHIRT",
+          25
+        ],
+        [
+          "PANTS",
+          18
+        ],
+        [
+          "BRA",
+          13
+        ],
+        [
+          "JACKET",
+          7
+        ],
+        [
+          "SOCKS",
+          4
+        ]
+      ]
+    },
+    {
+      "question": "Name a risky place people sneak off to for a quickie.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "BATHROOM",
+          37
+        ],
+        [
+          "CAR",
+          28
+        ],
+        [
+          "CLOSET",
+          14
+        ],
+        [
+          "ELEVATOR",
+          10
+        ],
+        [
+          "BEACH",
+          7
+        ],
+        [
+          "BALCONY",
+          4
+        ]
+      ]
+    },
+    {
+      "question": "Name a sweet food couples lick off each other in movies.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "CHOCOLATE",
+          38
+        ],
+        [
+          "HONEY",
+          24
+        ],
+        [
+          "SYRUP",
+          16
+        ],
+        [
+          "FROSTING",
+          11
+        ],
+        [
+          "STRAWBERRY",
+          7
+        ],
+        [
+          "NUTELLA",
+          4
+        ]
+      ]
+    },
+    {
+      "question": "Name one loud noise that gives away what your neighbors are doing at midnight.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "HEADBOARD",
+          38
+        ],
+        [
+          "MOANING",
+          29
+        ],
+        [
+          "SPRINGS",
+          14
+        ],
+        [
+          "SCREAMING",
+          9
+        ],
+        [
+          "CLAPPING",
+          6
+        ],
+        [
+          "BARKING",
+          4
+        ]
+      ]
+    },
+    {
+      "question": "Name one thing people shamelessly lie about their 'number' of.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "PARTNERS",
+          43
+        ],
+        [
+          "EXES",
+          22
+        ],
+        [
+          "INCHES",
+          15
+        ],
+        [
+          "DRINKS",
+          9
+        ],
+        [
+          "AGE",
+          6
+        ],
+        [
+          "WEIGHT",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name a single word you'd hate to hear your partner say right after hooking up.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "OOPS",
+          34
+        ],
+        [
+          "SORRY",
+          23
+        ],
+        [
+          "THANKS",
+          16
+        ],
+        [
+          "NEXT",
+          11
+        ],
+        [
+          "EXPENSIVE",
+          9
+        ],
+        [
+          "BRO",
+          7
+        ]
+      ]
+    },
+    {
+      "question": "Name something from the kitchen that should stay FAR away from the bedroom.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "JALAPENOS",
+          35
+        ],
+        [
+          "KNIFE",
+          24
+        ],
+        [
+          "SPATULA",
+          15
+        ],
+        [
+          "GARLIC",
+          11
+        ],
+        [
+          "BUTTER",
+          9
+        ],
+        [
+          "TONGS",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name one thing you hide in a nightstand drawer before your mom visits.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "TOYS",
+          39
+        ],
+        [
+          "CONDOMS",
+          24
+        ],
+        [
+          "LUBE",
+          14
+        ],
+        [
+          "WEED",
+          11
+        ],
+        [
+          "HANDCUFFS",
+          7
+        ],
+        [
+          "LINGERIE",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one word men use to describe 'it' when they are definitely exaggerating.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "HUGE",
+          38
+        ],
+        [
+          "MASSIVE",
+          25
+        ],
+        [
+          "GIANT",
+          15
+        ],
+        [
+          "MONSTER",
+          10
+        ],
+        [
+          "LEGENDARY",
+          7
+        ],
+        [
+          "LETHAL",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one thing people turn ON to set the mood in the bedroom.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "MUSIC",
+          39
+        ],
+        [
+          "CANDLES",
+          24
+        ],
+        [
+          "NETFLIX",
+          14
+        ],
+        [
+          "DIMMER",
+          10
+        ],
+        [
+          "FAN",
+          8
+        ],
+        [
+          "TV",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name a body part that could painfully cramp up right in the middle of hooking up.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "HAMSTRING",
+          36
+        ],
+        [
+          "CALF",
+          24
+        ],
+        [
+          "HIP",
+          16
+        ],
+        [
+          "BACK",
+          12
+        ],
+        [
+          "NECK",
+          7
+        ],
+        [
+          "TOE",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one terrifying word to see in a morning-after text from a hookup.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "PREGNANT",
+          44
+        ],
+        [
+          "POSITIVE",
+          21
+        ],
+        [
+          "BOYFRIEND",
+          13
+        ],
+        [
+          "WIFE",
+          10
+        ],
+        [
+          "MISTAKE",
+          7
+        ],
+        [
+          "RASH",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one thing someone wears to bed when they are trying to get lucky.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "NOTHING",
+          41
+        ],
+        [
+          "LINGERIE",
+          27
+        ],
+        [
+          "SILK",
+          12
+        ],
+        [
+          "LACE",
+          9
+        ],
+        [
+          "ROBE",
+          6
+        ],
+        [
+          "COLOGNE",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one word for what interrupts a couple right in the middle of getting busy.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "KIDS",
+          37
+        ],
+        [
+          "DOG",
+          22
+        ],
+        [
+          "CRAMP",
+          16
+        ],
+        [
+          "PHONE",
+          11
+        ],
+        [
+          "DOORBELL",
+          8
+        ],
+        [
+          "FART",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name one thing you frantically check right before a spicy first sleepover.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "BREATH",
+          38
+        ],
+        [
+          "DEODORANT",
+          23
+        ],
+        [
+          "UNDERWEAR",
+          16
+        ],
+        [
+          "HAIR",
+          11
+        ],
+        [
+          "SHEETS",
+          7
+        ],
+        [
+          "NAILS",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one piece of furniture most likely to break during a wild honeymoon.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "BEDFRAME",
+          41
+        ],
+        [
+          "COUCH",
+          22
+        ],
+        [
+          "CHAIR",
+          15
+        ],
+        [
+          "DRESSER",
+          10
+        ],
+        [
+          "SHOWER",
+          7
+        ],
+        [
+          "LAMP",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name a cringe one-word pet name couples call each other behind closed doors.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "DADDY",
+          42
+        ],
+        [
+          "BABY",
+          22
+        ],
+        [
+          "PAPI",
+          13
+        ],
+        [
+          "POOKIE",
+          10
+        ],
+        [
+          "KITTEN",
+          8
+        ],
+        [
+          "MASTER",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one thing people regret doing the morning after way too many shots.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "TEXTING",
+          36
+        ],
+        [
+          "HOOKUP",
+          25
+        ],
+        [
+          "DANCING",
+          14
+        ],
+        [
+          "KARAOKE",
+          11
+        ],
+        [
+          "TATTOO",
+          8
+        ],
+        [
+          "PUKING",
+          6
+        ]
+      ]
+    },
+    {
+      "question": "Name one word for what ruins a sexy shower for two real fast.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "SLIPPING",
+          37
+        ],
+        [
+          "COLD",
+          24
+        ],
+        [
+          "ELBOW",
+          15
+        ],
+        [
+          "SOAP",
+          11
+        ],
+        [
+          "CRAMPED",
+          8
+        ],
+        [
+          "DRAIN",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one word that describes both a gym workout and great bedroom cardio.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "SWEATY",
+          39
+        ],
+        [
+          "INTENSE",
+          24
+        ],
+        [
+          "EXHAUSTING",
+          15
+        ],
+        [
+          "FAST",
+          10
+        ],
+        [
+          "STRETCHING",
+          7
+        ],
+        [
+          "SORE",
+          5
+        ]
+      ]
+    },
+    {
+      "question": "Name one thing a guy checks out in the mirror right after stepping out of the shower.",
+      "multiplier": 1,
+      "nsfw": true,
+      "answers": [
+        [
+          "ABS",
+          34
+        ],
+        [
+          "HAIR",
+          24
+        ],
+        [
+          "MUSCLES",
+          18
+        ],
+        [
+          "PACKAGE",
+          12
+        ],
+        [
+          "BEARD",
+          7
+        ],
+        [
+          "BUTT",
+          5
+        ]
+      ]
     }
   ]
 }

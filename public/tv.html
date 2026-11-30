@@ -2329,6 +2329,7 @@
         <div class="hud-badge" id="topPlayersCount">0 Players</div>
         <button class="hud-btn" id="hostPinBadge" title="Click to show/hide 4-digit Owner/Host PIN">🎤 Host PIN:
           ••••</button>
+        <div class="hud-badge" id="nsfwHudBadge" style="display:none;background:rgba(225,29,72,0.28);border-color:#fb7185;color:#fecdd3;font-weight:900">🌶️ 18+ NSFW</div>
       </div>
       <div class="hud-group">
         <button class="hud-btn" id="muteBtn">🔊 Sound On</button>
@@ -2414,11 +2415,14 @@
                 <option value="5">5 Rounds</option>
                 <option value="8" selected>8 Rounds</option>
                 <option value="12">12 Rounds</option>
-                <option value="24">All 24 Rounds</option>
+                <option value="24">24 Rounds</option>
               </select>
             </label>
             <label style="display:flex;align-items:center;gap:7px">
               <input type="checkbox" id="lobbyFastMoneyCheck" checked /> Fast Money Finale
+            </label>
+            <label style="display:flex;align-items:center;gap:7px;color:#fda4af">
+              <input type="checkbox" id="lobbyNsfwCheck" /> 🌶️ NSFW Mode
             </label>
           </div>
           <button class="play-cta" id="lobbyStartBtn" disabled>Waiting for players...</button>
@@ -3294,6 +3298,7 @@
 
         $('lobbyRoundsSelect').value = String(state.settings.roundCount);
         $('lobbyFastMoneyCheck').checked = !!state.settings.enableFastMoney;
+        if ($('lobbyNsfwCheck')) $('lobbyNsfwCheck').checked = !!state.settings.enableNsfw;
 
         const btn = $('lobbyStartBtn');
         const livePlayers = state.players.filter(p => p.connected);
@@ -3804,6 +3809,7 @@
         // Show Options & Remake Lobby buttons ONLY on the starting Lobby screen; auto-close drawer once show starts
         $('openHostDrawerBtn').style.display = isLobby ? 'inline-flex' : 'none';
         $('remakeLobbyBtn').style.display = isLobby ? 'inline-flex' : 'none';
+        if ($('nsfwHudBadge')) $('nsfwHudBadge').style.display = state.settings?.enableNsfw ? 'inline-flex' : 'none';
         if (!isLobby) $('hostDrawerBackdrop').classList.remove('open');
         if ($('deckCountNote')) $('deckCountNote').textContent = `Loaded deck: ${state.deckSize || 0} questions`;
 
@@ -3842,6 +3848,7 @@
       $('skipIntroTvBtn').onclick = () => sendHost('skip_intro');
       $('lobbyRoundsSelect').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
       $('lobbyFastMoneyCheck').onchange = e => sendHost('update_settings', { settings: { enableFastMoney: e.target.checked } });
+      $('lobbyNsfwCheck').onchange = e => sendHost('update_settings', { settings: { enableNsfw: e.target.checked } });
 
       $('boardNextBtn').onclick = () => sendHost('next_round');
       $('fmActionBtn').onclick = () => {

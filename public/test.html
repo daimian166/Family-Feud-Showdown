@@ -176,6 +176,7 @@
         <span style="opacity:0.3">|</span>
         <button class="btn gold" id="newTestBtn">↻ Fresh Lobby</button>
         <button class="btn emerald" id="stage5v5Btn" title="Spawn 5v5 (10 players) and jump straight into a live Main Round with question revealed">5v5 Live Round</button>
+        <button class="btn" id="toggleNsfwTestBtn" style="border-color:#fb7185;color:#fecdd3" title="Toggle 18+ NSFW Mode for staged tests">🌶️ NSFW: OFF</button>
         <button class="btn" id="stageFastMoneyBtn" style="background:linear-gradient(180deg,#a855f7,#7e22ce);border-color:#d8b4fe;color:#fff" title="Jump straight into Comeback Fast Money">Comeback FM</button>
         <button class="btn" id="stageTieBtn" style="background:linear-gradient(180deg,#f59e0b,#b45309);border-color:#fde68a;color:#fff" title="Jump straight into Tie-Breaker Fast Money">Tie-Breaker</button>
         <button class="btn" id="stageTallyBtn" style="background:linear-gradient(180deg,#0ea5e9,#0369a1);border-color:#7dd3fc;color:#fff" title="Auto-fill 5 P1 + 5 P2 answers and jump straight to the Fast Money LCD Tally Board">FM Tally</button>
@@ -234,6 +235,7 @@
     ];
 
     let rosterMode = '5v5'; // '1v1' | '5v5'
+    let nsfwTestEnabled = false;
     let currentCode = '';
     let currentPin = '';
     let currentSpecs = [];
@@ -531,7 +533,7 @@
             if (connected.length >= currentSpecs.length && connected.every(p => p.ready) && !sentStart) {
               sentStart = true;
               const roundCount = targetMode === '5v5' ? 8 : 1;
-              ws.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { roundCount, enableFastMoney: true } }));
+              ws.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { roundCount, enableFastMoney: true, enableNsfw: nsfwTestEnabled } }));
               setTimeout(() => {
                 ws.send(JSON.stringify({ type: 'host_action', action: 'start_game', skipIntro: true }));
               }, 100);
@@ -668,6 +670,15 @@
 
     document.getElementById('newTestBtn').onclick = () => loadStudio({ stageMode: '' });
     document.getElementById('stage5v5Btn').onclick = () => loadStudio({ stageMode: '5v5' });
+    document.getElementById('toggleNsfwTestBtn').onclick = () => {
+      nsfwTestEnabled = !nsfwTestEnabled;
+      const b = document.getElementById('toggleNsfwTestBtn');
+      b.textContent = nsfwTestEnabled ? '🌶️ NSFW: ON' : '🌶️ NSFW: OFF';
+      b.style.background = nsfwTestEnabled ? '#e11d48' : '';
+      if (watcherWs && watcherWs.readyState === 1) {
+        watcherWs.send(JSON.stringify({ type: 'host_action', action: 'update_settings', settings: { enableNsfw: nsfwTestEnabled } }));
+      }
+    };
     document.getElementById('stageFastMoneyBtn').onclick = () => loadStudio({ stageMode: 'fastmoney' });
     document.getElementById('stageTieBtn').onclick = () => loadStudio({ stageMode: 'tiebreaker' });
     document.getElementById('stageTallyBtn').onclick = () => loadStudio({ stageMode: 'tally' });
