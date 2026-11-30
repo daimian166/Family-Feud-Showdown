@@ -29,13 +29,31 @@ function securePin() {
   return String(1000 + (arr[0] % 9000));
 }
 
+function randIndex(max) {
+  if (max <= 1) return 0;
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return arr[0] % max;
+}
+
 function shuffleArray(list) {
   const arr = [...list];
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randIndex(i + 1);
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+}
+
+function roundMultiplierForSlot(slotIndex, totalRounds) {
+  if (totalRounds <= 1) return 1;
+  if (totalRounds === 2) return slotIndex === 0 ? 1 : 2;
+  if (totalRounds === 3) return slotIndex === 0 ? 1 : (slotIndex === 1 ? 2 : 3);
+  const singleCut = Math.ceil(totalRounds * 0.5);
+  const doubleCut = Math.ceil(totalRounds * 0.75);
+  if (slotIndex < singleCut) return 1;
+  if (slotIndex < doubleCut) return 2;
+  return 3;
 }
 
 function cloneRound(r) {
@@ -54,51 +72,31 @@ function cloneRound(r) {
   };
 }
 
-function pickBalancedRounds(allRounds, count) {
+function pickBalancedRounds(allRounds, count, usedHistory = []) {
   const n = Math.max(1, Math.min(allRounds.length, count));
+  const usedSet = new Set((Array.isArray(usedHistory) ? usedHistory : []).map(q => String(q || '').trim().toLowerCase()).filter(Boolean));
   const custom = shuffleArray(allRounds.filter(r => r.isCustom));
-  const bank = allRounds.filter(r => !r.isCustom);
+  const bankAll = allRounds.filter(r => !r.isCustom);
 
+  let freshBank = shuffleArray(bankAll.filter(r => !usedSet.has(String(r.question || '').trim().toLowerCase())));
   const picked = custom.slice(0, n).map(cloneRound);
-  const needed = n - picked.length;
+  let needed = n - picked.length;
 
-  if (needed > 0 && bank.length > 0) {
-    const b1 = shuffleArray(bank.filter(r => (Number(r.multiplier) || 1) === 1));
-    const b2 = shuffleArray(bank.filter(r => Number(r.multiplier) === 2));
-    const b3 = shuffleArray(bank.filter(r => Number(r.multiplier) === 3));
-    const buckets = [b1, b2, b3].filter(b => b.length > 0);
-    const totalBank = buckets.reduce((sum, b) => sum + b.length, 0);
-
-    const counts = buckets.map(b => Math.min(b.length, Math.floor((b.length / totalBank) * needed)));
-    let assigned = counts.reduce((a, b) => a + b, 0);
-    const remOrder = shuffleArray(buckets.map((_, i) => i));
-    let guard = 0;
-    while (assigned < needed && guard < 100) {
-      guard++;
-      let progressed = false;
-      for (const bi of remOrder) {
-        if (assigned >= needed) break;
-        if (counts[bi] < buckets[bi].length) {
-          counts[bi]++;
-          assigned++;
-          progressed = true;
-        }
-      }
-      if (!progressed) break;
+  if (needed > 0) {
+    if (freshBank.length < needed) {
+      const freshSet = new Set(freshBank.map(r => r.question));
+      const recycled = shuffleArray(bankAll.filter(r => !freshSet.has(r.question)));
+      freshBank = [...freshBank, ...recycled];
     }
-
-    buckets.forEach((b, bi) => {
-      for (let i = 0; i < counts[bi]; i++) {
-        picked.push(cloneRound(b[i]));
-      }
-    });
+    for (let i = 0; i < Math.min(needed, freshBank.length); i++) {
+      picked.push(cloneRound(freshBank[i]));
+    }
   }
 
-  const tier1 = shuffleArray(picked.filter(r => r.multiplier === 1));
-  const tier2 = shuffleArray(picked.filter(r => r.multiplier === 2));
-  const tier3 = shuffleArray(picked.filter(r => r.multiplier === 3));
-  const sortCustomFirst = arr => [...arr.filter(r => r.isCustom), ...arr.filter(r => !r.isCustom)];
-  return [...sortCustomFirst(tier1), ...sortCustomFirst(tier2), ...sortCustomFirst(tier3)];
+  return picked.map((rd, idx) => ({
+    ...rd,
+    multiplier: rd.isCustom ? rd.multiplier : roundMultiplierForSlot(idx, picked.length)
+  }));
 }
 
 function base64ToUint8Array(b64) {
@@ -183,7 +181,8 @@ export class GameRoom extends DurableObject {
         enableFastMoney: true
       },
       deck: DEFAULT_DECK.rounds.map(cloneRound),
-      rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8),
+      usedQuestions: [],
+      rounds: pickBalancedRounds(DEFAULT_DECK.rounds, 8, []),
       roundIndex: 0,
       scores: [0, 0],
       strikes: 0,
@@ -942,8 +941,24 @@ export class GameRoom extends DurableObject {
     this.broadcastState();
   }
 
+  recordUsedQuestions(list) {
+    if (!Array.isArray(this.room.usedQuestions)) this.room.usedQuestions = [];
+    const seen = new Set(this.room.usedQuestions);
+    for (const q of list) {
+      const clean = String(q || '').trim().toLowerCase();
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        this.room.usedQuestions.push(clean);
+      }
+    }
+    if (this.room.usedQuestions.length >= this.room.deck.length - 12) {
+      this.room.usedQuestions = this.room.usedQuestions.slice(-20);
+    }
+  }
+
   startFastMoneyPick(team, mode = 'comeback') {
-    const set = pickFastMoneyPrompts(this.room.deck, this.room.rounds, 5);
+    const set = pickFastMoneyPrompts(this.room.deck, this.room.rounds, 5, this.room.usedQuestions);
+    this.recordUsedQuestions(set.map(p => p.prompt));
     this.room.fastMoneySetCursor++;
     let p1 = null;
     let p2 = null;
@@ -1231,7 +1246,7 @@ export class GameRoom extends DurableObject {
     this.room.scores = [0, 0];
     this.room.strikes = 0;
     this.room.roundIndex = 0;
-    this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount);
+    this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
     this.room.controlTeam = null;
     this.room.activePlayerId = null;
     this.room.lastGuess = null;
@@ -1257,7 +1272,8 @@ export class GameRoom extends DurableObject {
         const livePlayers = this.room.players.filter(p => p.connected);
         if (livePlayers.length === 0 || !livePlayers.every(p => p.ready)) return;
         this.room.scores = [0, 0];
-        this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount);
+        this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
+        this.recordUsedQuestions(this.room.rounds.map(r => r.question));
         this.room.turnCursor = [0, 0];
         this.room.faceoffCursor = [0, 0];
         this.room.players.forEach(p => {
@@ -1292,7 +1308,7 @@ export class GameRoom extends DurableObject {
           if (msg.settings.roundCount !== undefined) {
             this.room.settings.roundCount = Math.max(1, Math.min(this.room.deck.length, Number(msg.settings.roundCount) || 8));
             if (this.room.phase === 'LOBBY') {
-              this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount);
+              this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
             }
           }
           if (msg.settings.enableFastMoney !== undefined) {
@@ -1307,7 +1323,7 @@ export class GameRoom extends DurableObject {
           this.room.deck = msg.rounds.map(cloneRound);
           this.room.settings.roundCount = Math.min(this.room.settings.roundCount, this.room.deck.length);
           if (this.room.phase === 'LOBBY') {
-            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount);
+            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
           }
           this.broadcastState();
         }
@@ -1326,7 +1342,7 @@ export class GameRoom extends DurableObject {
           const customRound = cloneRound({ question: q, multiplier: mult, isCustom: true, answers: cleaned });
           this.room.deck.unshift(customRound);
           if (this.room.phase === 'LOBBY') {
-            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount);
+            this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions);
           }
           this.broadcastState();
         }
