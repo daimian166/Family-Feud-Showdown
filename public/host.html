@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Survey Showdown Live — Game Host Console</title>
+  <title>Friends And Feud — Game Host Console</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -764,7 +764,7 @@
 
       function render() {
         if (!state) return;
-        const shortTitle = (state.title || 'SURVEY SHOWDOWN').replace(/\s*[—-].*$/, '').trim() || 'SURVEY SHOWDOWN';
+        const shortTitle = (state.title || 'Friends And Feud').replace(/\s*[—-].*$/, '').trim() || 'Friends And Feud';
         if ($('hostBrand')) $('hostBrand').textContent = `🎤 ${shortTitle}`;
         $('phaseLabel').textContent = state.phase.replace(/_/g, ' ');
         $('hBlueName').textContent = state.teamNames[0];

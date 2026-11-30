@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Survey Showdown Live — Controller</title>
+  <title>Friends And Feud — Controller</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -579,7 +579,7 @@
   <div class="phone-flash" id="phoneFlash" aria-hidden="true"></div>
   <div class="shell" id="phoneShell">
     <div class="topbar">
-      <div class="brand" id="hdrBrand">SURVEY SHOWDOWN</div>
+      <div class="brand" id="hdrBrand">Friends And Feud</div>
       <div class="room-badge" id="hdrRoom">NOT JOINED</div>
     </div>
 
@@ -893,7 +893,7 @@
       };
 
       function applyShowTitle(rawTitle, teamNames) {
-        const shortTitle = (rawTitle || 'SURVEY SHOWDOWN').replace(/\s*[—-].*$/, '').trim() || 'SURVEY SHOWDOWN';
+        const shortTitle = (rawTitle || 'Friends And Feud').replace(/\s*[—-].*$/, '').trim() || 'Friends And Feud';
         if ($('hdrBrand')) $('hdrBrand').textContent = shortTitle;
         document.title = `${shortTitle} — Controller`;
         if (Array.isArray(teamNames) && teamNames.length === 2) {
