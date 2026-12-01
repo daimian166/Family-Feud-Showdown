@@ -5,7 +5,7 @@ import { GameRoom } from './game-room.js';
 export { GameRoom };
 
 function renderQrSvg(text) {
-  const qr = QRCode.create(String(text || 'https://feud.elevatedentertainmentnj.com/play'), {
+  const qr = QRCode.create(String(text || 'http://localhost:3000/play'), {
     errorCorrectionLevel: 'M'
   });
   const size = qr.modules.size;
