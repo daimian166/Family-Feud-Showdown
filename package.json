@@ -7,7 +7,7 @@
     "start": "node server.js",
     "cf:dev": "wrangler dev",
     "cf:dry-run": "wrangler deploy --dry-run --outdir dist",
-    "cf:deploy": "wrangler deploy"
+    "cf:deploy": "node -e \"const fs=require('fs'),cp=require('child_process');cp.execSync('npx wrangler deploy'+(fs.existsSync('wrangler.local.jsonc')?' -c wrangler.local.jsonc':''),{stdio:'inherit'})\""
   },
   "keywords": [
     "family-feud",

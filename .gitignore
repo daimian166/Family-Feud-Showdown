@@ -5,4 +5,5 @@ Thumbs.db
 .env
 .env.*
 .wrangler/
+wrangler.local.jsonc
 dist/

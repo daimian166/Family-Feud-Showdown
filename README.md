@@ -1,8 +1,6 @@
 # Friends And Feud (Family Feud Showdown)
 
-A Jackbox-style multiplayer **Family Feud** party game built for live TV / projector displays, mobile phones, tablets, and PCs—with a dedicated **Owner / Game Host Console**, real-time WebSockets, show audio cues, and Cloudflare Workers + Durable Objects hosting.
-
-**Live Production URL:** https://feud.elevatedentertainmentnj.com
+A Jackbox-style multiplayer **Family Feud** party game built for live TV / projector displays, mobile phones, tablets, and PCs—with a dedicated **Game Host Console**, real-time WebSockets, show audio cues, and Cloudflare Workers + Durable Objects hosting.
 
 ---
 
@@ -84,7 +82,7 @@ Runs the exact Workers + SQLite Durable Objects runtime locally via Wrangler/Min
 
 ## Deploying to Cloudflare
 
-Configured in `wrangler.jsonc` for **Cloudflare Workers + SQLite Durable Objects + Static Assets** with custom domain `feud.elevatedentertainmentnj.com`:
+Configured in `wrangler.jsonc` for **Cloudflare Workers + SQLite Durable Objects + Static Assets** (to attach your own custom domain without committing it to Git, copy `wrangler.jsonc` to `wrangler.local.jsonc` and add a `"routes"` entry):
 
 ```bash
 # Sign in once
