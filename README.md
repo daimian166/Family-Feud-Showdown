@@ -4,6 +4,8 @@ A Jackbox-style multiplayer **Family Feud** party game built for live TV / proje
 
 **Live Production URL:** https://feud.elevatedentertainmentnj.com
 
+<img width="2560" height="1355" alt="image" src="https://github.com/user-attachments/assets/064ec355-d2d6-4042-a210-8e5767a69022" />
+
 ---
 
 ## Routes & Screens
