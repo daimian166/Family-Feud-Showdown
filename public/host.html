@@ -812,9 +812,6 @@
             <option value="12">12 Rounds</option>
             <option value="24">24 Rounds</option>
           </select>
-          <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700">
-            <input type="checkbox" id="hFastMoneyChk" /> Enable Fast Money Finale
-          </label>
           <label class="lbl" style="color:#fda4af;margin-top:10px">🌶️ 18+ Content / Heat Level</label>
           <select class="input" id="hNsfwSel" style="padding:8px;border-color:rgba(251,113,133,0.5)">
             <option value="off">Clean (Family / Standard)</option>
@@ -1573,7 +1570,6 @@
 
         // Settings sync
         $('hRoundsSel').value = String(state.settings.roundCount);
-        $('hFastMoneyChk').checked = !!state.settings.enableFastMoney;
         const hMode = state.settings.nsfwMode || (state.settings.enableNsfw ? 'mix' : 'off');
         if ($('hNsfwSel')) $('hNsfwSel').value = hMode;
         if ($('hSipWrap')) $('hSipWrap').style.display = hMode !== 'off' ? 'flex' : 'none';
@@ -1615,7 +1611,6 @@
       });
 
       $('hRoundsSel').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
-      $('hFastMoneyChk').onchange = e => sendHost('update_settings', { settings: { enableFastMoney: e.target.checked } });
       $('hNsfwSel').onchange = e => sendHost('update_settings', { settings: { nsfwMode: e.target.value } });
       $('hSipChk').onchange = e => sendHost('update_settings', { settings: { sipOnStrike: e.target.checked } });
       $('hTitleInp').oninput = e => sendHost('update_settings', { title: e.target.value });
