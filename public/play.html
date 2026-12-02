@@ -2927,17 +2927,26 @@
 
         // Board rounds: ONLY display on player phones when shown on the main TV board (r.questionRevealed && r.question)
         if (boardPhases && r && r.questionRevealed && r.question) {
-          const revealedChips = (r.answers || [])
-            .filter(a => a.revealed && a.text)
+          const allAnswers = Array.isArray(r.answers) ? r.answers : [];
+          const revealedList = allAnswers.filter(a => a.revealed && a.text);
+          const totalCount = allAnswers.length;
+          const remainingCount = Math.max(0, totalCount - revealedList.length);
+          const revealedChips = revealedList
             .map(a => `<span class="rev-chip">${esc(a.text)} · ${a.points}</span>`)
             .join('');
           const metaTxt = `Round ${state.roundIndex + 1} of ${state.totalRounds}${r.multiplier > 1 ? ` • ${r.multiplier}× Points` : ''}`;
-          const qKey = `board:${state.roundIndex}:${r.question}:${revealedChips}`;
+          const leftBadge = remainingCount === 0
+            ? `<span style="padding:2px 8px;border-radius:999px;background:rgba(34,229,139,0.18);border:1px solid rgba(34,229,139,0.55);color:#6ee7b7;font-size:11px;font-weight:800;white-space:nowrap">✓ Board Cleared</span>`
+            : `<span style="padding:2px 8px;border-radius:999px;background:rgba(255,213,74,0.16);border:1px solid rgba(255,213,74,0.5);color:#ffe269;font-size:11px;font-weight:800;white-space:nowrap">${remainingCount} of ${totalCount} left</span>`;
+          const qKey = `board:${state.roundIndex}:${r.question}:${remainingCount}:${totalCount}:${revealedChips}`;
           if (el.dataset.qkey !== qKey) {
             el.dataset.qkey = qKey;
             el.classList.remove('hidden');
             el.innerHTML = `
-              <div class="meta">${esc(metaTxt)}</div>
+              <div class="meta" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <span>${esc(metaTxt)}</span>
+                ${leftBadge}
+              </div>
               <div class="q">${esc(r.question)}</div>
               ${revealedChips ? `<div class="rev-list">${revealedChips}</div>` : ''}
             `;
