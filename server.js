@@ -1445,7 +1445,13 @@ function resetToLobby(room) {
     p.photoBuf = null;
     p.photoMime = '';
     p.photoVer = (p.photoVer || 0) + 1;
+    if (p.team !== 0 && p.team !== 1) {
+      const bCount = room.players.filter(x => x.team === 0).length;
+      const gCount = room.players.filter(x => x.team === 1).length;
+      p.team = bCount <= gCount ? 0 : 1;
+    }
   });
+  ensureTeamVips(room);
   broadcastState(room);
   broadcastToTeam(room, 0, { type: 'team_chat', team: 0, messages: [] });
   broadcastToTeam(room, 1, { type: 'team_chat', team: 1, messages: [] });
@@ -1585,6 +1591,22 @@ function handleHostAction(room, msg) {
         p.isVip = false;
         p.team = p.team === 0 ? 1 : 0;
         ensureTeamVips(room);
+        broadcastState(room);
+      }
+      break;
+    }
+    case 'assign_player_team': {
+      const p = findPlayer(room, msg.playerId);
+      if (p) {
+        const nextTeam = msg.team === 0 || msg.team === 1 ? msg.team : null;
+        p.isVip = false;
+        p.team = nextTeam;
+        ensureTeamVips(room);
+        sendToPlayer(room, p.id, {
+          type: 'toast',
+          kind: 'info',
+          message: nextTeam === null ? '👁️ Host moved you to Spectator mode.' : `🎉 Host added you to ${room.teamNames[nextTeam]}!`
+        });
         broadcastState(room);
       }
       break;
@@ -2292,11 +2314,14 @@ wss.on('connection', ws => {
         const randomPool = availAvatars.length ? availAvatars : AVATARS;
         const avatar = AVATARS.includes(msg.avatar) ? msg.avatar : randomPool[Math.floor(Math.random() * randomPool.length)];
         const parsedPhoto = parsePhoto(msg.photo);
-        let team = msg.team === 0 || msg.team === 1 ? msg.team : null;
-        if (team === null) {
-          const bCount = getTeamPlayers(room, 0).length;
-          const gCount = getTeamPlayers(room, 1).length;
-          team = bCount <= gCount ? 0 : 1;
+        let team = null;
+        if (room.phase === 'LOBBY') {
+          team = msg.team === 0 || msg.team === 1 ? msg.team : null;
+          if (team === null) {
+            const bCount = getTeamPlayers(room, 0).length;
+            const gCount = getTeamPlayers(room, 1).length;
+            team = bCount <= gCount ? 0 : 1;
+          }
         }
         player = {
           id: genId(),
@@ -2308,7 +2333,7 @@ wss.on('connection', ws => {
           photoVer: parsedPhoto ? 1 : 0,
           team,
           connected: true,
-          isVip: getTeamPlayers(room, team).length === 0,
+          isVip: team !== null && getTeamPlayers(room, team).length === 0,
           ready: false,
           stats: { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 }
         };

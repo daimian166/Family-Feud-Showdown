@@ -3235,6 +3235,21 @@
         renderLiveQuestion();
 
         const root = $('mainContent');
+        if (p.team !== 0 && p.team !== 1) {
+          $('turnSpotlightBar')?.classList.add('hidden');
+          $('teamRosterCard')?.classList.add('hidden');
+          root.innerHTML = `
+            <div class="card accent-gold" style="text-align:center;padding:22px 16px">
+              <div style="font-size:40px;line-height:1;margin-bottom:8px">👁️</div>
+              <h3 style="margin:0 0 6px;color:var(--neon-gold);letter-spacing:0.06em">SPECTATOR MODE</h3>
+              <p style="margin:0;font-size:13.5px;color:var(--muted);line-height:1.45">
+                You joined mid-game as a spectator! Watch the TV and send live reactions below — the Host can add you to a team anytime.
+              </p>
+            </div>
+          `;
+          return;
+        }
+        $('teamRosterCard')?.classList.remove('hidden');
         const phaseKey = `${state.phase}:${state.activePlayerId}:${state.pendingGuess ? state.pendingGuess.timestamp : ''}:${state.fastMoney?.currentIndex ?? ''}:${state.roundIndex}`;
         const activeInput = root.querySelector('#ansInput');
         if (activeInput && document.activeElement === activeInput && phaseKey === lastDraftPhase) {
