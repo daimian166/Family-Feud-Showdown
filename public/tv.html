@@ -2448,9 +2448,6 @@
                 <option value="24">24 Rounds</option>
               </select>
             </label>
-            <label style="display:flex;align-items:center;gap:7px">
-              <input type="checkbox" id="lobbyFastMoneyCheck" checked /> Fast Money Finale
-            </label>
             <label style="color:#fda4af">Heat
               <select id="lobbyNsfwSelect" style="border-color:rgba(251,113,133,0.55);color:#ffe4e6">
                 <option value="off">Clean (Standard)</option>
@@ -3513,7 +3510,6 @@
         renderRoster(gold, $('lobbyGoldRoster'), 'Join Team Gold from your phone!');
 
         $('lobbyRoundsSelect').value = String(state.settings.roundCount);
-        $('lobbyFastMoneyCheck').checked = !!state.settings.enableFastMoney;
         const curNsfwMode = state.settings.nsfwMode || (state.settings.enableNsfw ? 'mix' : 'off');
         if ($('lobbyNsfwSelect')) $('lobbyNsfwSelect').value = curNsfwMode;
         if ($('lobbySipWrap')) $('lobbySipWrap').style.display = curNsfwMode !== 'off' ? 'flex' : 'none';
@@ -4107,7 +4103,6 @@
       $('lobbyStartBtn').onclick = () => { audio.unlock().then(refreshAudioBtn); sendHost('start_game'); };
       $('skipIntroTvBtn').onclick = () => sendHost('skip_intro');
       $('lobbyRoundsSelect').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
-      $('lobbyFastMoneyCheck').onchange = e => sendHost('update_settings', { settings: { enableFastMoney: e.target.checked } });
       $('lobbyNsfwSelect').onchange = e => sendHost('update_settings', { settings: { nsfwMode: e.target.value } });
       $('lobbySipCheck').onchange = e => sendHost('update_settings', { settings: { sipOnStrike: e.target.checked } });
 
