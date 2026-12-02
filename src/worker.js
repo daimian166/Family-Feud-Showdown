@@ -1,6 +1,9 @@
 import QRCode from 'qrcode/lib/core/qrcode.js';
 import defaultDeckJson from '../survey_showdown_party_questions.json';
+import gifsLib from '../lib/gifs.js';
 import { GameRoom } from './game-room.js';
+
+const { fetchGiphyGifs } = gifsLib;
 
 export { GameRoom };
 
@@ -55,6 +58,14 @@ export default {
     if (pathname === '/api/questions') {
       return Response.json(defaultDeckJson, {
         headers: { 'Cache-Control': 'public, max-age=300' }
+      });
+    }
+
+    if (pathname === '/api/gifs') {
+      const q = url.searchParams.get('q') || '';
+      const data = await fetchGiphyGifs(q, env.GIPHY_API_KEY || '', 18);
+      return Response.json(data, {
+        headers: { 'Cache-Control': 'public, max-age=120' }
       });
     }
 
