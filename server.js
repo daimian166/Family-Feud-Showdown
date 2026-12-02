@@ -9,6 +9,13 @@ const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 
+// Load local secrets (e.g. GIPHY_API_KEY) from gitignored .env if present
+try {
+  if (typeof process.loadEnvFile === 'function' && fs.existsSync(path.join(__dirname, '.env'))) {
+    process.loadEnvFile(path.join(__dirname, '.env'));
+  }
+} catch {}
+
 const { matchAnswer } = require('./lib/matcher');
 const { FAST_MONEY_SETS, getRoundHeatTier, isRoundAdult, normalizeNsfwMode, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
 const { sanitizeGifUrl, fetchGiphyGifs } = require('./lib/gifs');
