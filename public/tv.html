@@ -3017,9 +3017,11 @@
       }
 
       let reconnectTid = null;
+      let connectGuardTid = null;
 
       function connectWS(overrideCode = '') {
         if (reconnectTid) { clearTimeout(reconnectTid); reconnectTid = null; }
+        if (connectGuardTid) { clearTimeout(connectGuardTid); connectGuardTid = null; }
         if (ws) {
           const prev = ws;
           ws = null;
@@ -3027,13 +3029,28 @@
         }
         const qp = new URLSearchParams(location.search);
         const cleanOverride = String(overrideCode || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-        const rawCode = cleanOverride || (qp.get('room') || sessionStorage.getItem('tvRoomCode') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-        const reqCode = rawCode.length === 4 ? rawCode : genLocalRoomCode();
+        const urlRoom = (qp.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+        const reqCode = cleanOverride.length === 4 ? cleanOverride : (urlRoom.length === 4 ? urlRoom : genLocalRoomCode());
         const reqPin = cleanOverride ? '' : (qp.get('pin') || '');
-        sessionStorage.setItem('tvRoomCode', reqCode);
+        if (window.self === window.top) {
+          try {
+            const u = new URL(location.href);
+            if (u.searchParams.get('room') !== reqCode) {
+              u.searchParams.set('room', reqCode);
+              if (cleanOverride) u.searchParams.delete('pin');
+              history.replaceState(null, '', u.pathname + u.search);
+            }
+          } catch {}
+        }
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const sock = new WebSocket(`${proto}//${location.host}/ws/${reqCode}`);
         ws = sock;
+        let gotRoom = false;
+        connectGuardTid = setTimeout(() => {
+          if (ws === sock && !gotRoom) {
+            try { sock.close(); } catch {}
+          }
+        }, 5000);
         sock.onopen = () => {
           sock.send(JSON.stringify({ type: 'create_room', roomCode: reqCode, hostPin: reqPin }));
         };
@@ -3041,7 +3058,8 @@
           if (ws !== sock) return;
           const msg = JSON.parse(ev.data);
           if (msg.type === 'room_created') {
-            sessionStorage.setItem('tvRoomCode', msg.roomCode);
+            gotRoom = true;
+            if (connectGuardTid) { clearTimeout(connectGuardTid); connectGuardTid = null; }
             state = msg.state;
             updateJoinInfo();
             render();
@@ -3053,8 +3071,9 @@
           }
         };
         sock.onclose = () => {
+          if (connectGuardTid) { clearTimeout(connectGuardTid); connectGuardTid = null; }
           if (ws !== sock) return;
-          reconnectTid = setTimeout(() => connectWS(), 1500);
+          reconnectTid = setTimeout(() => connectWS(reqCode), 1500);
         };
       }
 
