@@ -550,7 +550,7 @@
         const ws = new WebSocket(`${proto}//${location.host}/ws/${code}`);
         stageWs = ws;
         ws.onopen = () => {
-          ws.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name: 'Steve' }));
+          ws.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name: 'Steve', hostToken: `test_host_${code}` }));
         };
         ws.onmessage = ev => {
           let msg;
