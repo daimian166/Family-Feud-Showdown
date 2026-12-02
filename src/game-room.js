@@ -219,6 +219,8 @@ export class GameRoom extends DurableObject {
       hostOwner: { name: '', connected: false },
       createdAt: Date.now(),
       updatedAt: Date.now(),
+      lastActivityAt: Date.now(),
+      faceoffGrace: {},
       title: DEFAULT_DECK.title,
       teamNames: [...DEFAULT_DECK.teamNames],
       teamHasPhoto: [false, false],
@@ -612,7 +614,59 @@ export class GameRoom extends DurableObject {
   async clearTimers() {
     this.room.timer = { secondsLeft: 0, totalSeconds: 0, running: false, paused: false };
     this.room.alarmKind = null;
+    this.room.faceoffGrace = {};
     await this.ctx.storage.deleteAlarm();
+  }
+
+  replaceOfflineFaceoffPlayer(offlinePlayerId) {
+    if (!this.room || this.room.phase !== 'FACEOFF' || !Array.isArray(this.room.faceoff?.pair)) return false;
+    const p = this.findPlayer(offlinePlayerId);
+    if (p && p.connected) return false;
+    const pairIdx = this.room.faceoff.pair.indexOf(offlinePlayerId);
+    if (pairIdx === -1) return false;
+    const team = p ? p.team : pairIdx;
+    if (team !== 0 && team !== 1) return false;
+    const candidates = this.getTeamPlayers(team).filter(x => x.connected && x.id !== offlinePlayerId);
+    if (!candidates.length) return false;
+    const cursor = this.room.faceoffCursor?.[team] || 0;
+    const nextPl = candidates[cursor % candidates.length];
+    if (this.room.faceoffCursor) this.room.faceoffCursor[team] = cursor + 1;
+    this.room.faceoff.pair[pairIdx] = nextPl.id;
+    if (this.room.faceoff.secondChancePlayerId === offlinePlayerId) {
+      this.room.faceoff.secondChancePlayerId = nextPl.id;
+    }
+    if (this.room.faceoff.buzzedPlayerId === offlinePlayerId) {
+      this.room.faceoff.buzzedPlayerId = null;
+      if (this.room.pendingGuess?.playerId === offlinePlayerId) this.room.pendingGuess = null;
+    }
+    this.sendToPlayer(nextPl.id, { type: 'toast', kind: 'info', message: '⚡ Teammate disconnected — you are up at the buzzer!' });
+    return true;
+  }
+
+  async processFaceoffGraceTimers() {
+    if (!this.room || this.room.phase !== 'FACEOFF' || !this.room.faceoffGrace) return;
+    const now = Date.now();
+    let changed = false;
+    let nextExpiry = null;
+    for (const [pid, rec] of Object.entries(this.room.faceoffGrace)) {
+      if (!rec || now >= rec.expiresAt) {
+        delete this.room.faceoffGrace[pid];
+        if (this.replaceOfflineFaceoffPlayer(pid)) changed = true;
+      } else if (nextExpiry === null || rec.expiresAt < nextExpiry) {
+        nextExpiry = rec.expiresAt;
+      }
+    }
+    if (changed) this.broadcastState();
+    if (nextExpiry !== null && !this.room.alarmKind) {
+      await this.scheduleAlarm(Math.max(500, nextExpiry - Date.now()), 'faceoff_grace');
+    }
+  }
+
+  async scheduleLobbyInactivityAlarm() {
+    if (!this.room || this.room.phase !== 'LOBBY' || this.room.alarmKind && this.room.alarmKind !== 'lobby_inactivity') return;
+    const lastAct = this.room.lastActivityAt || this.room.createdAt || Date.now();
+    const remaining = Math.max(1000, lastAct + 10 * 60 * 1000 - Date.now());
+    await this.scheduleAlarm(remaining, 'lobby_inactivity');
   }
 
   async alarm() {
@@ -620,6 +674,37 @@ export class GameRoom extends DurableObject {
     if (!this.room) return;
 
     const kind = this.room.alarmKind;
+    if (kind === 'lobby_inactivity') {
+      this.room.alarmKind = null;
+      if (this.room.phase !== 'LOBBY') return;
+      const lastAct = this.room.lastActivityAt || this.room.createdAt || Date.now();
+      const elapsed = Date.now() - lastAct;
+      if (elapsed >= 10 * 60 * 1000 - 1500) {
+        const expireMsg = {
+          type: 'error',
+          code: 'lobby_expired',
+          message: 'Lobby closed after 10 minutes of inactivity. Start a new room to play!'
+        };
+        for (const s of this.ctx.getWebSockets()) {
+          this.sendJson(s, expireMsg);
+          try { s.close(4003, 'Lobby Inactive'); } catch {}
+        }
+        try {
+          this.ctx.storage.sql.exec('DELETE FROM player_photos');
+          this.ctx.storage.sql.exec('DELETE FROM room_state');
+        } catch {}
+        this.room = null;
+        return;
+      }
+      await this.scheduleLobbyInactivityAlarm();
+      return;
+    }
+
+    if (kind === 'faceoff_grace') {
+      this.room.alarmKind = null;
+      await this.processFaceoffGraceTimers();
+      return;
+    }
     if (kind === 'show_intro') {
       if (this.room.phase !== 'SHOW_INTRO' || !this.room.timer.running) return;
       if (this.room.timer.paused) {
@@ -1414,6 +1499,7 @@ export class GameRoom extends DurableObject {
   async resetToLobby() {
     await this.clearTimers();
     this.room.phase = 'LOBBY';
+    this.room.lastActivityAt = Date.now();
     this.room.scores = [0, 0];
     this.room.strikes = 0;
     this.room.roundIndex = 0;
@@ -1444,6 +1530,7 @@ export class GameRoom extends DurableObject {
     this.broadcastState();
     this.broadcastToTeam(0, { type: 'team_chat', team: 0, messages: [] });
     this.broadcastToTeam(1, { type: 'team_chat', team: 1, messages: [] });
+    await this.scheduleLobbyInactivityAlarm();
   }
 
   async handleHostAction(msg) {
@@ -1986,14 +2073,21 @@ export class GameRoom extends DurableObject {
     const att = ws.deserializeAttachment() || {};
     const code = (msg.roomCode || att.roomCode || 'SHOW').toString().trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
+    if (msg.type === 'ping') return;
+    if (this.room) {
+      this.room.lastActivityAt = Date.now();
+    }
+
     if (msg.type === 'create_room') {
       this.initRoom(code || 'SHOW', msg.hostPin);
+      this.room.lastActivityAt = Date.now();
       ws.serializeAttachment({ role: 'tv', playerId: null, roomCode: this.room.code });
       this.sendJson(ws, {
         type: 'room_created',
         roomCode: this.room.code,
         state: this.sanitizeState('tv')
       });
+      if (this.room.phase === 'LOBBY') await this.scheduleLobbyInactivityAlarm();
       return;
     }
 
@@ -2125,14 +2219,20 @@ export class GameRoom extends DurableObject {
         if (AVATARS.includes(msg.avatar)) {
           player.avatar = msg.avatar;
         }
-        if (typeof msg.photo === 'string') {
-          player.hasPhoto = this.savePlayerPhoto(player.id, msg.photo);
-          player.photoVer = (player.photoVer || 0) + 1;
+        if (typeof msg.photo === 'string' && msg.photo.trim()) {
+          const saved = this.savePlayerPhoto(player.id, msg.photo);
+          if (saved) {
+            player.hasPhoto = true;
+            player.photoVer = (player.photoVer || 0) + 1;
+          }
         }
         if ((msg.team === 0 || msg.team === 1) && this.room.phase === 'LOBBY') {
           player.team = msg.team;
         }
         player.connected = true;
+        if (this.room.faceoffGrace && this.room.faceoffGrace[player.id]) {
+          delete this.room.faceoffGrace[player.id];
+        }
       }
 
       ws.serializeAttachment({ role: 'player', playerId: player.id, roomCode: this.room.code });
@@ -2384,6 +2484,13 @@ export class GameRoom extends DurableObject {
         const p = this.findPlayer(att.playerId);
         if (p) {
           p.connected = false;
+          if (this.room.phase === 'FACEOFF' && Array.isArray(this.room.faceoff?.pair) && this.room.faceoff.pair.includes(att.playerId)) {
+            if (!this.room.faceoffGrace) this.room.faceoffGrace = {};
+            this.room.faceoffGrace[att.playerId] = { team: p.team, expiresAt: Date.now() + 15000 };
+            if (!this.room.alarmKind) {
+              await this.scheduleAlarm(15000, 'faceoff_grace');
+            }
+          }
           this.broadcastState();
         }
       }
