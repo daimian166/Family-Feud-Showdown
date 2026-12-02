@@ -63,7 +63,7 @@ export default {
 
     if (pathname === '/api/gifs') {
       const q = url.searchParams.get('q') || '';
-      const data = await fetchGiphyGifs(q, env.GIPHY_API_KEY || '', 18);
+      const data = await fetchGiphyGifs(q, env.GIPHY_API_KEY || '', 48);
       return Response.json(data, {
         headers: { 'Cache-Control': 'public, max-age=120' }
       });

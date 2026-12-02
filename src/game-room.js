@@ -2059,7 +2059,7 @@ export class GameRoom extends DurableObject {
           if (!this.room.teamChats) this.room.teamChats = { 0: [], 1: [] };
           if (!Array.isArray(this.room.teamChats[player.team])) this.room.teamChats[player.team] = [];
           this.room.teamChats[player.team].push({
-            id: genId(),
+            id: secureHex(6),
             playerId: player.id,
             playerName: player.name,
             avatar: player.avatar || '😎',
