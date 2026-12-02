@@ -1300,7 +1300,12 @@
                 swap.className = 'chip-btn';
                 swap.textContent = '⇄ Team';
                 swap.onclick = () => sendHost('swap_player_team', { playerId: p.id });
-                row.appendChild(swap);
+                const spec = document.createElement('button');
+                spec.className = 'chip-btn';
+                spec.textContent = '👁️';
+                spec.title = `Move ${p.name} to Spectator`;
+                spec.onclick = () => sendHost('assign_player_team', { playerId: p.id, team: null });
+                row.append(swap, spec);
               }
               const kick = document.createElement('button');
               kick.className = 'chip-btn danger';

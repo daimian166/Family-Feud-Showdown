@@ -1607,6 +1607,26 @@ function handleHostAction(room, msg) {
           kind: 'info',
           message: nextTeam === null ? '👁️ Host moved you to Spectator mode.' : `🎉 Host added you to ${room.teamNames[nextTeam]}!`
         });
+        if (nextTeam === null) {
+          if (room.pendingGuess?.playerId === p.id) room.pendingGuess = null;
+          if (room.phase === 'FAST_MONEY_PLAY' && room.fastMoney) {
+            const idx = room.fastMoney.currentIndex || 0;
+            const p1Id = room.fastMoney.p1Schedule?.[idx] || room.fastMoney.players?.[0];
+            const p2Id = room.fastMoney.p2Schedule?.[idx] || room.fastMoney.players?.[1];
+            if (p1Id === p.id && !reassignFastMoneySlot(room, 1)) skipFastMoneySlot(room, 1);
+            if (p2Id === p.id && !reassignFastMoneySlot(room, 2)) skipFastMoneySlot(room, 2);
+            break;
+          }
+          if (room.phase === 'MAIN_ROUND' && room.activePlayerId === p.id) {
+            advanceMainTurn(room);
+            break;
+          }
+          if (room.phase === 'STEAL' && room.activePlayerId === p.id) {
+            const stealTeam = room.controlTeam === 0 ? 1 : 0;
+            const nextCap = getTeamPlayers(room, stealTeam)[0] || null;
+            room.activePlayerId = nextCap ? nextCap.id : null;
+          }
+        }
         broadcastState(room);
       }
       break;
