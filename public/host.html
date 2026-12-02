@@ -1016,24 +1016,20 @@
               slotHtml('now', 'GOING NOW', nowPl, state.teamNames[t], `${state.teamNames[t]} • ${state.strikes}/3 Strikes`) +
               slotHtml('', 'NEXT UP', nextPl, 'Same Player', nextPl ? state.teamNames[nextPl.team] : state.teamNames[t]);
           } else if (ph === 'FACEOFF') {
-            const p0 = findPlayer(state.faceoff?.pair?.[0]);
-            const p1 = findPlayer(state.faceoff?.pair?.[1]);
-            const buzzPl = findPlayer(state.faceoff?.buzzedPlayerId);
-            const secondPl = findPlayer(state.faceoff?.secondChancePlayerId);
-            if (buzzPl) {
-              const other = buzzPl.id === p0?.id ? p1 : p0;
-              html =
-                slotHtml('now', 'BUZZED IN', buzzPl, 'Buzzed', state.teamNames[buzzPl.team] || 'Face-Off') +
-                slotHtml('', 'OPPONENT', other, 'Opponent', other ? state.teamNames[other.team] : 'Face-Off');
-            } else if (secondPl) {
-              html =
-                slotHtml('now', '2ND CHANCE', secondPl, 'Challenger', state.teamNames[secondPl.team] || 'Face-Off') +
-                slotHtml('', 'WAITING', p0?.id === secondPl.id ? p1 : p0, 'Opponent', 'Face-Off');
-            } else {
-              html =
-                slotHtml('now', 'FACE-OFF', p0, state.teamNames[0], state.teamNames[0]) +
-                slotHtml('', 'VS', p1, state.teamNames[1], state.teamNames[1]);
-            }
+            const pairPls = (state.faceoff?.pair || []).map(id => findPlayer(id)).filter(Boolean);
+            const leftPl = pairPls.find(x => x.team === 0) || findPlayer(state.faceoff?.pair?.[0]);
+            const rightPl = pairPls.find(x => x.team === 1) || findPlayer(state.faceoff?.pair?.[1]);
+            const buzzId = state.faceoff?.buzzedPlayerId;
+            const secondId = state.faceoff?.secondChancePlayerId;
+
+            const leftNow = (buzzId && leftPl?.id === buzzId) || (!buzzId && secondId && leftPl?.id === secondId) || (!buzzId && !secondId);
+            const rightNow = (buzzId && rightPl?.id === buzzId) || (!buzzId && secondId && rightPl?.id === secondId) || (!buzzId && !secondId);
+            const leftLbl = buzzId ? (leftPl?.id === buzzId ? 'BUZZED IN' : 'WAITING') : (secondId ? (leftPl?.id === secondId ? '2ND CHANCE' : 'WAITING') : 'FACE-OFF');
+            const rightLbl = buzzId ? (rightPl?.id === buzzId ? 'BUZZED IN' : 'WAITING') : (secondId ? (rightPl?.id === secondId ? '2ND CHANCE' : 'WAITING') : 'FACE-OFF');
+
+            html =
+              slotHtml(leftNow ? 'now' : '', leftLbl, leftPl, state.teamNames[0], state.teamNames[0]) +
+              slotHtml(rightNow ? 'now' : '', rightLbl, rightPl, state.teamNames[1], state.teamNames[1]);
           } else if (ph === 'PLAY_OR_PASS') {
             const wPl = findPlayer(state.faceoff?.winnerPlayerId);
             const wTeam = state.faceoff?.winnerTeam;
