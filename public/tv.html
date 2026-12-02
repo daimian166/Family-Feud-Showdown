@@ -3076,6 +3076,16 @@
             render();
           } else if (msg.type === 'fx') {
             handleFX(msg.kind, msg.payload || {});
+          } else if (msg.type === 'error' && msg.code === 'lobby_expired') {
+            // Lobby closed after 10 minutes of inactivity — stop auto-rejoining the expired room
+            ws = null;
+            try { sock.close(); } catch {}
+            $('calloutTitle').textContent = 'LOBBY CLOSED';
+            $('calloutSub').textContent = msg.message || 'Closed after 10 minutes of inactivity.';
+            $('calloutBtn').textContent = '🔄 Start New Lobby';
+            $('calloutBtn').style.display = 'inline-flex';
+            $('calloutBtn').onclick = () => { $('centerCallout').classList.remove('visible'); connectWS(genLocalRoomCode()); };
+            $('centerCallout').classList.add('visible');
           }
         };
         sock.onclose = () => {

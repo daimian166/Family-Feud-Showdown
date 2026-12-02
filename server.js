@@ -270,6 +270,8 @@ function createRoom(requestedCode, requestedPin) {
     tvSockets: new Set(),
     hostSockets: new Set(),
     playerSockets: new Map(), // playerId -> Set<ws>
+    faceoffGraceTimers: new Map(), // playerId -> Timeout
+    lastActivityAt: Date.now(),
     tickInterval: null,
     phaseTimeout: null
   };
@@ -291,6 +293,51 @@ function roundBank(room) {
   return r.answers.reduce((sum, a, i) => sum + (r.revealed.includes(i) ? Number(a[1] || 0) : 0), 0) * r.multiplier;
 }
 
+function clearFaceoffGrace(room, playerId = null) {
+  if (!room?.faceoffGraceTimers) return;
+  if (playerId) {
+    const tid = room.faceoffGraceTimers.get(playerId);
+    if (tid) { clearTimeout(tid); room.faceoffGraceTimers.delete(playerId); }
+    return;
+  }
+  for (const tid of room.faceoffGraceTimers.values()) clearTimeout(tid);
+  room.faceoffGraceTimers.clear();
+}
+
+function replaceOfflineFaceoffPlayer(room, offlinePlayerId) {
+  clearFaceoffGrace(room, offlinePlayerId);
+  if (!room || room.phase !== 'FACEOFF' || !Array.isArray(room.faceoff?.pair)) return;
+  const p = findPlayer(room, offlinePlayerId);
+  if (p && p.connected) return;
+  const pairIdx = room.faceoff.pair.indexOf(offlinePlayerId);
+  if (pairIdx === -1) return;
+  const team = p ? p.team : pairIdx;
+  if (team !== 0 && team !== 1) return;
+  const candidates = getTeamPlayers(room, team).filter(x => x.connected && x.id !== offlinePlayerId);
+  if (!candidates.length) return;
+  const cursor = room.faceoffCursor?.[team] || 0;
+  const nextPl = candidates[cursor % candidates.length];
+  if (room.faceoffCursor) room.faceoffCursor[team] = cursor + 1;
+  room.faceoff.pair[pairIdx] = nextPl.id;
+  if (room.faceoff.secondChancePlayerId === offlinePlayerId) {
+    room.faceoff.secondChancePlayerId = nextPl.id;
+  }
+  if (room.faceoff.buzzedPlayerId === offlinePlayerId) {
+    room.faceoff.buzzedPlayerId = null;
+    if (room.pendingGuess?.playerId === offlinePlayerId) room.pendingGuess = null;
+  }
+  sendToPlayer(room, nextPl.id, { type: 'toast', kind: 'info', message: '⚡ Teammate disconnected — you are up at the buzzer!' });
+  broadcastState(room);
+}
+
+function scheduleFaceoffGrace(room, playerId) {
+  if (!room || room.phase !== 'FACEOFF' || !Array.isArray(room.faceoff?.pair)) return;
+  if (!room.faceoff.pair.includes(playerId)) return;
+  clearFaceoffGrace(room, playerId);
+  const tid = setTimeout(() => replaceOfflineFaceoffPlayer(room, playerId), 15000);
+  room.faceoffGraceTimers.set(playerId, tid);
+}
+
 function stopTimers(room) {
   if (room.tickInterval) {
     clearInterval(room.tickInterval);
@@ -300,6 +347,7 @@ function stopTimers(room) {
     clearTimeout(room.phaseTimeout);
     room.phaseTimeout = null;
   }
+  clearFaceoffGrace(room);
   room.timer.running = false;
   room.timer.paused = false;
   room.timerOnExpire = null;
@@ -1425,6 +1473,7 @@ function sendToPlayer(room, playerId, obj) {
 function resetToLobby(room) {
   stopTimers(room);
   room.phase = 'LOBBY';
+  room.lastActivityAt = Date.now();
   room.scores = [0, 0];
   room.strikes = 0;
   room.roundIndex = 0;
@@ -2219,6 +2268,11 @@ wss.on('connection', ws => {
       return;
     }
 
+    if (msg.type === 'ping') return;
+    if (roomCode && rooms.has(roomCode)) {
+      rooms.get(roomCode).lastActivityAt = Date.now();
+    }
+
     if (msg.type === 'create_room') {
       const existing = msg.roomCode ? rooms.get(String(msg.roomCode).toUpperCase()) : null;
       const room = existing || createRoom(msg.roomCode, msg.hostPin);
@@ -2366,17 +2420,21 @@ wss.on('connection', ws => {
         if (AVATARS.includes(msg.avatar)) {
           player.avatar = msg.avatar;
         }
-        if (typeof msg.photo === 'string') {
+        if (typeof msg.photo === 'string' && msg.photo.trim()) {
           const parsedPhoto = parsePhoto(msg.photo);
-          player.photoBuf = parsedPhoto ? parsedPhoto.buf : null;
-          player.photoMime = parsedPhoto ? parsedPhoto.mime : '';
-          player.photoVer = (player.photoVer || 0) + 1;
+          if (parsedPhoto) {
+            player.photoBuf = parsedPhoto.buf;
+            player.photoMime = parsedPhoto.mime;
+            player.photoVer = (player.photoVer || 0) + 1;
+          }
         }
         if ((msg.team === 0 || msg.team === 1) && room.phase === 'LOBBY') {
           player.team = msg.team;
         }
         player.connected = true;
+        clearFaceoffGrace(room, player.id);
       }
+      room.lastActivityAt = Date.now();
 
       role = 'player';
       roomCode = room.code;
@@ -2647,6 +2705,9 @@ wss.on('connection', ws => {
           const p = findPlayer(room, playerId);
           if (p) {
             p.connected = false;
+            if (room.phase === 'FACEOFF' && Array.isArray(room.faceoff?.pair) && room.faceoff.pair.includes(playerId)) {
+              scheduleFaceoffGrace(room, playerId);
+            }
             broadcastState(room);
           }
         }
@@ -2667,17 +2728,35 @@ setInterval(() => {
   }
 }, 25000).unref();
 
-// Clean up empty abandoned rooms older than 6 hours so RAM stays low in 24/7 hosting
+// Close inactive lobbies after 10 minutes of inactivity, and clean up empty rooms older than 6 hours
 setInterval(() => {
-  const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+  const now = Date.now();
+  const lobbyCutoff = now - 10 * 60 * 1000;
+  const emptyCutoff = now - 6 * 60 * 60 * 1000;
   for (const [code, room] of rooms.entries()) {
+    const lastAct = room.lastActivityAt || room.createdAt || now;
+    if (room.phase === 'LOBBY' && lastAct < lobbyCutoff) {
+      const expirePayload = JSON.stringify({
+        type: 'error',
+        code: 'lobby_expired',
+        message: 'Lobby closed after 10 minutes of inactivity. Start a new room to play!'
+      });
+      for (const s of room.tvSockets) { try { s.send(expirePayload); s.close(4003, 'Lobby Inactive'); } catch {} }
+      for (const s of room.hostSockets) { try { s.send(expirePayload); s.close(4003, 'Lobby Inactive'); } catch {} }
+      for (const set of room.playerSockets.values()) {
+        for (const s of set) { try { s.send(expirePayload); s.close(4003, 'Lobby Inactive'); } catch {} }
+      }
+      stopTimers(room);
+      rooms.delete(code);
+      continue;
+    }
     const hasSockets = room.tvSockets.size > 0 || room.hostSockets.size > 0 || room.playerSockets.size > 0;
-    if (!hasSockets && room.createdAt < cutoff) {
+    if (!hasSockets && room.createdAt < emptyCutoff) {
       stopTimers(room);
       rooms.delete(code);
     }
   }
-}, 30 * 60 * 1000).unref();
+}, 30 * 1000).unref();
 
 server.listen(PORT, '0.0.0.0', () => {
   const lanUrls = getLanUrls(PORT);
