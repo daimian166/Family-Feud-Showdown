@@ -339,6 +339,91 @@
       color: #fff;
     }
 
+    /* Going Now / Next Up Turn Spotlight */
+    .host-turn-spotlight {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .hts-slot {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(3, 12, 46, 0.88);
+      border: 1.5px solid rgba(99, 179, 237, 0.38);
+      min-width: 0;
+    }
+
+    .hts-slot.now {
+      border-color: rgba(34, 229, 139, 0.75);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(3, 18, 52, 0.92));
+      box-shadow: 0 0 14px rgba(34, 229, 139, 0.18);
+    }
+
+    .hts-av {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex: 0 0 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      background: #081a52;
+      border: 2px solid rgba(147, 197, 253, 0.55);
+      overflow: hidden;
+    }
+
+    .hts-slot.now .hts-av {
+      border-color: var(--green);
+    }
+
+    .hts-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hts-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hts-lbl {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .hts-slot.now .hts-lbl {
+      color: var(--green);
+    }
+
+    .hts-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hts-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     /* Secret Answer Key Cue Card */
     .ans-key-row {
       display: flex;
@@ -619,6 +704,7 @@
             </div>
             <div class="hud-score"><small id="hGoldName">TEAM GOLD</small><strong id="hGoldScore">0</strong></div>
           </div>
+          <div id="hostTurnSpotlight" class="host-turn-spotlight hidden"></div>
           <div id="flowBtnRow" class="grid2" style="margin-top:10px">
             <button class="btn sm ghost hidden" id="pauseTimerBtn">❚❚ Pause Intro (<span id="hTimer">--</span>)</button>
             <button class="btn sm gold hidden" id="undoBuzzTopBtn">↺ Undo Early Buzz</button>
@@ -626,10 +712,10 @@
           </div>
         </div>
 
-        <!-- Secret Host Cue Card & Tap-to-Reveal Board -->
+        <!-- Secret Host Cue Card (Read-Only) -->
         <div class="card" id="cueCard">
           <div class="sec-title">
-            <span>🔒 SECRET HOST ANSWER KEY (TAP TO REVEAL ON TV)</span>
+            <span>🔒 SECRET HOST ANSWER KEY</span>
             <span id="roundCountTag">R1</span>
           </div>
           <div id="hostReadPrompt"
@@ -901,6 +987,79 @@
         $('hGoldScore').textContent = state.scores[1];
         $('hBank').textContent = state.bank;
         $('hStrikes').textContent = state.strikes;
+
+        // Going Now / Next Up Turn Spotlight for Host
+        const spotEl = $('hostTurnSpotlight');
+        if (spotEl) {
+          const ph = state.phase;
+          const activeTeamList = t => (state.players || []).filter(p => p.team === t && p.connected);
+          const slotHtml = (cls, lbl, pl, fallbackName, subTxt) => {
+            const av = pl ? (pl.photo ? `<img src="${pl.photo}" alt="" />` : esc(pl.avatar || '🎤')) : '🎤';
+            const nm = pl ? esc(pl.name) : esc(fallbackName || '—');
+            return `
+              <div class="hts-slot ${cls}">
+                <div class="hts-av">${av}</div>
+                <div class="hts-info">
+                  <div class="hts-lbl">${lbl}</div>
+                  <div class="hts-name">${nm}</div>
+                  <div class="hts-sub">${esc(subTxt || '')}</div>
+                </div>
+              </div>`;
+          };
+
+          let html = '';
+          if (ph === 'MAIN_ROUND' && (state.controlTeam === 0 || state.controlTeam === 1)) {
+            const t = state.controlTeam;
+            const nowPl = findPlayer(state.activePlayerId);
+            const nextPl = findPlayer(state.onDeckPlayerId);
+            html =
+              slotHtml('now', 'GOING NOW', nowPl, state.teamNames[t], `${state.teamNames[t]} • ${state.strikes}/3 Strikes`) +
+              slotHtml('', 'NEXT UP', nextPl, 'Same Player', nextPl ? state.teamNames[nextPl.team] : state.teamNames[t]);
+          } else if (ph === 'FACEOFF') {
+            const p0 = findPlayer(state.faceoff?.pair?.[0]);
+            const p1 = findPlayer(state.faceoff?.pair?.[1]);
+            const buzzPl = findPlayer(state.faceoff?.buzzedPlayerId);
+            const secondPl = findPlayer(state.faceoff?.secondChancePlayerId);
+            if (buzzPl) {
+              const other = buzzPl.id === p0?.id ? p1 : p0;
+              html =
+                slotHtml('now', 'BUZZED IN', buzzPl, 'Buzzed', state.teamNames[buzzPl.team] || 'Face-Off') +
+                slotHtml('', 'OPPONENT', other, 'Opponent', other ? state.teamNames[other.team] : 'Face-Off');
+            } else if (secondPl) {
+              html =
+                slotHtml('now', '2ND CHANCE', secondPl, 'Challenger', state.teamNames[secondPl.team] || 'Face-Off') +
+                slotHtml('', 'WAITING', p0?.id === secondPl.id ? p1 : p0, 'Opponent', 'Face-Off');
+            } else {
+              html =
+                slotHtml('now', 'FACE-OFF', p0, state.teamNames[0], state.teamNames[0]) +
+                slotHtml('', 'VS', p1, state.teamNames[1], state.teamNames[1]);
+            }
+          } else if (ph === 'PLAY_OR_PASS') {
+            const wPl = findPlayer(state.faceoff?.winnerPlayerId);
+            const wTeam = state.faceoff?.winnerTeam;
+            const mates = activeTeamList(wTeam).filter(x => x.id !== wPl?.id);
+            html =
+              slotHtml('now', 'DECIDING', wPl, state.teamNames[wTeam] || 'Winner', 'Play or Pass?') +
+              slotHtml('', 'NEXT UP', mates[0] || wPl, state.teamNames[wTeam] || '', state.teamNames[wTeam] || '');
+          } else if (ph === 'STEAL') {
+            const sTeam = state.controlTeam === 0 ? 1 : 0;
+            const cap = findPlayer(state.activePlayerId);
+            const mates = activeTeamList(sTeam).filter(x => x.id !== cap?.id);
+            html =
+              slotHtml('now', 'STEAL CAPTAIN', cap, state.teamNames[sTeam], `${state.teamNames[sTeam]} • Steal Shot`) +
+              slotHtml('', 'TEAMMATE', mates[0] || null, 'Huddling...', state.teamNames[sTeam]);
+          } else if (ph === 'FAST_MONEY_PLAY' && state.fastMoney) {
+            const fm = state.fastMoney;
+            const p1 = findPlayer(fm.activeP1Id);
+            const p2 = findPlayer(fm.activeP2Id);
+            html =
+              slotHtml(fm.p1Locked ? '' : 'now', fm.p1Locked ? '✓ LOCKED' : 'GOING NOW', p1, 'Player 1', fm.mode === 'tiebreaker' ? state.teamNames[0] : '1st Player') +
+              slotHtml(fm.p2Locked ? '' : 'now', fm.p2Locked ? '✓ LOCKED' : 'GOING NOW', p2, 'Player 2', fm.mode === 'tiebreaker' ? state.teamNames[1] : '2nd Player');
+          }
+
+          spotEl.classList.toggle('hidden', !html);
+          if (html) spotEl.innerHTML = html;
+        }
 
         const livePlayers = state.players.filter(p => p.connected);
         const readyCount = livePlayers.filter(p => p.ready).length;
@@ -1267,17 +1426,16 @@
           const rows = $('answerKeyRows');
           rows.innerHTML = '';
           r.answers.forEach((a, i) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'ans-key-row' + (a.revealed ? ' revealed' : '');
-            btn.innerHTML = `
+            const rowEl = document.createElement('div');
+            rowEl.className = 'ans-key-row' + (a.revealed ? ' revealed' : '');
+            rowEl.style.cursor = 'default';
+            rowEl.innerHTML = `
               <span class="ans-rank">${i + 1}</span>
               <span class="ans-text">${esc(a.text)}</span>
               <span class="ans-state ${a.revealed ? 'on' : 'off'}">${a.revealed ? 'On Board' : 'Hidden'}</span>
               <span class="ans-pts">${a.points}</span>
             `;
-            btn.onclick = () => sendHost('toggle_tile', { tileIndex: i });
-            rows.appendChild(btn);
+            rows.appendChild(rowEl);
           });
           const nextMissedIdx = r.answers.findIndex(a => !a.revealed);
           const hasMissed = nextMissedIdx !== -1;

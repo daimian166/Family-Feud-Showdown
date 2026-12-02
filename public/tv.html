@@ -3376,6 +3376,11 @@
         const pg = state.pendingGuess;
         if (pg) {
           clearTimeout(guessBannerTimeout);
+          // During Face-Off, keep the typed answer hidden on TV so only the Host sees it!
+          if (pg.phase === 'FACEOFF' || state.phase === 'FACEOFF') {
+            banner.classList.remove('visible');
+            return;
+          }
           banner.className = 'guess-toast visible';
           renderGuessAvatar(pg.playerId, pg.playerName);
           $('guessBannerText').textContent = `${pg.playerName}: SURVEY SAYS... - "${pg.text}"`;
