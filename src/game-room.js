@@ -552,13 +552,36 @@ export class GameRoom extends DurableObject {
     }
   }
 
-  canTeamUseChat(team) {
+  isFastMoneyPlayingPlayer(playerId) {
+    const f = this.room?.fastMoney;
+    if (!f || !playerId) return false;
+    if (this.room.phase === 'FAST_MONEY_PICK') {
+      return Array.isArray(f.players) && f.players.includes(playerId);
+    }
+    if (this.room.phase === 'FAST_MONEY_PLAY') {
+      const n = Array.isArray(f.prompts) ? f.prompts.length : 0;
+      const idx = Math.min(f.currentIndex || 0, Math.max(0, n - 1));
+      const p1Sched = Array.isArray(f.p1Schedule) && f.p1Schedule.length ? f.p1Schedule : [];
+      const p2Sched = Array.isArray(f.p2Schedule) && f.p2Schedule.length ? f.p2Schedule : [];
+      const activeP1Id = p1Sched[idx] || f.players?.[0] || null;
+      const activeP2Id = p2Sched[idx] || f.players?.[1] || null;
+      return playerId === activeP1Id || playerId === activeP2Id;
+    }
+    return false;
+  }
+
+  canTeamUseChat(player) {
     const r = this.room;
+    const team = player?.team;
     if (!r || (team !== 0 && team !== 1)) return false;
     if (r.phase === 'MAIN_ROUND') return r.controlTeam !== null && team !== r.controlTeam;
     if (r.phase === 'STEAL') return true;
     if (r.phase === 'PLAY_OR_PASS') return r.faceoff && r.faceoff.winnerTeam !== null && team !== r.faceoff.winnerTeam;
-    if (r.phase === 'FAST_MONEY_PICK' || r.phase === 'FAST_MONEY_PLAY') return !!(r.fastMoney && team !== r.fastMoney.team);
+    if (r.phase === 'FAST_MONEY_PICK' || r.phase === 'FAST_MONEY_PLAY') {
+      if (!r.fastMoney) return false;
+      if (team !== r.fastMoney.team) return true;
+      return !this.isFastMoneyPlayingPlayer(player.id);
+    }
     return false;
   }
 
@@ -2052,7 +2075,7 @@ export class GameRoom extends DurableObject {
     }
 
     if (msg.type === 'team_chat' || msg.type === 'steal_chat') {
-      if (this.canTeamUseChat(player.team)) {
+      if (this.canTeamUseChat(player)) {
         const txt = String(msg.text || '').trim().slice(0, 160);
         const gifUrl = sanitizeGifUrl(msg.gifUrl);
         if (txt || gifUrl) {

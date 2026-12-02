@@ -564,12 +564,35 @@ function broadcastToTeam(room, team, payloadObj) {
   }
 }
 
-function canTeamUseChat(room, team) {
+function isFastMoneyPlayingPlayer(room, playerId) {
+  const f = room?.fastMoney;
+  if (!f || !playerId) return false;
+  if (room.phase === 'FAST_MONEY_PICK') {
+    return Array.isArray(f.players) && f.players.includes(playerId);
+  }
+  if (room.phase === 'FAST_MONEY_PLAY') {
+    const n = Array.isArray(f.prompts) ? f.prompts.length : 0;
+    const idx = Math.min(f.currentIndex || 0, Math.max(0, n - 1));
+    const p1Sched = Array.isArray(f.p1Schedule) && f.p1Schedule.length ? f.p1Schedule : [];
+    const p2Sched = Array.isArray(f.p2Schedule) && f.p2Schedule.length ? f.p2Schedule : [];
+    const activeP1Id = p1Sched[idx] || f.players?.[0] || null;
+    const activeP2Id = p2Sched[idx] || f.players?.[1] || null;
+    return playerId === activeP1Id || playerId === activeP2Id;
+  }
+  return false;
+}
+
+function canTeamUseChat(room, player) {
+  const team = player?.team;
   if (!room || (team !== 0 && team !== 1)) return false;
   if (room.phase === 'MAIN_ROUND') return room.controlTeam !== null && team !== room.controlTeam;
   if (room.phase === 'STEAL') return true;
   if (room.phase === 'PLAY_OR_PASS') return room.faceoff && room.faceoff.winnerTeam !== null && team !== room.faceoff.winnerTeam;
-  if (room.phase === 'FAST_MONEY_PICK' || room.phase === 'FAST_MONEY_PLAY') return !!(room.fastMoney && team !== room.fastMoney.team);
+  if (room.phase === 'FAST_MONEY_PICK' || room.phase === 'FAST_MONEY_PLAY') {
+    if (!room.fastMoney) return false;
+    if (team !== room.fastMoney.team) return true;
+    return !isFastMoneyPlayingPlayer(room, player.id);
+  }
   return false;
 }
 
@@ -2313,7 +2336,7 @@ wss.on('connection', ws => {
     }
 
     if (msg.type === 'team_chat' || msg.type === 'steal_chat') {
-      if (canTeamUseChat(room, player.team)) {
+      if (canTeamUseChat(room, player)) {
         const txt = String(msg.text || '').trim().slice(0, 160);
         const gifUrl = sanitizeGifUrl(msg.gifUrl);
         if (txt || gifUrl) {
