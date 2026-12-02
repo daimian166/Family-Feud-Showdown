@@ -778,6 +778,8 @@ function resolveFaceoffGuess(room, player, guessText, forcedResult = null) {
     const pts = res.points * r.multiplier;
     player.stats.correct++;
     player.stats.points += pts;
+    player.stats.streak = (player.stats.streak || 0) + 1;
+    player.stats.bestStreak = Math.max(player.stats.bestStreak || 0, player.stats.streak);
     room.lastGuess = {
       playerId: player.id,
       playerName: player.name,
@@ -803,6 +805,7 @@ function resolveFaceoffGuess(room, player, guessText, forcedResult = null) {
       tileIndex: null,
       timestamp: Date.now()
     };
+    if (player?.stats) player.stats.streak = 0;
     broadcastFX(room, 'wrong');
 
     const otherId = room.faceoff.pair.find(id => id && id !== player.id) || null;
@@ -915,6 +918,8 @@ function handleMainGuess(room, player, guessText, fromTimeout = false, forcedRes
     const pts = res.points * r.multiplier;
     player.stats.correct++;
     player.stats.points += pts;
+    player.stats.streak = (player.stats.streak || 0) + 1;
+    player.stats.bestStreak = Math.max(player.stats.bestStreak || 0, player.stats.streak);
     room.lastGuess = {
       playerId: player.id,
       playerName: player.name,
@@ -949,6 +954,7 @@ function handleMainGuess(room, player, guessText, fromTimeout = false, forcedRes
     tileIndex: null,
     timestamp: Date.now()
   };
+  if (player?.stats) player.stats.streak = 0;
   broadcastFX(room, 'wrong', { strikes: room.strikes });
 
   if (room.strikes >= 3) {
@@ -1007,6 +1013,8 @@ function resolveSteal(room, player, guessText, fromTimeout = false, forcedResult
       player.stats.correct++;
       player.stats.points += pts;
       player.stats.stealWins = (player.stats.stealWins || 0) + 1;
+      player.stats.streak = (player.stats.streak || 0) + 1;
+      player.stats.bestStreak = Math.max(player.stats.bestStreak || 0, player.stats.streak);
     }
     room.lastGuess = {
       playerId: player ? player.id : null,
@@ -1029,6 +1037,7 @@ function resolveSteal(room, player, guessText, fromTimeout = false, forcedResult
       tileIndex: null,
       timestamp: Date.now()
     };
+    if (player?.stats) player.stats.streak = 0;
     broadcastFX(room, 'wrong');
     awardRound(room, room.controlTeam);
   }
@@ -1405,6 +1414,8 @@ function hostOverrideAccept(room, tileIndex) {
     if (guessPlayer) {
       guessPlayer.stats.correct++;
       guessPlayer.stats.points += pts;
+      guessPlayer.stats.streak = (guessPlayer.stats.streak || 0) + 1;
+      guessPlayer.stats.bestStreak = Math.max(guessPlayer.stats.bestStreak || 0, guessPlayer.stats.streak);
     }
     room.lastGuess = {
       ...prevGuess,
@@ -1486,7 +1497,7 @@ function resetToLobby(room) {
   room.teamPhotoMime = ['', ''];
   room.teamPhotoVer = [(room.teamPhotoVer?.[0] || 0) + 1, (room.teamPhotoVer?.[1] || 0) + 1];
   room.players.forEach(p => {
-    p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 };
+    p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0, streak: 0, bestStreak: 0 };
     p.ready = false;
     // Clear session-only headshots so each new game re-asks players for a fresh photo
     p.photoBuf = null;
@@ -1533,7 +1544,7 @@ function handleHostAction(room, msg) {
       room.turnCursor = [0, 0];
       room.faceoffCursor = [0, 0];
       room.players.forEach(p => {
-        p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 };
+        p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0, streak: 0, bestStreak: 0 };
       });
       if (msg.skipIntro) startRound(room, 0);
       else startShowIntro(room);
@@ -2407,7 +2418,7 @@ wss.on('connection', ws => {
           connected: true,
           isVip: team !== null && getTeamPlayers(room, team).length === 0,
           ready: false,
-          stats: { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 }
+          stats: { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0, streak: 0, bestStreak: 0 }
         };
         room.players.push(player);
         ensureTeamVips(room);
