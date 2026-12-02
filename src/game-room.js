@@ -1119,14 +1119,11 @@ export class GameRoom extends DurableObject {
         return;
       }
       const losingTeam = this.room.scores[0] < this.room.scores[1] ? 0 : 1;
-      const losingPlayers = this.getTeamPlayers(losingTeam);
-      if (losingPlayers.length >= 1) {
+      const winningTeam = losingTeam === 0 ? 1 : 0;
+      const bonusPts = 150;
+      // Only play Comeback Fast Money if winning the +150 pt bonus would actually beat the leading team
+      if (this.room.scores[losingTeam] + bonusPts > this.room.scores[winningTeam] && this.getTeamPlayers(losingTeam).length >= 1) {
         this.startFastMoneyPick(losingTeam, 'comeback');
-        return;
-      }
-      const otherTeam = losingTeam === 0 ? 1 : 0;
-      if (this.getTeamPlayers(otherTeam).length >= 1) {
-        this.startFastMoneyPick(otherTeam, 'comeback');
         return;
       }
     }
