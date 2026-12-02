@@ -1853,7 +1853,7 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/gifs') {
     const q = url.searchParams.get('q') || '';
-    fetchGiphyGifs(q, process.env.GIPHY_API_KEY || '', 18)
+    fetchGiphyGifs(q, process.env.GIPHY_API_KEY || '', 48)
       .then(data => {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' });
         res.end(JSON.stringify(data));
