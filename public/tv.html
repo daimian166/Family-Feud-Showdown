@@ -3402,7 +3402,7 @@
             banner.className = 'guess-toast visible';
             renderGuessAvatar(g.playerId, g.playerName);
             $('guessBannerText').style.whiteSpace = 'pre-line';
-            $('guessBannerText').textContent = `STRIKE! ${g.playerName} whiffed!\n🍻 TAKE A SIP!`;
+            $('guessBannerText').textContent = `STRIKE! ${g.playerName} whiffed!\n\n🍻 TAKE A SIP!`;
             guessBannerTimeout = setTimeout(() => banner.classList.remove('visible'), 3400);
             return;
           }
