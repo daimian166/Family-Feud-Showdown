@@ -195,7 +195,10 @@
         <div class="side-view hidden" id="playersView">
           <div class="phones-toolbar" id="phonesToolbar">
             <span id="squadStatusTxt">5v5 Squad Active (10 Players Connected)</span>
-            <label><input type="checkbox" id="autoFollowChk" checked /> Auto-follow active turn</label>
+            <div style="display:flex;align-items:center;gap:10px">
+              <button type="button" class="btn" id="pairChatBtn" style="padding:4px 10px;font-size:11px;border-radius:8px">💬 Pair Waiting Team</button>
+              <label><input type="checkbox" id="autoFollowChk" checked /> Auto-follow active turn</label>
+            </div>
           </div>
           <div class="phones-grid">
             <div class="phone-wrap">
@@ -324,8 +327,39 @@
       }
     }
 
-    document.getElementById('p1Select').onchange = e => loadPhoneFrame(1, e.target.value);
-    document.getElementById('p2Select').onchange = e => loadPhoneFrame(2, e.target.value);
+    let lastWatchedState = null;
+
+    document.getElementById('p1Select').onchange = e => {
+      document.getElementById('autoFollowChk').checked = false;
+      loadPhoneFrame(1, e.target.value);
+    };
+    document.getElementById('p2Select').onchange = e => {
+      document.getElementById('autoFollowChk').checked = false;
+      loadPhoneFrame(2, e.target.value);
+    };
+    document.getElementById('pairChatBtn').onclick = () => {
+      let targetTeam = 1;
+      if (lastWatchedState) {
+        if (lastWatchedState.phase === 'MAIN_ROUND' && lastWatchedState.controlTeam !== null) {
+          targetTeam = lastWatchedState.controlTeam === 0 ? 1 : 0;
+        } else if (lastWatchedState.phase === 'STEAL' && lastWatchedState.controlTeam !== null) {
+          targetTeam = lastWatchedState.controlTeam === 0 ? 1 : 0;
+        } else if (lastWatchedState.phase === 'PLAY_OR_PASS' && lastWatchedState.faceoff?.winnerTeam !== null) {
+          targetTeam = lastWatchedState.faceoff.winnerTeam === 0 ? 1 : 0;
+        } else if ((lastWatchedState.phase === 'FAST_MONEY_PICK' || lastWatchedState.phase === 'FAST_MONEY_PLAY') && lastWatchedState.fastMoney) {
+          targetTeam = lastWatchedState.fastMoney.team === 0 ? 1 : 0;
+        }
+      }
+      const mates = [];
+      for (const [slot, entry] of botClients.entries()) {
+        if (entry.spec.team === targetTeam) mates.push(slot);
+      }
+      if (mates.length >= 2) {
+        document.getElementById('autoFollowChk').checked = false;
+        loadPhoneFrame(1, mates[0]);
+        loadPhoneFrame(2, mates[1]);
+      }
+    };
 
     function populateSelectors(specs, isComeback1v1) {
       const sel1 = document.getElementById('p1Select');
@@ -408,6 +442,7 @@
         let msg;
         try { msg = JSON.parse(ev.data); } catch { return; }
         const st = msg.state;
+        if (st) lastWatchedState = st;
         if (!st || !document.getElementById('autoFollowChk').checked) return;
 
         const slotByPlayerId = id => {
