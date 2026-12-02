@@ -944,18 +944,20 @@
 
     .toast {
       position: fixed;
+      top: 50%;
       left: 50%;
-      bottom: 18px;
-      transform: translateX(-50%);
-      background: #071952;
-      border: 2px solid var(--neon-orange);
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-size: 14px;
-      font-weight: 700;
-      z-index: 99;
-      max-width: 90vw;
+      transform: translate(-50%, -50%);
+      background: rgba(7, 25, 82, 0.96);
+      border: 2.5px solid var(--neon-orange);
+      border-radius: 16px;
+      padding: 14px 22px;
+      font-size: 16px;
+      font-weight: 800;
+      z-index: 9999;
+      max-width: 88vw;
       text-align: center;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), 0 0 24px rgba(255, 146, 28, 0.35);
+      pointer-events: none;
       display: none;
     }
 
@@ -965,7 +967,8 @@
 
     .toast.warn {
       border-color: var(--red);
-      background: #4a0a18;
+      background: rgba(74, 10, 24, 0.96);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.78), 0 0 28px rgba(255, 59, 92, 0.45);
     }
 
     .err {
