@@ -590,7 +590,6 @@ function canTeamUseChat(room, player) {
   if (room.phase === 'PLAY_OR_PASS') return room.faceoff && room.faceoff.winnerTeam !== null && team !== room.faceoff.winnerTeam;
   if (room.phase === 'FAST_MONEY_PICK' || room.phase === 'FAST_MONEY_PLAY') {
     if (!room.fastMoney) return false;
-    if (team !== room.fastMoney.team) return true;
     return !isFastMoneyPlayingPlayer(room, player.id);
   }
   return false;

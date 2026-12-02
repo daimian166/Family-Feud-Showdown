@@ -579,7 +579,6 @@ export class GameRoom extends DurableObject {
     if (r.phase === 'PLAY_OR_PASS') return r.faceoff && r.faceoff.winnerTeam !== null && team !== r.faceoff.winnerTeam;
     if (r.phase === 'FAST_MONEY_PICK' || r.phase === 'FAST_MONEY_PLAY') {
       if (!r.fastMoney) return false;
-      if (team !== r.fastMoney.team) return true;
       return !this.isFastMoneyPlayingPlayer(player.id);
     }
     return false;
