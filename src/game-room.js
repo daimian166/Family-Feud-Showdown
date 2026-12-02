@@ -1572,8 +1572,43 @@ export class GameRoom extends DurableObject {
       }
       case 'reveal_question': {
         const r = this.currentRound();
-        if (r && !r.questionRevealed) {
-          r.questionRevealed = true;
+        if (r) {
+          r.hostShownQuestion = true;
+          if (!r.questionRevealed) {
+            r.questionRevealed = true;
+            this.broadcastState();
+          }
+        }
+        break;
+      }
+      case 'reset_buzzer': {
+        if (this.room.phase === 'FACEOFF' && (this.room.faceoff.buzzedPlayerId || this.room.activePlayerId)) {
+          await this.clearTimers();
+          const earlyId = this.room.faceoff.buzzedPlayerId || this.room.activePlayerId;
+          const earlyPlayer = earlyId ? this.findPlayer(earlyId) : null;
+          if (earlyPlayer && this.room.faceoff.buzzedPlayerId === earlyPlayer.id && !this.room.faceoff.secondChancePlayerId) {
+            earlyPlayer.stats.buzzWins = Math.max(0, (earlyPlayer.stats.buzzWins || 0) - 1);
+          }
+          const hadPendingFaceoffGuess = !!(this.room.pendingGuess && this.room.pendingGuess.phase === 'FACEOFF');
+          if (hadPendingFaceoffGuess) {
+            this.room.pendingGuess = null;
+            const r = this.currentRound();
+            if (r && r.revealed.length === 0 && !r.hostShownQuestion) {
+              r.questionRevealed = false;
+            }
+          }
+          this.room.faceoff.buzzedPlayerId = null;
+          this.room.faceoff.firstResponderId = null;
+          this.room.faceoff.firstAnswerRank = null;
+          this.room.faceoff.secondChancePlayerId = null;
+          this.room.activePlayerId = null;
+          if (earlyPlayer) {
+            this.sendToPlayer(earlyPlayer.id, {
+              type: 'toast',
+              kind: 'warn',
+              message: '↺ Host reset the buzzer — wait for the question, then buzz in!'
+            });
+          }
           this.broadcastState();
         }
         break;

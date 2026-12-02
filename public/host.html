@@ -540,6 +540,7 @@
           <button class="btn sm red" id="pendingWrongBtn">✕ Mark Wrong (Strike)</button>
           <button class="btn sm ghost" id="pendingRetryBtn">↻ Let Try Again</button>
         </div>
+        <button class="btn sm gold hidden" id="pendingResetBuzzBtn" style="margin-top:8px;width:100%">↺ Undo Early Buzz &amp; Re-Open Buzzers</button>
       </div>
 
       <!-- Judge Override Card (only shown when lastGuess is a miss!) -->
@@ -575,6 +576,7 @@
           </div>
           <div id="flowBtnRow" class="grid2" style="margin-top:10px">
             <button class="btn sm ghost hidden" id="pauseTimerBtn">❚❚ Pause Intro (<span id="hTimer">--</span>)</button>
+            <button class="btn sm gold hidden" id="undoBuzzTopBtn">↺ Undo Early Buzz</button>
             <button class="btn sm gold" id="primaryFlowBtn" style="grid-column:1 / -1">▶ Start Show</button>
           </div>
         </div>
@@ -616,6 +618,9 @@
           <div class="grid2" style="margin-top:8px">
             <button class="btn sm" id="hAwardBlueBtn">Award → Blue</button>
             <button class="btn sm gold" id="hAwardGoldBtn">Award → Gold</button>
+          </div>
+          <div style="margin-top:8px" id="resetBuzzerRow" class="hidden">
+            <button class="btn sm gold" id="hResetBuzzerBtn" style="width:100%">↺ Undo Early Buzz (Reset Face-Off Buzzer)</button>
           </div>
           <div class="grid2" style="margin-top:8px" id="forcePlayPassRow">
             <button class="btn sm green" id="hForcePlayBtn">Force PLAY</button>
@@ -805,8 +810,14 @@
         // Only show Pause Intro button during 28s opening sequence (no gameplay timers)
         const t = state.timer;
         const isIntroClock = state.phase === 'SHOW_INTRO' && t.running;
+        const canUndoBuzz = state.phase === 'FACEOFF' && !!(state.faceoff?.buzzedPlayerId || state.activePlayerId);
         $('pauseTimerBtn').classList.toggle('hidden', !isIntroClock);
-        $('primaryFlowBtn').style.gridColumn = isIntroClock ? 'auto' : '1 / -1';
+        $('undoBuzzTopBtn').classList.toggle('hidden', !canUndoBuzz);
+        if (canUndoBuzz) {
+          const buzPl = findPlayer(state.faceoff?.buzzedPlayerId || state.activePlayerId);
+          $('undoBuzzTopBtn').textContent = buzPl ? `↺ Undo Buzz (${buzPl.name})` : '↺ Undo Early Buzz';
+        }
+        $('primaryFlowBtn').style.gridColumn = (isIntroClock || canUndoBuzz) ? 'auto' : '1 / -1';
         if (isIntroClock) {
           $('pauseTimerBtn').innerHTML = t.paused
             ? `▶ Resume Intro (<span>${t.secondsLeft}s</span>)`
@@ -886,14 +897,24 @@
           pBtn.onclick = () => sendHost('skip_turn');
         }
 
-        // Force Play/Pass row visibility
+        // Force Play/Pass & Reset Buzzer row visibility
         $('forcePlayPassRow').classList.toggle('hidden', state.phase !== 'PLAY_OR_PASS');
+        $('resetBuzzerRow').classList.toggle('hidden', !canUndoBuzz);
+        if (canUndoBuzz) {
+          const buzPl = findPlayer(state.faceoff?.buzzedPlayerId || state.activePlayerId);
+          $('hResetBuzzerBtn').textContent = buzPl
+            ? `↺ Undo Early Buzz (${buzPl.name}) — Re-Open Buzzers`
+            : '↺ Undo Early Buzz (Reset Face-Off Buzzer)';
+        }
 
         // LIVE HOST APPROVAL CARD (when a player has submitted a pending guess)
         const pg = state.pendingGuess;
         const pCard = $('pendingJudgeCard');
         const showPending = !!(pg && state.round);
         pCard.classList.toggle('hidden', !showPending);
+        if ($('pendingResetBuzzBtn')) {
+          $('pendingResetBuzzBtn').classList.toggle('hidden', !(showPending && pg.phase === 'FACEOFF'));
+        }
         if (showPending) {
           $('pendingPhaseTag').textContent = pg.phase.replace(/_/g, ' ');
           $('pendingPlayerLabel').textContent = `${pg.playerName} (${state.teamNames[pg.playerTeam]}) answered:`;
@@ -1220,6 +1241,9 @@
       // Bindings
       $('pendingWrongBtn').onclick = () => sendHost('judge_wrong');
       $('pendingRetryBtn').onclick = () => sendHost('judge_retry');
+      $('pendingResetBuzzBtn').onclick = () => sendHost('reset_buzzer');
+      $('undoBuzzTopBtn').onclick = () => sendHost('reset_buzzer');
+      $('hResetBuzzerBtn').onclick = () => sendHost('reset_buzzer');
       $('pauseTimerBtn').onclick = () => sendHost('toggle_pause_timer');
       $('hStrikeBtn').onclick = () => sendHost('add_strike');
       $('hClearStrikeBtn').onclick = () => sendHost('clear_strikes');

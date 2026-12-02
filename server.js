@@ -1614,8 +1614,43 @@ function handleHostAction(room, msg) {
     }
     case 'reveal_question': {
       const r = currentRound(room);
-      if (r && !r.questionRevealed) {
-        r.questionRevealed = true;
+      if (r) {
+        r.hostShownQuestion = true;
+        if (!r.questionRevealed) {
+          r.questionRevealed = true;
+          broadcastState(room);
+        }
+      }
+      break;
+    }
+    case 'reset_buzzer': {
+      if (room.phase === 'FACEOFF' && (room.faceoff.buzzedPlayerId || room.activePlayerId)) {
+        stopTimers(room);
+        const earlyId = room.faceoff.buzzedPlayerId || room.activePlayerId;
+        const earlyPlayer = earlyId ? findPlayer(room, earlyId) : null;
+        if (earlyPlayer && room.faceoff.buzzedPlayerId === earlyPlayer.id && !room.faceoff.secondChancePlayerId) {
+          earlyPlayer.stats.buzzWins = Math.max(0, (earlyPlayer.stats.buzzWins || 0) - 1);
+        }
+        const hadPendingFaceoffGuess = !!(room.pendingGuess && room.pendingGuess.phase === 'FACEOFF');
+        if (hadPendingFaceoffGuess) {
+          room.pendingGuess = null;
+          const r = currentRound(room);
+          if (r && r.revealed.length === 0 && !r.hostShownQuestion) {
+            r.questionRevealed = false;
+          }
+        }
+        room.faceoff.buzzedPlayerId = null;
+        room.faceoff.firstResponderId = null;
+        room.faceoff.firstAnswerRank = null;
+        room.faceoff.secondChancePlayerId = null;
+        room.activePlayerId = null;
+        if (earlyPlayer) {
+          sendToPlayer(room, earlyPlayer.id, {
+            type: 'toast',
+            kind: 'warn',
+            message: '↺ Host reset the buzzer — wait for the question, then buzz in!'
+          });
+        }
         broadcastState(room);
       }
       break;
