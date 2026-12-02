@@ -3231,10 +3231,10 @@
               triggerPhoneFlash('miss');
               if (state.settings?.sipOnStrike) {
                 const SIP_LINES = [
-                  'STRIKE! That answer was tragic!\n🍻 Take a sip!',
-                  'RED [X]! Your brain needs a reboot!\n🥃 Take a sip!',
-                  'Survey says: NOPE.\n🍺 Take a sip!',
-                  'Whiffed it!\n🍸 Take a sip!'
+                  'STRIKE! That answer was tragic!\n\n🍻 Take a sip!',
+                  'RED [X]! Your brain needs a reboot!\n\n🥃 Take a sip!',
+                  'Survey says: NOPE.\n\n🍺 Take a sip!',
+                  'Whiffed it!\n\n🍸 Take a sip!'
                 ];
                 showToast(SIP_LINES[Math.floor(Math.random() * SIP_LINES.length)], 'warn');
               }
@@ -3242,7 +3242,7 @@
           } else if ((lg.outcome === 'miss' || lg.outcome === 'steal_fail') && state.settings?.sipOnStrike) {
             const missPl = playerById(lg.playerId);
             if (missPl && missPl.team === p.team) {
-              showToast(`TEAM STRIKE! ${missPl.name} whiffed!\n🍻 Take a sip!`, 'warn');
+              showToast(`TEAM STRIKE! ${missPl.name} whiffed!\n\n🍻 Take a sip!`, 'warn');
             }
           }
         }
