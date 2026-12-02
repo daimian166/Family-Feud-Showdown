@@ -612,6 +612,86 @@
       border-color: var(--neon-orange);
     }
 
+    .huddle-chat {
+      margin-top: 14px;
+      background: rgba(3, 11, 44, 0.9);
+      border: 1.5px solid rgba(94, 150, 245, 0.55);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .huddle-chat-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      margin-bottom: 8px;
+    }
+
+    .huddle-chat-log {
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding-right: 2px;
+    }
+
+    .huddle-msg {
+      background: rgba(15, 34, 96, 0.8);
+      border: 1px solid rgba(147, 197, 253, 0.25);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 13px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .huddle-msg.mine {
+      background: rgba(249, 115, 22, 0.16);
+      border-color: rgba(249, 115, 22, 0.45);
+    }
+
+    .huddle-msg-author {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fbbf24;
+      margin-right: 6px;
+    }
+
+    .huddle-chat-form {
+      display: flex;
+      gap: 6px;
+    }
+
+    .huddle-chat-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1.5px solid #4f7de0;
+      background: #020822;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .huddle-chat-form button {
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 0;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
     .toast {
       position: fixed;
       left: 50%;
@@ -1416,6 +1496,8 @@
       let avatarMode = 'emoji';
       let selectedTeam = params.get('team') ?? 'auto';
       let lastDraftPhase = '';
+      let stealChatMessages = [];
+      let stealChatDraft = '';
 
       function setAvatarMode(mode) {
         avatarMode = mode === 'photo' ? 'photo' : 'emoji';
@@ -1805,8 +1887,17 @@
                 send({ type: 'toggle_ready' });
               }
             }
-          } else if (msg.type === 'state') { state = msg.state; render(); }
-          else if (msg.type === 'toast') showToast(msg.message, msg.kind);
+          } else if (msg.type === 'state') {
+            state = msg.state;
+            if (!state || state.phase !== 'STEAL') {
+              stealChatMessages = [];
+              stealChatDraft = '';
+            }
+            render();
+          } else if (msg.type === 'steal_chat') {
+            stealChatMessages = Array.isArray(msg.messages) ? msg.messages : [];
+            renderStealChatLog();
+          } else if (msg.type === 'toast') showToast(msg.message, msg.kind);
           else if (msg.type === 'kicked') {
             exitToLogin(msg.message || 'You were removed from the room by the Host.', true, false);
           } else if (msg.type === 'left_room') {
@@ -2597,6 +2688,20 @@
         }
       }
 
+      function renderStealChatLog() {
+        const logEl = document.getElementById('stealChatLog');
+        if (!logEl) return;
+        if (!stealChatMessages.length) {
+          logEl.innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:4px 2px">No messages yet. Coordinate your steal!</div>';
+          return;
+        }
+        logEl.innerHTML = stealChatMessages.map(m => {
+          const mine = m.playerId === myId;
+          return `<div class="huddle-msg ${mine ? 'mine' : ''}"><span class="huddle-msg-author">${esc(mine ? 'You' : m.playerName)}</span><span>${esc(m.text)}</span></div>`;
+        }).join('');
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
       function render() {
         const p = me();
         if (!state || !p) return;
@@ -2949,6 +3054,40 @@
                 showToast('Sent to your captain!');
               });
             }
+
+            const huddle = document.createElement('div');
+            huddle.className = 'huddle-chat';
+            huddle.innerHTML = `
+              <div class="huddle-chat-hdr">
+                <span>💬 Team Huddle Chat</span>
+                <span style="color:#94a3b8;font-weight:600;text-transform:none">Private to ${esc(state.teamNames[stealTeam])}</span>
+              </div>
+              <div class="huddle-chat-log" id="stealChatLog"></div>
+              <form class="huddle-chat-form" id="stealChatForm">
+                <input id="stealChatInput" type="text" maxlength="140" placeholder="Talk strategy with your team..." autocomplete="off" />
+                <button type="submit">Send</button>
+              </form>
+            `;
+            card.appendChild(huddle);
+            const chatInput = huddle.querySelector('#stealChatInput');
+            if (chatInput) {
+              chatInput.value = stealChatDraft;
+              chatInput.oninput = () => { stealChatDraft = chatInput.value; };
+            }
+            const chatForm = huddle.querySelector('#stealChatForm');
+            if (chatForm) {
+              chatForm.onsubmit = ev => {
+                ev.preventDefault();
+                const txt = (chatInput?.value || '').trim();
+                if (!txt) return;
+                send({ type: 'steal_chat', text: txt });
+                stealChatDraft = '';
+                if (chatInput) { chatInput.value = ''; chatInput.focus(); }
+              };
+            }
+            root.appendChild(card);
+            renderStealChatLog();
+            return;
           } else {
             card.innerHTML = `<div style="text-align:center"><div style="font-size:38px">😬</div><h3>${esc(state.teamNames[stealTeam])} Is Stealing!</h3><p style="color:var(--muted);margin:0">Hoping for a miss...</p>${timerBarHtml()}</div>`;
           }
