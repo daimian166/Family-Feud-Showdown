@@ -2362,6 +2362,7 @@
       <div class="hud-group">
         <button class="hud-btn" id="muteBtn">🔊 Sound On</button>
         <button class="hud-btn" id="fullscreenBtn">⛶ Fullscreen</button>
+        <button class="hud-btn" id="joinRoomBtn" title="Join or watch an existing game room by 4-letter code">🔑 Join Room</button>
         <button class="hud-btn" id="remakeLobbyBtn" title="Create a fresh Lobby with a new Room Code &amp; Host PIN">🔄
           Remake Lobby</button>
         <button class="hud-btn accent" id="openHostDrawerBtn">⚙️ Options</button>
@@ -2611,6 +2612,26 @@
     </div>
   </div>
 
+  <!-- Join Specific Room Modal -->
+  <div class="callout-backdrop" id="joinRoomBackdrop">
+    <div class="callout-card" style="max-width:440px;width:92vw;text-align:center">
+      <div style="font-size:36px;margin-bottom:6px">🔑</div>
+      <h2 style="margin:0 0 6px;font-family:'Oswald',sans-serif;font-size:26px;color:#ffe269;letter-spacing:0.05em">JOIN A SPECIFIC ROOM</h2>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--muted)">Enter a 4-letter Room Code to join an active game as a player, host, or second TV screen.</p>
+      <input class="field" id="joinRoomCodeInput" maxlength="4" placeholder="ABCD" autocomplete="off"
+        style="text-align:center;font-size:28px;font-weight:900;letter-spacing:0.26em;text-transform:uppercase;padding:12px" />
+      <div id="joinRoomStatus" style="font-size:13px;font-weight:700;min-height:20px;margin:8px 0 12px;color:var(--cyan)"></div>
+      <div style="display:grid;gap:8px">
+        <button type="button" class="play-cta" id="joinAsPlayerBtn" style="width:100%;padding:12px;font-size:17px">📱 Join as Player</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button type="button" class="hud-btn accent" id="joinAsTvBtn" style="justify-content:center;padding:10px">📺 Watch TV</button>
+          <button type="button" class="hud-btn" id="joinAsHostBtn" style="justify-content:center;padding:10px">🎤 Join as Host</button>
+        </div>
+        <button type="button" class="hud-btn" id="closeJoinRoomBtn" style="justify-content:center;margin-top:4px;opacity:0.8">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Starting Page Options Drawer (Only accessible in Lobby — Audio & Branding) -->
   <div class="drawer-backdrop" id="hostDrawerBackdrop">
     <div class="drawer" role="dialog" aria-label="Show Options">
@@ -2808,6 +2829,80 @@
       $('closeHostDrawerBtn').onclick = () => $('hostDrawerBackdrop').classList.remove('open');
       $('hostDrawerBackdrop').onclick = e => { if (e.target === $('hostDrawerBackdrop')) $('hostDrawerBackdrop').classList.remove('open'); };
 
+      // Join Specific Room Modal
+      async function verifyJoinRoomCode(raw) {
+        const code = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+        const st = $('joinRoomStatus');
+        if (code.length < 4) {
+          if (st) { st.style.color = 'var(--muted)'; st.textContent = 'Enter a 4-letter Room Code.'; }
+          return null;
+        }
+        try {
+          const res = await fetch(`/api/room/${code}`);
+          if (!res.ok) {
+            if (st) { st.style.color = '#fda4af'; st.textContent = `Room "${code}" not found yet.`; }
+            return null;
+          }
+          const info = await res.json();
+          if (st) {
+            st.style.color = 'var(--green)';
+            st.textContent = `✓ Found ${code}: ${(info.teamNames || ['Blue', 'Gold']).join(' vs ')}`;
+          }
+          return code;
+        } catch {
+          if (st) { st.style.color = '#fda4af'; st.textContent = 'Could not check room.'; }
+          return null;
+        }
+      }
+
+      if ($('joinRoomBtn')) {
+        $('joinRoomBtn').onclick = () => {
+          $('joinRoomBackdrop').classList.add('show');
+          $('joinRoomStatus').textContent = '';
+          $('joinRoomCodeInput').value = '';
+          setTimeout(() => $('joinRoomCodeInput')?.focus(), 50);
+        };
+      }
+      if ($('closeJoinRoomBtn')) {
+        $('closeJoinRoomBtn').onclick = () => $('joinRoomBackdrop').classList.remove('show');
+      }
+      if ($('joinRoomBackdrop')) {
+        $('joinRoomBackdrop').onclick = e => { if (e.target === $('joinRoomBackdrop')) $('joinRoomBackdrop').classList.remove('show'); };
+      }
+      if ($('joinRoomCodeInput')) {
+        $('joinRoomCodeInput').oninput = e => {
+          const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+          e.target.value = v;
+          if (v.length === 4) verifyJoinRoomCode(v);
+          else if ($('joinRoomStatus')) $('joinRoomStatus').textContent = '';
+        };
+      }
+      if ($('joinAsPlayerBtn')) {
+        $('joinAsPlayerBtn').onclick = async () => {
+          const code = await verifyJoinRoomCode($('joinRoomCodeInput').value);
+          if (!code) return;
+          location.href = `/play?room=${code}`;
+        };
+      }
+      if ($('joinAsHostBtn')) {
+        $('joinAsHostBtn').onclick = async () => {
+          const code = await verifyJoinRoomCode($('joinRoomCodeInput').value);
+          if (!code) return;
+          location.href = `/host?room=${code}`;
+        };
+      }
+      if ($('joinAsTvBtn')) {
+        $('joinAsTvBtn').onclick = async () => {
+          const code = await verifyJoinRoomCode($('joinRoomCodeInput').value);
+          if (!code) return;
+          $('joinRoomBackdrop').classList.remove('show');
+          if (window.self === window.top) {
+            try { history.replaceState(null, '', `/?room=${code}`); } catch {}
+          }
+          connectWS(code);
+        };
+      }
+
       fetch('/api/network')
         .then(r => r.json())
         .then(info => {
@@ -2883,6 +2978,11 @@
 
       function connectWS(overrideCode = '') {
         if (reconnectTid) { clearTimeout(reconnectTid); reconnectTid = null; }
+        if (ws) {
+          const prev = ws;
+          ws = null;
+          try { prev.close(); } catch {}
+        }
         const qp = new URLSearchParams(location.search);
         const cleanOverride = String(overrideCode || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
         const rawCode = cleanOverride || (qp.get('room') || sessionStorage.getItem('tvRoomCode') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
