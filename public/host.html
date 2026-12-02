@@ -407,15 +407,60 @@
     }
 
     /* Roster Row */
+    .roster-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .roster-tab {
+      border: 1px solid rgba(147, 197, 253, 0.28);
+      background: rgba(2, 9, 36, 0.72);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .roster-tab.active {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.45), rgba(29, 78, 216, 0.65));
+      border-color: rgba(147, 197, 253, 0.75);
+      color: #fff;
+    }
+
     .roster-row {
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: stretch;
       gap: 8px;
-      background: rgba(2, 9, 36, 0.72);
+      background: rgba(2, 9, 36, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 10px;
-      padding: 7px 10px;
-      margin-top: 6px;
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-top: 7px;
+    }
+
+    .r-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .r-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .r-actions .chip-btn {
+      white-space: nowrap;
+      padding: 6px 10px;
+      font-size: 12px;
     }
 
     .r-av {
@@ -663,7 +708,11 @@
 
         <!-- Players & Teams Roster Management -->
         <div class="card">
-          <div class="sec-title"><span>👥 PLAYERS &amp; TEAMS</span><span id="hPlayerCount">0 joined</span></div>
+          <div class="sec-title"><span>👥 PLAYERS &amp; SPECTATORS</span><span id="hPlayerCount">0 joined</span></div>
+          <div class="roster-tabs">
+            <button type="button" class="roster-tab active" id="tabPlayersBtn">👥 Players (0)</button>
+            <button type="button" class="roster-tab" id="tabSpectatorsBtn">👁️ Spectators (0)</button>
+          </div>
           <div id="hostRosterList"></div>
         </div>
 
@@ -716,6 +765,26 @@
       let connectedPin = '';
       let connectedName = 'Game Host';
       let connectedHostToken = '';
+      let rosterTab = 'players';
+
+      if ($('tabPlayersBtn')) {
+        $('tabPlayersBtn').onclick = () => {
+          rosterTab = 'players';
+          $('tabPlayersBtn').classList.add('active');
+          $('tabSpectatorsBtn')?.classList.remove('active');
+          if ($('hostRosterList')) $('hostRosterList').dataset.sig = '';
+          render();
+        };
+      }
+      if ($('tabSpectatorsBtn')) {
+        $('tabSpectatorsBtn').onclick = () => {
+          rosterTab = 'spectators';
+          $('tabSpectatorsBtn').classList.add('active');
+          $('tabPlayersBtn')?.classList.remove('active');
+          if ($('hostRosterList')) $('hostRosterList').dataset.sig = '';
+          render();
+        };
+      }
 
       const params = new URLSearchParams(location.search);
       const qRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
@@ -1225,41 +1294,49 @@
         }
         sel.value = String(state.roundIndex);
 
-        // Players roster (skip full DOM rebuild when roster unchanged to prevent avatar re-decoding)
-        const activeCount = state.players.filter(p => p.team === 0 || p.team === 1).length;
-        const specCount = state.players.filter(p => p.team !== 0 && p.team !== 1 && p.connected).length;
-        $('hPlayerCount').textContent = specCount > 0 ? `${activeCount} playing • 👁️ ${specCount}` : `${activeCount} joined`;
+        // Players & Spectators tabs (skip full DOM rebuild when roster unchanged to prevent avatar re-decoding)
+        const activePlayersList = state.players.filter(p => p.team === 0 || p.team === 1);
+        const spectatorsList = state.players.filter(p => p.team !== 0 && p.team !== 1);
+        const onlineSpecs = spectatorsList.filter(p => p.connected).length;
+        $('hPlayerCount').textContent = onlineSpecs > 0 ? `${activePlayersList.length} playing • 👁️ ${onlineSpecs}` : `${activePlayersList.length} playing`;
+        if ($('tabPlayersBtn')) $('tabPlayersBtn').textContent = `👥 Players (${activePlayersList.length})`;
+        if ($('tabSpectatorsBtn')) $('tabSpectatorsBtn').textContent = `👁️ Spectators (${spectatorsList.length})`;
+
         const rl = $('hostRosterList');
-        const rosterSig = JSON.stringify(state.players.map(p => [p.id, p.name, p.team, p.photo, p.avatar, p.isVip, p.ready, p.connected, p.stats.points])) + '|' + state.teamNames.join('|') + '|' + state.phase + '|' + (state.hostHandover ? state.hostHandover.targetName : '');
+        const rosterSig = rosterTab + '|' + JSON.stringify(state.players.map(p => [p.id, p.name, p.team, p.photo, p.avatar, p.isVip, p.ready, p.connected, p.stats.points])) + '|' + state.teamNames.join('|') + '|' + state.phase + '|' + (state.hostHandover ? state.hostHandover.targetName : '');
         if (rl.dataset.sig !== rosterSig) {
           rl.dataset.sig = rosterSig;
           rl.innerHTML = '';
-          const handoffRow = document.createElement('div');
-          handoffRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:rgba(255,213,74,0.08);border:1px solid rgba(255,213,74,0.3);font-size:12px';
-          if (state.hostHandover) {
-            handoffRow.innerHTML = `<span>🎙️ Passing Host to <strong>${esc(state.hostHandover.targetName || 'Next Host')}</strong>...</span>`;
-            const cancelBtn = document.createElement('button');
-            cancelBtn.className = 'chip-btn danger';
-            cancelBtn.textContent = 'Cancel';
-            cancelBtn.onclick = () => sendHost('cancel_pass_host');
-            handoffRow.appendChild(cancelBtn);
-          } else {
-            handoffRow.innerHTML = `<span style="color:var(--muted)">🔒 Host Locked to you</span>`;
-            const openPass = document.createElement('button');
-            openPass.className = 'chip-btn';
-            openPass.textContent = '🎙️ Unlock for New Host';
-            openPass.onclick = () => { if (confirm('Allow another device with the PIN to take over Host control?')) sendHost('pass_host'); };
-            handoffRow.appendChild(openPass);
-          }
-          rl.appendChild(handoffRow);
 
-          if (!state.players.length) {
+          if (rosterTab === 'players') {
+            const handoffRow = document.createElement('div');
+            handoffRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:rgba(255,213,74,0.08);border:1px solid rgba(255,213,74,0.3);font-size:12px';
+            if (state.hostHandover) {
+              handoffRow.innerHTML = `<span>🎙️ Passing Host to <strong>${esc(state.hostHandover.targetName || 'Next Host')}</strong>...</span>`;
+              const cancelBtn = document.createElement('button');
+              cancelBtn.className = 'chip-btn danger';
+              cancelBtn.textContent = 'Cancel';
+              cancelBtn.onclick = () => sendHost('cancel_pass_host');
+              handoffRow.appendChild(cancelBtn);
+            } else {
+              handoffRow.innerHTML = `<span style="color:var(--muted)">🔒 Host Locked to you</span>`;
+              const openPass = document.createElement('button');
+              openPass.className = 'chip-btn';
+              openPass.textContent = '🎙️ Unlock for New Host';
+              openPass.onclick = () => { if (confirm('Allow another device with the PIN to take over Host control?')) sendHost('pass_host'); };
+              handoffRow.appendChild(openPass);
+            }
+            rl.appendChild(handoffRow);
+          }
+
+          const listToShow = rosterTab === 'spectators' ? spectatorsList : activePlayersList;
+          if (!listToShow.length) {
             const empty = document.createElement('div');
-            empty.style.cssText = 'font-size:13px;color:var(--muted);text-align:center;padding:8px';
-            empty.textContent = 'No players joined yet.';
+            empty.style.cssText = 'font-size:13px;color:var(--muted);text-align:center;padding:12px 8px';
+            empty.textContent = rosterTab === 'spectators' ? 'No spectators watching right now.' : 'No players joined yet.';
             rl.appendChild(empty);
           } else {
-            state.players.forEach(p => {
+            listToShow.forEach(p => {
               const row = document.createElement('div');
               row.className = 'roster-row';
               const isSpec = p.team !== 0 && p.team !== 1;
@@ -1268,50 +1345,53 @@
                 ? (p.ready ? ' • <span style="color:var(--green);font-weight:800">✓ READY</span>' : ' • <span style="color:#fda4af">not ready</span>')
                 : '';
               const teamLabel = isSpec ? '👁️ Spectator' : `${esc(state.teamNames[p.team])} • ${p.stats.points} pts`;
-              row.innerHTML = `
+              const top = document.createElement('div');
+              top.className = 'r-top';
+              top.innerHTML = `
                 <div class="r-av">${avHtml}</div>
                 <div class="r-info">
                   <div class="r-name">${esc(p.name)} ${p.isVip ? '👑' : ''} ${!p.connected ? '(offline)' : ''}</div>
                   <div class="r-meta">${teamLabel}${readyTag}</div>
                 </div>
               `;
-              if (p.connected) {
-                const passH = document.createElement('button');
-                passH.className = 'chip-btn';
-                passH.textContent = '🎙️ Host';
-                passH.title = `Pass Host control to ${p.name}`;
-                passH.onclick = () => { if (confirm(`Pass Host control to ${p.name}?`)) sendHost('pass_host', { targetPlayerId: p.id }); };
-                row.appendChild(passH);
-              }
+              const actions = document.createElement('div');
+              actions.className = 'r-actions';
+
               if (isSpec) {
                 const add0 = document.createElement('button');
                 add0.className = 'chip-btn';
-                add0.textContent = `+ ${state.teamNames[0].slice(0, 8)}`;
-                add0.title = `Add ${p.name} to ${state.teamNames[0]}`;
+                add0.textContent = `+ ${state.teamNames[0]}`;
                 add0.onclick = () => sendHost('assign_player_team', { playerId: p.id, team: 0 });
                 const add1 = document.createElement('button');
                 add1.className = 'chip-btn';
-                add1.textContent = `+ ${state.teamNames[1].slice(0, 8)}`;
-                add1.title = `Add ${p.name} to ${state.teamNames[1]}`;
+                add1.textContent = `+ ${state.teamNames[1]}`;
                 add1.onclick = () => sendHost('assign_player_team', { playerId: p.id, team: 1 });
-                row.append(add0, add1);
+                actions.append(add0, add1);
               } else {
                 const swap = document.createElement('button');
                 swap.className = 'chip-btn';
-                swap.textContent = '⇄ Team';
+                swap.textContent = '⇄ Swap Team';
                 swap.onclick = () => sendHost('swap_player_team', { playerId: p.id });
                 const spec = document.createElement('button');
                 spec.className = 'chip-btn';
-                spec.textContent = '👁️';
-                spec.title = `Move ${p.name} to Spectator`;
+                spec.textContent = '👁️ Spectate';
                 spec.onclick = () => sendHost('assign_player_team', { playerId: p.id, team: null });
-                row.append(swap, spec);
+                actions.append(swap, spec);
+              }
+              if (p.connected) {
+                const passH = document.createElement('button');
+                passH.className = 'chip-btn';
+                passH.textContent = '🎙️ Pass Host';
+                passH.onclick = () => { if (confirm(`Pass Host control to ${p.name}?`)) sendHost('pass_host', { targetPlayerId: p.id }); };
+                actions.appendChild(passH);
               }
               const kick = document.createElement('button');
               kick.className = 'chip-btn danger';
               kick.textContent = 'Kick';
               kick.onclick = () => { if (confirm(`Remove ${p.name}?`)) sendHost('kick_player', { playerId: p.id }); };
-              row.appendChild(kick);
+              actions.appendChild(kick);
+
+              row.append(top, actions);
               rl.appendChild(row);
             });
           }
