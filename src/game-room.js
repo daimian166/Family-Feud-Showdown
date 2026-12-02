@@ -1569,6 +1569,26 @@ export class GameRoom extends DurableObject {
             kind: 'info',
             message: nextTeam === null ? '👁️ Host moved you to Spectator mode.' : `🎉 Host added you to ${this.room.teamNames[nextTeam]}!`
           });
+          if (nextTeam === null) {
+            if (this.room.pendingGuess?.playerId === p.id) this.room.pendingGuess = null;
+            if (this.room.phase === 'FAST_MONEY_PLAY' && this.room.fastMoney) {
+              const idx = this.room.fastMoney.currentIndex || 0;
+              const p1Id = this.room.fastMoney.p1Schedule?.[idx] || this.room.fastMoney.players?.[0];
+              const p2Id = this.room.fastMoney.p2Schedule?.[idx] || this.room.fastMoney.players?.[1];
+              if (p1Id === p.id && !this.reassignFastMoneySlot(1)) await this.skipFastMoneySlot(1);
+              if (p2Id === p.id && !this.reassignFastMoneySlot(2)) await this.skipFastMoneySlot(2);
+              break;
+            }
+            if (this.room.phase === 'MAIN_ROUND' && this.room.activePlayerId === p.id) {
+              this.advanceMainTurn();
+              break;
+            }
+            if (this.room.phase === 'STEAL' && this.room.activePlayerId === p.id) {
+              const stealTeam = this.room.controlTeam === 0 ? 1 : 0;
+              const nextCap = this.getTeamPlayers(stealTeam)[0] || null;
+              this.room.activePlayerId = nextCap ? nextCap.id : null;
+            }
+          }
           this.broadcastState();
         }
         break;
