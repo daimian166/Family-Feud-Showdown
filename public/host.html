@@ -1226,7 +1226,9 @@
         sel.value = String(state.roundIndex);
 
         // Players roster (skip full DOM rebuild when roster unchanged to prevent avatar re-decoding)
-        $('hPlayerCount').textContent = `${state.players.length} joined`;
+        const activeCount = state.players.filter(p => p.team === 0 || p.team === 1).length;
+        const specCount = state.players.filter(p => p.team !== 0 && p.team !== 1 && p.connected).length;
+        $('hPlayerCount').textContent = specCount > 0 ? `${activeCount} playing • 👁️ ${specCount}` : `${activeCount} joined`;
         const rl = $('hostRosterList');
         const rosterSig = JSON.stringify(state.players.map(p => [p.id, p.name, p.team, p.photo, p.avatar, p.isVip, p.ready, p.connected, p.stats.points])) + '|' + state.teamNames.join('|') + '|' + state.phase + '|' + (state.hostHandover ? state.hostHandover.targetName : '');
         if (rl.dataset.sig !== rosterSig) {
@@ -1260,15 +1262,17 @@
             state.players.forEach(p => {
               const row = document.createElement('div');
               row.className = 'roster-row';
+              const isSpec = p.team !== 0 && p.team !== 1;
               const avHtml = p.photo ? `<img src="${p.photo}" alt="" />` : esc(p.avatar);
-              const readyTag = state.phase === 'LOBBY'
+              const readyTag = !isSpec && state.phase === 'LOBBY'
                 ? (p.ready ? ' • <span style="color:var(--green);font-weight:800">✓ READY</span>' : ' • <span style="color:#fda4af">not ready</span>')
                 : '';
+              const teamLabel = isSpec ? '👁️ Spectator' : `${esc(state.teamNames[p.team])} • ${p.stats.points} pts`;
               row.innerHTML = `
                 <div class="r-av">${avHtml}</div>
                 <div class="r-info">
                   <div class="r-name">${esc(p.name)} ${p.isVip ? '👑' : ''} ${!p.connected ? '(offline)' : ''}</div>
-                  <div class="r-meta">${esc(state.teamNames[p.team])} • ${p.stats.points} pts${readyTag}</div>
+                  <div class="r-meta">${teamLabel}${readyTag}</div>
                 </div>
               `;
               if (p.connected) {
@@ -1279,15 +1283,30 @@
                 passH.onclick = () => { if (confirm(`Pass Host control to ${p.name}?`)) sendHost('pass_host', { targetPlayerId: p.id }); };
                 row.appendChild(passH);
               }
-              const swap = document.createElement('button');
-              swap.className = 'chip-btn';
-              swap.textContent = '⇄ Team';
-              swap.onclick = () => sendHost('swap_player_team', { playerId: p.id });
+              if (isSpec) {
+                const add0 = document.createElement('button');
+                add0.className = 'chip-btn';
+                add0.textContent = `+ ${state.teamNames[0].slice(0, 8)}`;
+                add0.title = `Add ${p.name} to ${state.teamNames[0]}`;
+                add0.onclick = () => sendHost('assign_player_team', { playerId: p.id, team: 0 });
+                const add1 = document.createElement('button');
+                add1.className = 'chip-btn';
+                add1.textContent = `+ ${state.teamNames[1].slice(0, 8)}`;
+                add1.title = `Add ${p.name} to ${state.teamNames[1]}`;
+                add1.onclick = () => sendHost('assign_player_team', { playerId: p.id, team: 1 });
+                row.append(add0, add1);
+              } else {
+                const swap = document.createElement('button');
+                swap.className = 'chip-btn';
+                swap.textContent = '⇄ Team';
+                swap.onclick = () => sendHost('swap_player_team', { playerId: p.id });
+                row.appendChild(swap);
+              }
               const kick = document.createElement('button');
               kick.className = 'chip-btn danger';
               kick.textContent = 'Kick';
               kick.onclick = () => { if (confirm(`Remove ${p.name}?`)) sendHost('kick_player', { playerId: p.id }); };
-              row.append(swap, kick);
+              row.appendChild(kick);
               rl.appendChild(row);
             });
           }

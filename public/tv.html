@@ -2355,6 +2355,7 @@
         <button class="hud-badge" id="topRoomBadge" title="Click to hide/show Room Code (Stream-Safe Mode)"
           style="cursor:pointer"><span class="live-dot"></span> ROOM <strong id="topRoomCode">----</strong></button>
         <div class="hud-badge" id="topPlayersCount">0 Players</div>
+        <div class="hud-badge" id="topSpectatorsCount" style="display:none" title="Spectators watching">👁️ 0</div>
         <button class="hud-btn" id="hostPinBadge" title="Click to show/hide 4-digit Owner/Host PIN">🎤 Host PIN:
           ••••</button>
         <div class="hud-badge" id="nsfwHudBadge" style="display:none;background:rgba(225,29,72,0.28);border-color:#fb7185;color:#fecdd3;font-weight:900">🌶️ 18+ NSFW</div>
@@ -3811,7 +3812,7 @@
         const mvpGrid = $('mvpGrid');
         mvpGrid.innerHTML = '';
 
-        const allPlayers = Array.isArray(state.players) ? state.players : [];
+        const allPlayers = (Array.isArray(state.players) ? state.players : []).filter(p => p.team === 0 || p.team === 1);
         const roster = (winTeam === null ? allPlayers : allPlayers.filter(p => p.team === winTeam))
           .slice()
           .sort((a, b) => (b.stats?.points || 0) - (a.stats?.points || 0) || (b.stats?.correct || 0) - (a.stats?.correct || 0));
@@ -3969,7 +3970,13 @@
 
       function render() {
         if (!state) return;
-        $('topPlayersCount').textContent = `${state.players.length} Player${state.players.length === 1 ? '' : 's'}`;
+        const activePlayers = (state.players || []).filter(p => p.team === 0 || p.team === 1);
+        const spectators = (state.players || []).filter(p => p.team !== 0 && p.team !== 1 && p.connected);
+        $('topPlayersCount').textContent = `${activePlayers.length} Player${activePlayers.length === 1 ? '' : 's'}`;
+        if ($('topSpectatorsCount')) {
+          $('topSpectatorsCount').style.display = spectators.length > 0 ? 'inline-flex' : 'none';
+          $('topSpectatorsCount').textContent = `👁️ ${spectators.length}`;
+        }
         updateHostBadge();
 
         const isLobby = state.phase === 'LOBBY';

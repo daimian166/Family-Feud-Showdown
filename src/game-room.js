@@ -1434,7 +1434,13 @@ export class GameRoom extends DurableObject {
       p.ready = false;
       p.hasPhoto = false;
       p.photoVer = (p.photoVer || 0) + 1;
+      if (p.team !== 0 && p.team !== 1) {
+        const bCount = this.room.players.filter(x => x.team === 0).length;
+        const gCount = this.room.players.filter(x => x.team === 1).length;
+        p.team = bCount <= gCount ? 0 : 1;
+      }
     });
+    this.ensureTeamVips();
     this.broadcastState();
     this.broadcastToTeam(0, { type: 'team_chat', team: 0, messages: [] });
     this.broadcastToTeam(1, { type: 'team_chat', team: 1, messages: [] });
@@ -1547,6 +1553,22 @@ export class GameRoom extends DurableObject {
           p.isVip = false;
           p.team = p.team === 0 ? 1 : 0;
           this.ensureTeamVips();
+          this.broadcastState();
+        }
+        break;
+      }
+      case 'assign_player_team': {
+        const p = this.findPlayer(msg.playerId);
+        if (p) {
+          const nextTeam = msg.team === 0 || msg.team === 1 ? msg.team : null;
+          p.isVip = false;
+          p.team = nextTeam;
+          this.ensureTeamVips();
+          this.sendToPlayer(p.id, {
+            type: 'toast',
+            kind: 'info',
+            message: nextTeam === null ? '👁️ Host moved you to Spectator mode.' : `🎉 Host added you to ${this.room.teamNames[nextTeam]}!`
+          });
           this.broadcastState();
         }
         break;
@@ -2050,11 +2072,14 @@ export class GameRoom extends DurableObject {
         const availAvatars = AVATARS.filter(a => !usedAvatars.has(a));
         const randomPool = availAvatars.length ? availAvatars : AVATARS;
         const avatar = AVATARS.includes(msg.avatar) ? msg.avatar : randomPool[Math.floor(Math.random() * randomPool.length)];
-        let team = msg.team === 0 || msg.team === 1 ? msg.team : null;
-        if (team === null) {
-          const bCount = this.getTeamPlayers(0).length;
-          const gCount = this.getTeamPlayers(1).length;
-          team = bCount <= gCount ? 0 : 1;
+        let team = null;
+        if (this.room.phase === 'LOBBY') {
+          team = msg.team === 0 || msg.team === 1 ? msg.team : null;
+          if (team === null) {
+            const bCount = this.getTeamPlayers(0).length;
+            const gCount = this.getTeamPlayers(1).length;
+            team = bCount <= gCount ? 0 : 1;
+          }
         }
         const pid = secureHex(6);
         const hasPhoto = typeof msg.photo === 'string' && msg.photo ? this.savePlayerPhoto(pid, msg.photo) : false;
@@ -2067,7 +2092,7 @@ export class GameRoom extends DurableObject {
           photoVer: hasPhoto ? 1 : 0,
           team,
           connected: true,
-          isVip: this.getTeamPlayers(team).length === 0,
+          isVip: team !== null && this.getTeamPlayers(team).length === 0,
           ready: false,
           stats: { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 }
         };
