@@ -3663,34 +3663,63 @@
 
       function renderGameOver() {
         const [s0, s1] = state.scores;
-        $('winnerBanner').textContent = s0 === s1 ? `IT'S A TIE!` : `${s0 > s1 ? state.teamNames[0] : state.teamNames[1]} WINS!`;
+        const winTeam = s0 > s1 ? 0 : (s1 > s0 ? 1 : null);
+        $('winnerBanner').textContent = winTeam === null ? `IT'S A TIE!` : `${state.teamNames[winTeam]} WINS!`;
         $('finalScoreLine').textContent = `${state.teamNames[0]}: ${s0} pts  •  ${state.teamNames[1]}: ${s1} pts`;
 
         const mvpGrid = $('mvpGrid');
         mvpGrid.innerHTML = '';
-        const cardHtml = (badge, pl, statText) => {
-          const av = pl.photo ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />` : esc(pl.avatar);
-          return `
-            <div class="mvp-box">
-              <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:var(--cyan)">${badge}</div>
-              <div class="mvp-photo">${av}</div>
-              <div style="font-size:22px;font-weight:800;margin:4px 0 2px">${esc(pl.name)}</div>
-              <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px">${esc(state.teamNames[pl.team] || '')}</div>
-              <div style="font-size:18px;color:var(--neon-gold);font-weight:800">${statText}</div>
-            </div>`;
+
+        const allPlayers = Array.isArray(state.players) ? state.players : [];
+        const roster = (winTeam === null ? allPlayers : allPlayers.filter(p => p.team === winTeam))
+          .slice()
+          .sort((a, b) => (b.stats?.points || 0) - (a.stats?.points || 0) || (b.stats?.correct || 0) - (a.stats?.correct || 0));
+
+        const topBy = fn => {
+          let best = null, bestVal = 0;
+          for (const pl of allPlayers) {
+            const v = fn(pl);
+            if (v > bestVal) { bestVal = v; best = pl; }
+          }
+          return best ? best.id : null;
         };
-        const sortedPts = [...state.players].sort((a, b) => b.stats.points - a.stats.points);
-        if (sortedPts[0]) {
-          mvpGrid.innerHTML += cardHtml('🏆 MVP • TOP SCORER', sortedPts[0], `${sortedPts[0].stats.points} pts`);
-        }
-        const fastest = [...state.players].sort((a, b) => b.stats.buzzWins - a.stats.buzzWins)[0];
-        if (fastest && fastest.stats.buzzWins > 0) {
-          mvpGrid.innerHTML += cardHtml('⚡ FASTEST FINGER', fastest, `${fastest.stats.buzzWins} buzz win${fastest.stats.buzzWins === 1 ? '' : 's'}`);
-        }
-        const sweeper = [...state.players].sort((a, b) => b.stats.correct - a.stats.correct || b.stats.points - a.stats.points)[0];
-        if (sweeper && sweeper.stats.correct > 0) {
-          mvpGrid.innerHTML += cardHtml('🎯 BOARD SWEEPER', sweeper, `${sweeper.stats.correct} board hit${sweeper.stats.correct === 1 ? '' : 's'}`);
-        }
+
+        const mvpId = topBy(p => p.stats?.points || 0);
+        const buzzerId = topBy(p => p.stats?.buzzWins || 0);
+        const sweeperId = topBy(p => p.stats?.correct || 0);
+        const stealId = topBy(p => p.stats?.stealWins || 0);
+        const fmId = topBy(p => p.stats?.fmPoints || 0);
+
+        const displayList = roster.length ? roster : allPlayers;
+        displayList.forEach(pl => {
+          const badges = [];
+          if (pl.id === mvpId) badges.push('🏆 MVP • TOP SCORER');
+          if (pl.id === buzzerId) badges.push('⚡ FASTEST BUZZER');
+          if (pl.id === sweeperId) badges.push('🎯 BOARD SWEEPER');
+          if (pl.id === stealId) badges.push('🔥 STEAL HERO');
+          if (pl.id === fmId) badges.push('💰 FAST MONEY CLUTCH');
+          if (!badges.length) {
+            badges.push(pl.isVip ? '👑 TEAM CAPTAIN' : '🌟 TEAM CHAMPION');
+          }
+
+          const av = pl.photo ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />` : esc(pl.avatar);
+          const pts = pl.stats?.points || 0;
+          const hits = pl.stats?.correct || 0;
+          const buzzes = pl.stats?.buzzWins || 0;
+          const subStats = [`${pts} pts`, `${hits} hit${hits === 1 ? '' : 's'}`];
+          if (buzzes > 0) subStats.push(`${buzzes} buzz${buzzes === 1 ? '' : 'es'}`);
+
+          const badgesHtml = badges.map(b => `<div style="display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid rgba(125,211,252,0.45);font-size:11px;font-weight:800;letter-spacing:0.08em;color:var(--cyan);margin:2px">${b}</div>`).join('');
+
+          mvpGrid.innerHTML += `
+            <div class="mvp-box">
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-bottom:6px">${badgesHtml}</div>
+              <div class="mvp-photo">${av}</div>
+              <div style="font-size:21px;font-weight:800;margin:4px 0 2px">${esc(pl.name)}</div>
+              <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px">${esc(state.teamNames[pl.team] || '')}</div>
+              <div style="font-size:15px;color:var(--neon-gold);font-weight:800">${subStats.join(' • ')}</div>
+            </div>`;
+        });
       }
 
       function syncHostDrawer() {

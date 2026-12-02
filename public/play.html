@@ -1648,6 +1648,8 @@
 
       <div id="turnSpotlightBar" class="turn-spotlight hidden"></div>
 
+      <div id="hostInviteBanner" class="card accent-gold hidden" style="padding:12px 14px;text-align:center"></div>
+
       <div id="liveQuestionCard" class="q-card hidden"></div>
 
       <div id="mainContent"></div>
@@ -2207,6 +2209,21 @@
           } else if (msg.type === 'team_chat' || msg.type === 'steal_chat') {
             teamChatMessages = Array.isArray(msg.messages) ? msg.messages : [];
             renderTeamChatLog();
+          } else if (msg.type === 'host_invite') {
+            const b = $('hostInviteBanner');
+            if (b) {
+              b.classList.remove('hidden');
+              const url = `/host?room=${encodeURIComponent(msg.roomCode)}&pin=${encodeURIComponent(msg.pin)}&name=${encodeURIComponent(msg.name || 'Game Host')}&transfer=${encodeURIComponent(msg.transferToken || '')}&autojoin=1`;
+              b.innerHTML = `
+                <div style="font-weight:800;font-size:15px;color:var(--neon-gold);margin-bottom:6px">🎙️ ${esc(msg.fromHost || 'The Host')} passed Host control to you!</div>
+                <div style="display:flex;gap:8px;justify-content:center">
+                  <button type="button" class="btn gold" id="claimHostBtn" style="padding:10px 16px;font-size:15px;width:auto">Claim Host</button>
+                  <button type="button" class="mini-btn subtle" id="dismissHostInviteBtn">Dismiss</button>
+                </div>
+              `;
+              $('claimHostBtn').onclick = () => { location.href = url; };
+              $('dismissHostInviteBtn').onclick = () => b.classList.add('hidden');
+            }
           } else if (msg.type === 'toast') showToast(msg.message, msg.kind);
           else if (msg.type === 'kicked') {
             exitToLogin(msg.message || 'You were removed from the room by the Host.', true, false);

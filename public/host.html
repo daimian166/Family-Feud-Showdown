@@ -715,10 +715,13 @@
       let connectedCode = '';
       let connectedPin = '';
       let connectedName = 'Game Host';
+      let connectedHostToken = '';
 
       const params = new URLSearchParams(location.search);
       const qRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
       const qPin = (params.get('pin') || '').replace(/[^0-9]/g, '').slice(0, 4);
+      const qTransfer = (params.get('transfer') || '').trim();
+      const qHostToken = (params.get('hostToken') || '').trim();
       if (qRoom) $('roomInput').value = qRoom;
       else if (localStorage.getItem('ss_host_room')) $('roomInput').value = localStorage.getItem('ss_host_room');
       if (qPin) $('pinInput').value = qPin;
@@ -736,16 +739,30 @@
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         ws = new WebSocket(`${proto}//${location.host}/ws/${code}`);
         ws.onopen = () => {
-          ws.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name }));
+          const savedTok = connectedHostToken || qHostToken || localStorage.getItem('ss_host_token_' + code) || '';
+          ws.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name, hostToken: savedTok, transferToken: qTransfer }));
         };
         ws.onmessage = ev => {
           const msg = JSON.parse(ev.data);
           if (msg.type === 'error') {
             $('loginErr').textContent = msg.message;
+            if (msg.code === 'host_locked') connectedCode = '';
+          } else if (msg.type === 'host_transferred') {
+            connectedCode = '';
+            connectedHostToken = '';
+            try { localStorage.removeItem('ss_host_token_' + code); } catch {}
+            $('consoleSection').classList.add('hidden');
+            $('loginCard').classList.remove('hidden');
+            $('hdrStatus').textContent = 'HOST PASSED';
+            $('loginErr').textContent = msg.message || 'Host control was passed to another device.';
           } else if (msg.type === 'host_joined') {
             connectedCode = msg.roomCode;
             connectedPin = pin;
             connectedName = name;
+            if (msg.hostToken) {
+              connectedHostToken = msg.hostToken;
+              localStorage.setItem('ss_host_token_' + msg.roomCode, msg.hostToken);
+            }
             localStorage.setItem('ss_host_room', code);
             localStorage.setItem('ss_host_pin', pin);
             localStorage.setItem('ss_host_name', name);
@@ -1023,6 +1040,10 @@
                   ${curPrompt.topAnswers.map(a => `<span style="padding:2px 8px;border-radius:6px;background:rgba(2,10,38,0.85);border:1px solid rgba(125,180,255,0.35);font-size:11px;font-weight:700;color:#dbeafe">${esc(a[0])} <strong style="color:var(--gold)">${a[1]}</strong></span>`).join('')}
                 </div>`
               : '';
+            const p1Obj = findPlayer(fm.activeP1Id);
+            const p2Obj = findPlayer(fm.activeP2Id);
+            const p1Off = p1Obj && !p1Obj.connected;
+            const p2Off = p2Obj && !p2Obj.connected;
             const wrap = document.createElement('div');
             wrap.innerHTML = `
               <div style="padding:14px 16px;border-radius:12px;background:rgba(255,210,60,0.12);border:2px solid var(--gold);margin-bottom:10px">
@@ -1030,13 +1051,15 @@
                 <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;line-height:1.25">Question ${curIdx + 1}: ${esc(curPrompt?.prompt || '')}</div>
                 ${curKeyHtml}
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-                  <div style="padding:8px 10px;border-radius:8px;background:${fm.p1Locked ? 'rgba(34,229,139,0.16)' : '#030c2e'};border:1px solid ${fm.p1Locked ? 'var(--green)' : 'rgba(120,175,255,0.3)'};font-size:12px">
-                    <div style="font-weight:800;color:var(--muted)">${isTie ? esc(state.teamNames[0]) + ' • ' : '1ST • '}${esc(p1Name)}</div>
-                    <div style="font-weight:800;color:${fm.p1Locked ? 'var(--green)' : 'var(--gold)'};margin-top:2px">${fm.p1Locked ? '✓ Locked: "' + esc(curPrompt?.p1Guess || '') + '"' : '⏳ Typing...'}</div>
+                  <div style="padding:8px 10px;border-radius:8px;background:${fm.p1Locked ? 'rgba(34,229,139,0.16)' : (p1Off ? 'rgba(255,61,90,0.18)' : '#030c2e')};border:1px solid ${fm.p1Locked ? 'var(--green)' : (p1Off ? '#fb7185' : 'rgba(120,175,255,0.3)')};font-size:12px">
+                    <div style="font-weight:800;color:var(--muted)">${isTie ? esc(state.teamNames[0]) + ' • ' : '1ST • '}${esc(p1Name)} ${p1Off ? '<span style="color:#fda4af">⚠ OFFLINE</span>' : ''}</div>
+                    <div style="font-weight:800;color:${fm.p1Locked ? 'var(--green)' : 'var(--gold)'};margin-top:2px">${fm.p1Locked ? '✓ Locked: "' + esc(curPrompt?.p1Guess || '') + '"' : (p1Off ? 'Disconnected — waiting or sub' : '⏳ Typing...')}</div>
+                    ${!fm.p1Locked ? '<div style="display:flex;gap:5px;margin-top:6px"><button type="button" class="chip-btn" data-fm-sub="1">↻ Sub</button><button type="button" class="chip-btn danger" data-fm-skip="1">⏭ Skip</button></div>' : ''}
                   </div>
-                  <div style="padding:8px 10px;border-radius:8px;background:${fm.p2Locked ? 'rgba(34,229,139,0.16)' : '#030c2e'};border:1px solid ${fm.p2Locked ? 'var(--green)' : 'rgba(120,175,255,0.3)'};font-size:12px">
-                    <div style="font-weight:800;color:var(--muted)">${isTie ? esc(state.teamNames[1]) + ' • ' : '2ND • '}${esc(p2Name)}</div>
-                    <div style="font-weight:800;color:${fm.p2Locked ? 'var(--green)' : 'var(--gold)'};margin-top:2px">${fm.p2Locked ? '✓ Locked: "' + esc(curPrompt?.p2Guess || '') + '"' : '⏳ Typing...'}</div>
+                  <div style="padding:8px 10px;border-radius:8px;background:${fm.p2Locked ? 'rgba(34,229,139,0.16)' : (p2Off ? 'rgba(255,61,90,0.18)' : '#030c2e')};border:1px solid ${fm.p2Locked ? 'var(--green)' : (p2Off ? '#fb7185' : 'rgba(120,175,255,0.3)')};font-size:12px">
+                    <div style="font-weight:800;color:var(--muted)">${isTie ? esc(state.teamNames[1]) + ' • ' : '2ND • '}${esc(p2Name)} ${p2Off ? '<span style="color:#fda4af">⚠ OFFLINE</span>' : ''}</div>
+                    <div style="font-weight:800;color:${fm.p2Locked ? 'var(--green)' : 'var(--gold)'};margin-top:2px">${fm.p2Locked ? '✓ Locked: "' + esc(curPrompt?.p2Guess || '') + '"' : (p2Off ? 'Disconnected — waiting or sub' : '⏳ Typing...')}</div>
+                    ${!fm.p2Locked ? '<div style="display:flex;gap:5px;margin-top:6px"><button type="button" class="chip-btn" data-fm-sub="2">↻ Sub</button><button type="button" class="chip-btn danger" data-fm-skip="2">⏭ Skip</button></div>' : ''}
                   </div>
                 </div>
               </div>
@@ -1053,6 +1076,12 @@
             }).join('')}
               </div>
             `;
+            wrap.querySelectorAll('[data-fm-sub]').forEach(btn => {
+              btn.onclick = () => sendHost('reassign_fast_money', { slot: Number(btn.dataset.fmSub) });
+            });
+            wrap.querySelectorAll('[data-fm-skip]').forEach(btn => {
+              btn.onclick = () => { if (confirm('Skip this player on the current Fast Money question (0 pts)?')) sendHost('skip_fast_money_slot', { slot: Number(btn.dataset.fmSkip) }); };
+            });
             fmBody.appendChild(wrap);
           } else if (state.phase === 'FAST_MONEY_REVEAL') {
             const step = fm.revealStep || 0;
@@ -1191,12 +1220,34 @@
         // Players roster (skip full DOM rebuild when roster unchanged to prevent avatar re-decoding)
         $('hPlayerCount').textContent = `${state.players.length} joined`;
         const rl = $('hostRosterList');
-        const rosterSig = JSON.stringify(state.players.map(p => [p.id, p.name, p.team, p.photo, p.avatar, p.isVip, p.ready, p.connected, p.stats.points])) + '|' + state.teamNames.join('|') + '|' + state.phase;
+        const rosterSig = JSON.stringify(state.players.map(p => [p.id, p.name, p.team, p.photo, p.avatar, p.isVip, p.ready, p.connected, p.stats.points])) + '|' + state.teamNames.join('|') + '|' + state.phase + '|' + (state.hostHandover ? state.hostHandover.targetName : '');
         if (rl.dataset.sig !== rosterSig) {
           rl.dataset.sig = rosterSig;
           rl.innerHTML = '';
+          const handoffRow = document.createElement('div');
+          handoffRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:rgba(255,213,74,0.08);border:1px solid rgba(255,213,74,0.3);font-size:12px';
+          if (state.hostHandover) {
+            handoffRow.innerHTML = `<span>🎙️ Passing Host to <strong>${esc(state.hostHandover.targetName || 'Next Host')}</strong>...</span>`;
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'chip-btn danger';
+            cancelBtn.textContent = 'Cancel';
+            cancelBtn.onclick = () => sendHost('cancel_pass_host');
+            handoffRow.appendChild(cancelBtn);
+          } else {
+            handoffRow.innerHTML = `<span style="color:var(--muted)">🔒 Host Locked to you</span>`;
+            const openPass = document.createElement('button');
+            openPass.className = 'chip-btn';
+            openPass.textContent = '🎙️ Unlock for New Host';
+            openPass.onclick = () => { if (confirm('Allow another device with the PIN to take over Host control?')) sendHost('pass_host'); };
+            handoffRow.appendChild(openPass);
+          }
+          rl.appendChild(handoffRow);
+
           if (!state.players.length) {
-            rl.innerHTML = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:8px">No players joined yet.</div>';
+            const empty = document.createElement('div');
+            empty.style.cssText = 'font-size:13px;color:var(--muted);text-align:center;padding:8px';
+            empty.textContent = 'No players joined yet.';
+            rl.appendChild(empty);
           } else {
             state.players.forEach(p => {
               const row = document.createElement('div');
@@ -1212,6 +1263,14 @@
                   <div class="r-meta">${esc(state.teamNames[p.team])} • ${p.stats.points} pts${readyTag}</div>
                 </div>
               `;
+              if (p.connected) {
+                const passH = document.createElement('button');
+                passH.className = 'chip-btn';
+                passH.textContent = '🎙️ Host';
+                passH.title = `Pass Host control to ${p.name}`;
+                passH.onclick = () => { if (confirm(`Pass Host control to ${p.name}?`)) sendHost('pass_host', { targetPlayerId: p.id }); };
+                row.appendChild(passH);
+              }
               const swap = document.createElement('button');
               swap.className = 'chip-btn';
               swap.textContent = '⇄ Team';
