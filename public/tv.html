@@ -3401,7 +3401,8 @@
           if (state.settings?.sipOnStrike) {
             banner.className = 'guess-toast visible';
             renderGuessAvatar(g.playerId, g.playerName);
-            $('guessBannerText').textContent = `🍻 STRIKE! ${g.playerName} whiffed — TAKE A SIP!`;
+            $('guessBannerText').style.whiteSpace = 'pre-line';
+            $('guessBannerText').textContent = `STRIKE! ${g.playerName} whiffed!\n🍻 TAKE A SIP!`;
             guessBannerTimeout = setTimeout(() => banner.classList.remove('visible'), 3400);
             return;
           }
