@@ -612,84 +612,319 @@
       border-color: var(--neon-orange);
     }
 
-    .huddle-chat {
-      margin-top: 14px;
-      background: rgba(3, 11, 44, 0.9);
-      border: 1.5px solid rgba(94, 150, 245, 0.55);
-      border-radius: 12px;
-      padding: 10px 12px;
-      text-align: left;
+    /* Modern Persistent Team Huddle Chat */
+    .team-chat-card {
+      background: linear-gradient(180deg, rgba(10, 22, 58, 0.96), rgba(5, 13, 38, 0.98));
+      border: 1.5px solid rgba(110, 168, 254, 0.4);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
     }
 
-    .huddle-chat-hdr {
+    .team-chat-hdr {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #93c5fd;
-      margin-bottom: 8px;
+      gap: 8px;
+      padding: 11px 14px;
+      background: rgba(15, 32, 82, 0.85);
+      border-bottom: 1px solid rgba(147, 197, 253, 0.16);
     }
 
-    .huddle-chat-log {
-      max-height: 150px;
+    .team-chat-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .team-chat-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      color: #bfdbfe;
+      white-space: nowrap;
+    }
+
+    .team-chat-log {
+      max-height: 230px;
+      min-height: 110px;
       overflow-y: auto;
+      padding: 12px 12px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      margin-bottom: 8px;
-      padding-right: 2px;
+      gap: 10px;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 16px 16px;
     }
 
-    .huddle-msg {
-      background: rgba(15, 34, 96, 0.8);
-      border: 1px solid rgba(147, 197, 253, 0.25);
-      border-radius: 10px;
-      padding: 6px 9px;
-      font-size: 13px;
-      line-height: 1.35;
+    .team-chat-empty {
+      margin: auto;
+      text-align: center;
+      font-size: 12.5px;
+      color: #94a3b8;
+      padding: 16px 10px;
+    }
+
+    .chat-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 92%;
+    }
+
+    .chat-row.mine {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .chat-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      flex: 0 0 30px;
+      background: rgba(30, 58, 138, 0.9);
+      border: 1.5px solid rgba(147, 197, 253, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .chat-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .chat-bubble {
+      background: rgba(241, 245, 249, 0.96);
+      color: #0f172a;
+      border-radius: 16px 16px 16px 4px;
+      padding: 8px 11px 7px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+      min-width: 82px;
       word-break: break-word;
     }
 
-    .huddle-msg.mine {
-      background: rgba(249, 115, 22, 0.16);
-      border-color: rgba(249, 115, 22, 0.45);
+    .chat-row.mine .chat-bubble {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      border-radius: 16px 16px 4px 16px;
     }
 
-    .huddle-msg-author {
-      font-size: 11px;
+    .chat-sender {
+      font-size: 11.5px;
       font-weight: 800;
-      color: #fbbf24;
-      margin-right: 6px;
+      margin-bottom: 3px;
+      line-height: 1.2;
     }
 
-    .huddle-chat-form {
+    .chat-body {
+      font-size: 13.5px;
+      line-height: 1.38;
       display: flex;
-      gap: 6px;
+      flex-direction: column;
+      gap: 5px;
     }
 
-    .huddle-chat-form input {
+    .chat-gif {
+      max-width: 195px;
+      max-height: 145px;
+      border-radius: 10px;
+      display: block;
+      object-fit: cover;
+      background: rgba(15, 23, 42, 0.15);
+    }
+
+    .chat-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 3px;
+      line-height: 1;
+    }
+
+    .chat-row.mine .chat-meta {
+      color: rgba(219, 234, 254, 0.85);
+    }
+
+    .chat-composer-wrap {
+      padding: 8px 10px 10px;
+      background: rgba(6, 15, 44, 0.94);
+      border-top: 1px solid rgba(147, 197, 253, 0.14);
+    }
+
+    .chat-composer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-pill-box {
       flex: 1;
       min-width: 0;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border: 1.5px solid #4f7de0;
-      background: #020822;
-      color: #fff;
-      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 999px;
+      padding: 4px 6px 4px 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
     }
 
-    .huddle-chat-form button {
-      padding: 8px 12px;
-      border-radius: 9px;
+    .chat-pill-box input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: #0f172a;
+      font-size: 14px;
+      padding: 6px 0;
+    }
+
+    .chat-pill-box input::placeholder {
+      color: #64748b;
+    }
+
+    .chat-gif-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #1e293b;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chat-gif-btn.active,
+    .chat-gif-btn:hover {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+
+    .chat-send-btn {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border-radius: 50%;
       border: 0;
       background: linear-gradient(135deg, #3b82f6, #1d4ed8);
       color: #fff;
-      font-weight: 800;
-      font-size: 13px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+      transition: transform 0.12s ease;
+    }
+
+    .chat-send-btn:active {
+      transform: scale(0.92);
+    }
+
+    .gif-drawer {
+      margin-bottom: 8px;
+      background: rgba(11, 24, 64, 0.96);
+      border: 1px solid rgba(147, 197, 253, 0.25);
+      border-radius: 14px;
+      padding: 8px;
+    }
+
+    .gif-search-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .gif-search-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      background: #040b24;
+      color: #fff;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .gif-chips {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+
+    .gif-chip {
+      border: 1px solid rgba(147, 197, 253, 0.28);
+      background: rgba(30, 58, 138, 0.45);
+      color: #dbeafe;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .gif-chip:hover {
+      background: rgba(59, 130, 246, 0.65);
+    }
+
+    .gif-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .gif-item {
+      border: 0;
+      padding: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #020617;
+      cursor: pointer;
+      aspect-ratio: 4 / 3;
+    }
+
+    .gif-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .gif-credit {
+      text-align: right;
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-top: 5px;
+      font-weight: 700;
     }
 
     .toast {
@@ -1402,6 +1637,42 @@
 
       <div id="mainContent"></div>
 
+      <!-- Persistent Private Team Huddle Chat (only visible when your team can't play or during steal) -->
+      <section id="teamChatCard" class="team-chat-card hidden">
+        <div class="team-chat-hdr">
+          <div class="team-chat-title">💬 <span>Team Huddle</span></div>
+          <span class="team-chat-pill" id="teamChatBadge">Private</span>
+        </div>
+        <div class="team-chat-log" id="teamChatLog">
+          <div class="team-chat-empty">No messages yet. Plan your steal!</div>
+        </div>
+        <div class="chat-composer-wrap">
+          <div class="gif-drawer hidden" id="gifDrawer">
+            <div class="gif-search-row">
+              <input id="gifSearchInput" type="text" placeholder="Search GIPHY reactions..." autocomplete="off" />
+            </div>
+            <div class="gif-chips" id="gifChips">
+              <button type="button" class="gif-chip" data-q="">🔥 Trending</button>
+              <button type="button" class="gif-chip" data-q="think">🤔 Think</button>
+              <button type="button" class="gif-chip" data-q="steal">😈 Steal</button>
+              <button type="button" class="gif-chip" data-q="shocked">😱 Shocked</button>
+              <button type="button" class="gif-chip" data-q="laugh">😂 Laugh</button>
+              <button type="button" class="gif-chip" data-q="yes">🙌 Yes</button>
+              <button type="button" class="gif-chip" data-q="no">🙅 No</button>
+            </div>
+            <div class="gif-grid" id="gifGrid"></div>
+            <div class="gif-credit">POWERED BY GIPHY</div>
+          </div>
+          <form class="chat-composer" id="teamChatForm">
+            <div class="chat-pill-box">
+              <input id="teamChatInput" type="text" maxlength="160" placeholder="Message your team..." autocomplete="off" />
+              <button type="button" class="chat-gif-btn" id="gifToggleBtn" title="Send a GIPHY GIF">GIF</button>
+            </div>
+            <button type="submit" class="chat-send-btn" title="Send message" aria-label="Send">➤</button>
+          </form>
+        </div>
+      </section>
+
       <!-- Team Members & Live Turn Order Card -->
       <div class="card" id="teamRosterCard" style="padding:12px 14px"></div>
 
@@ -1496,8 +1767,11 @@
       let avatarMode = 'emoji';
       let selectedTeam = params.get('team') ?? 'auto';
       let lastDraftPhase = '';
-      let stealChatMessages = [];
-      let stealChatDraft = '';
+      let teamChatMessages = [];
+      let gifDrawerOpen = false;
+      let gifSearchTimer = null;
+      let gifLoadedOnce = false;
+      const SENDER_COLORS = ['#4f46e5', '#db2777', '#0d9488', '#d97706', '#7c3aed', '#0284c7', '#e11d48', '#15803d'];
 
       function setAvatarMode(mode) {
         avatarMode = mode === 'photo' ? 'photo' : 'emoji';
@@ -1815,6 +2089,9 @@
         intentionalExit = true;
         myId = null;
         state = null;
+        teamChatMessages = [];
+        renderTeamChatLog();
+        $('teamChatCard')?.classList.add('hidden');
         selectedPhoto = '';
         if (clearToken) {
           myToken = '';
@@ -1889,14 +2166,10 @@
             }
           } else if (msg.type === 'state') {
             state = msg.state;
-            if (!state || state.phase !== 'STEAL') {
-              stealChatMessages = [];
-              stealChatDraft = '';
-            }
             render();
-          } else if (msg.type === 'steal_chat') {
-            stealChatMessages = Array.isArray(msg.messages) ? msg.messages : [];
-            renderStealChatLog();
+          } else if (msg.type === 'team_chat' || msg.type === 'steal_chat') {
+            teamChatMessages = Array.isArray(msg.messages) ? msg.messages : [];
+            renderTeamChatLog();
           } else if (msg.type === 'toast') showToast(msg.message, msg.kind);
           else if (msg.type === 'kicked') {
             exitToLogin(msg.message || 'You were removed from the room by the Host.', true, false);
@@ -2688,23 +2961,161 @@
         }
       }
 
-      function renderStealChatLog() {
-        const logEl = document.getElementById('stealChatLog');
-        if (!logEl) return;
-        if (!stealChatMessages.length) {
-          logEl.innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:4px 2px">No messages yet. Coordinate your steal!</div>';
+      function senderColor(playerId) {
+        const s = String(playerId || '');
+        let h = 0;
+        for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+        return SENDER_COLORS[Math.abs(h) % SENDER_COLORS.length];
+      }
+
+      function formatChatTime(ts) {
+        try {
+          const d = new Date(ts || Date.now());
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch {
+          return '';
+        }
+      }
+
+      function canShowTeamChat(p) {
+        if (!state || !p) return false;
+        if (state.phase === 'MAIN_ROUND') return state.controlTeam !== null && p.team !== state.controlTeam;
+        if (state.phase === 'STEAL') return true;
+        if (state.phase === 'PLAY_OR_PASS') return state.faceoff && state.faceoff.winnerTeam !== null && p.team !== state.faceoff.winnerTeam;
+        if (state.phase === 'FAST_MONEY_PICK' || state.phase === 'FAST_MONEY_PLAY') return !!(state.fastMoney && p.team !== state.fastMoney.team);
+        return false;
+      }
+
+      function updateTeamChatCard(p) {
+        const card = $('teamChatCard');
+        if (!card) return;
+        const visible = canShowTeamChat(p);
+        card.classList.toggle('hidden', !visible);
+        if (!visible) {
+          if (gifDrawerOpen) {
+            gifDrawerOpen = false;
+            $('gifDrawer')?.classList.add('hidden');
+            $('gifToggleBtn')?.classList.remove('active');
+          }
           return;
         }
-        logEl.innerHTML = stealChatMessages.map(m => {
+        const badge = $('teamChatBadge');
+        if (badge) {
+          const tName = state.teamNames?.[p.team] || (p.team === 0 ? 'Team Blue' : 'Team Gold');
+          const stealTeam = state.controlTeam === 0 ? 1 : 0;
+          if (state.phase === 'MAIN_ROUND') badge.textContent = `Plan Steal • ${tName}`;
+          else if (state.phase === 'STEAL' && p.team === stealTeam) badge.textContent = `Steal Huddle • ${tName}`;
+          else badge.textContent = `Private • ${tName}`;
+        }
+      }
+
+      function renderTeamChatLog() {
+        const logEl = $('teamChatLog');
+        if (!logEl) return;
+        if (!teamChatMessages.length) {
+          logEl.innerHTML = '<div class="team-chat-empty">No messages yet. Plan your steal with your team!</div>';
+          return;
+        }
+        logEl.innerHTML = teamChatMessages.map(m => {
           const mine = m.playerId === myId;
-          return `<div class="huddle-msg ${mine ? 'mine' : ''}"><span class="huddle-msg-author">${esc(mine ? 'You' : m.playerName)}</span><span>${esc(m.text)}</span></div>`;
+          const timeStr = formatChatTime(m.timestamp);
+          const pl = playerById(m.playerId);
+          const photoSrc = m.photo || pl?.photo || '';
+          const av = m.avatar || pl?.avatar || '😎';
+          const avatarHtml = mine
+            ? ''
+            : `<div class="chat-avatar">${photoSrc ? `<img src="${esc(photoSrc)}" alt="" />` : esc(av)}</div>`;
+          const senderHtml = mine
+            ? ''
+            : `<div class="chat-sender" style="color:${senderColor(m.playerId)}">${esc(m.playerName || 'Teammate')}</div>`;
+          const gifHtml = m.gifUrl ? `<img class="chat-gif" src="${esc(m.gifUrl)}" alt="GIF" loading="lazy" />` : '';
+          const textHtml = m.text ? `<div>${esc(m.text)}</div>` : '';
+          const metaHtml = `<div class="chat-meta">${mine ? '<span>✓</span>' : ''}<span>${esc(timeStr)}</span></div>`;
+          return `<div class="chat-row ${mine ? 'mine' : ''}">${avatarHtml}<div class="chat-bubble">${senderHtml}<div class="chat-body">${gifHtml}${textHtml}</div>${metaHtml}</div></div>`;
         }).join('');
         logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      async function loadGifs(query) {
+        const grid = $('gifGrid');
+        if (!grid) return;
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:12px;color:#94a3b8;padding:18px 0">Loading GIFs...</div>';
+        try {
+          const res = await fetch(`/api/gifs?q=${encodeURIComponent(query || '')}`);
+          const data = await res.json();
+          const gifs = Array.isArray(data.gifs) ? data.gifs : [];
+          if (!gifs.length) {
+            grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:12px;color:#94a3b8;padding:18px 0">No GIFs found</div>';
+            return;
+          }
+          grid.innerHTML = '';
+          gifs.forEach(g => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'gif-item';
+            btn.title = g.title || 'Send GIF';
+            btn.innerHTML = `<img src="${esc(g.previewUrl || g.url)}" alt="${esc(g.title || 'GIF')}" loading="lazy" />`;
+            btn.onclick = () => {
+              send({ type: 'team_chat', gifUrl: g.url });
+              gifDrawerOpen = false;
+              $('gifDrawer')?.classList.add('hidden');
+              $('gifToggleBtn')?.classList.remove('active');
+            };
+            grid.appendChild(btn);
+          });
+        } catch {
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:12px;color:#fca5a5;padding:18px 0">Could not load GIFs</div>';
+        }
+      }
+
+      if ($('teamChatForm')) {
+        $('teamChatForm').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const inp = $('teamChatInput');
+          const txt = (inp?.value || '').trim();
+          if (!txt) return;
+          send({ type: 'team_chat', text: txt });
+          inp.value = '';
+          inp.focus();
+        });
+      }
+
+      if ($('gifToggleBtn')) {
+        $('gifToggleBtn').addEventListener('click', () => {
+          gifDrawerOpen = !gifDrawerOpen;
+          $('gifDrawer')?.classList.toggle('hidden', !gifDrawerOpen);
+          $('gifToggleBtn')?.classList.toggle('active', gifDrawerOpen);
+          if (gifDrawerOpen) {
+            if (!gifLoadedOnce) {
+              gifLoadedOnce = true;
+              loadGifs($('gifSearchInput')?.value || '');
+            }
+            $('gifSearchInput')?.focus();
+          }
+        });
+      }
+
+      if ($('gifSearchInput')) {
+        $('gifSearchInput').addEventListener('input', () => {
+          clearTimeout(gifSearchTimer);
+          gifSearchTimer = setTimeout(() => loadGifs($('gifSearchInput').value), 250);
+        });
+      }
+
+      if ($('gifChips')) {
+        $('gifChips').addEventListener('click', ev => {
+          const btn = ev.target.closest('.gif-chip');
+          if (!btn) return;
+          const q = btn.dataset.q || '';
+          if ($('gifSearchInput')) $('gifSearchInput').value = q;
+          loadGifs(q);
+        });
       }
 
       function render() {
         const p = me();
         if (!state || !p) return;
+        updateTeamChatCard(p);
 
         const isAfterDark = (state.settings?.nsfwMode && state.settings.nsfwMode !== 'off') || !!state.settings?.enableNsfw;
         document.body.classList.toggle('after-dark', isAfterDark);
@@ -3054,40 +3465,6 @@
                 showToast('Sent to your captain!');
               });
             }
-
-            const huddle = document.createElement('div');
-            huddle.className = 'huddle-chat';
-            huddle.innerHTML = `
-              <div class="huddle-chat-hdr">
-                <span>💬 Team Huddle Chat</span>
-                <span style="color:#94a3b8;font-weight:600;text-transform:none">Private to ${esc(state.teamNames[stealTeam])}</span>
-              </div>
-              <div class="huddle-chat-log" id="stealChatLog"></div>
-              <form class="huddle-chat-form" id="stealChatForm">
-                <input id="stealChatInput" type="text" maxlength="140" placeholder="Talk strategy with your team..." autocomplete="off" />
-                <button type="submit">Send</button>
-              </form>
-            `;
-            card.appendChild(huddle);
-            const chatInput = huddle.querySelector('#stealChatInput');
-            if (chatInput) {
-              chatInput.value = stealChatDraft;
-              chatInput.oninput = () => { stealChatDraft = chatInput.value; };
-            }
-            const chatForm = huddle.querySelector('#stealChatForm');
-            if (chatForm) {
-              chatForm.onsubmit = ev => {
-                ev.preventDefault();
-                const txt = (chatInput?.value || '').trim();
-                if (!txt) return;
-                send({ type: 'steal_chat', text: txt });
-                stealChatDraft = '';
-                if (chatInput) { chatInput.value = ''; chatInput.focus(); }
-              };
-            }
-            root.appendChild(card);
-            renderStealChatLog();
-            return;
           } else {
             card.innerHTML = `<div style="text-align:center"><div style="font-size:38px">😬</div><h3>${esc(state.teamNames[stealTeam])} Is Stealing!</h3><p style="color:var(--muted);margin:0">Hoping for a miss...</p>${timerBarHtml()}</div>`;
           }

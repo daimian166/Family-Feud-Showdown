@@ -11,6 +11,7 @@ const QRCode = require('qrcode');
 
 const { matchAnswer } = require('./lib/matcher');
 const { FAST_MONEY_SETS, getRoundHeatTier, isRoundAdult, normalizeNsfwMode, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = require('./lib/fastmoney');
+const { sanitizeGifUrl, fetchGiphyGifs } = require('./lib/gifs');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -250,7 +251,7 @@ function createRoom(requestedCode, requestedPin) {
     lastGuess: null,
     pendingGuess: null,
     stealSuggestions: [],
-    stealChat: [],
+    teamChats: { 0: [], 1: [] },
     timer: {
       secondsLeft: 0,
       totalSeconds: 0,
@@ -556,6 +557,15 @@ function broadcastToTeam(room, team, payloadObj) {
   }
 }
 
+function canTeamUseChat(room, team) {
+  if (!room || (team !== 0 && team !== 1)) return false;
+  if (room.phase === 'MAIN_ROUND') return room.controlTeam !== null && team !== room.controlTeam;
+  if (room.phase === 'STEAL') return true;
+  if (room.phase === 'PLAY_OR_PASS') return room.faceoff && room.faceoff.winnerTeam !== null && team !== room.faceoff.winnerTeam;
+  if (room.phase === 'FAST_MONEY_PICK' || room.phase === 'FAST_MONEY_PLAY') return !!(room.fastMoney && team !== room.fastMoney.team);
+  return false;
+}
+
 function findPlayer(room, id) {
   return room.players.find(p => p.id === id) || null;
 }
@@ -597,7 +607,6 @@ function startRound(room, index) {
   room.lastGuess = null;
   room.pendingGuess = null;
   room.stealSuggestions = [];
-  room.stealChat = [];
   const pair = assignFaceoffPair(room);
   room.faceoff = {
     pair,
@@ -884,12 +893,10 @@ function enterSteal(room, stealTeam) {
   room.phase = 'STEAL';
   room.pendingGuess = null;
   room.stealSuggestions = [];
-  room.stealChat = [];
   const stealPlayers = getTeamPlayers(room, stealTeam);
   const captain = stealPlayers[0] || null;
   room.activePlayerId = captain ? captain.id : null;
   broadcastState(room);
-  broadcastToTeam(room, stealTeam, { type: 'steal_chat', messages: [] });
 }
 
 function resolveSteal(room, player, guessText, fromTimeout = false, forcedResult = null) {
@@ -1326,6 +1333,7 @@ function resetToLobby(room) {
   room.lastGuess = null;
   room.pendingGuess = null;
   room.fastMoney = null;
+  room.teamChats = { 0: [], 1: [] };
   room.teamPhotoBuf = [null, null];
   room.teamPhotoMime = ['', ''];
   room.teamPhotoVer = [(room.teamPhotoVer?.[0] || 0) + 1, (room.teamPhotoVer?.[1] || 0) + 1];
@@ -1338,6 +1346,8 @@ function resetToLobby(room) {
     p.photoVer = (p.photoVer || 0) + 1;
   });
   broadcastState(room);
+  broadcastToTeam(room, 0, { type: 'team_chat', team: 0, messages: [] });
+  broadcastToTeam(room, 1, { type: 'team_chat', team: 1, messages: [] });
 }
 
 function startShowIntro(room) {
@@ -1841,6 +1851,20 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === '/api/gifs') {
+    const q = url.searchParams.get('q') || '';
+    fetchGiphyGifs(q, process.env.GIPHY_API_KEY || '', 18)
+      .then(data => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' });
+        res.end(JSON.stringify(data));
+      })
+      .catch(() => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ source: 'curated', gifs: [] }));
+      });
+    return;
+  }
+
   const roomInfoMatch = pathname.match(/^\/api\/room\/([A-Z]{4})$/i);
   if (roomInfoMatch) {
     const r = rooms.get(roomInfoMatch[1].toUpperCase());
@@ -2109,12 +2133,8 @@ wss.on('connection', ws => {
           state: sanitizeRoomState(room, 'player')
         })
       );
-      if (room.phase === 'STEAL' && Array.isArray(room.stealChat) && room.stealChat.length) {
-        const stealTeam = room.controlTeam === 0 ? 1 : 0;
-        if (player.team === stealTeam) {
-          ws.send(JSON.stringify({ type: 'steal_chat', messages: room.stealChat }));
-        }
-      }
+      const teamMsgs = (room.teamChats && Array.isArray(room.teamChats[player.team])) ? room.teamChats[player.team] : [];
+      ws.send(JSON.stringify({ type: 'team_chat', team: player.team, messages: teamMsgs }));
       broadcastState(room);
       return;
     }
@@ -2285,22 +2305,26 @@ wss.on('connection', ws => {
       return;
     }
 
-    if (msg.type === 'steal_chat' && room.phase === 'STEAL') {
-      const stealTeam = room.controlTeam === 0 ? 1 : 0;
-      if (player.team === stealTeam) {
-        const txt = String(msg.text || '').trim().slice(0, 140);
-        if (txt) {
-          if (!Array.isArray(room.stealChat)) room.stealChat = [];
-          room.stealChat.push({
+    if (msg.type === 'team_chat' || msg.type === 'steal_chat') {
+      if (canTeamUseChat(room, player.team)) {
+        const txt = String(msg.text || '').trim().slice(0, 160);
+        const gifUrl = sanitizeGifUrl(msg.gifUrl);
+        if (txt || gifUrl) {
+          if (!room.teamChats) room.teamChats = { 0: [], 1: [] };
+          if (!Array.isArray(room.teamChats[player.team])) room.teamChats[player.team] = [];
+          room.teamChats[player.team].push({
             id: genId(),
             playerId: player.id,
             playerName: player.name,
+            avatar: player.avatar || '😎',
+            photo: player.photoBuf ? `/api/photo/${room.code}/${player.id}?v=${player.photoVer || 1}` : '',
             team: player.team,
             text: txt,
+            gifUrl,
             timestamp: Date.now()
           });
-          if (room.stealChat.length > 40) room.stealChat.shift();
-          broadcastToTeam(room, stealTeam, { type: 'steal_chat', messages: room.stealChat });
+          if (room.teamChats[player.team].length > 80) room.teamChats[player.team].shift();
+          broadcastToTeam(room, player.team, { type: 'team_chat', team: player.team, messages: room.teamChats[player.team] });
         }
       }
       return;

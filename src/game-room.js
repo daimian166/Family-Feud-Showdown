@@ -1,10 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import matcher from '../lib/matcher.js';
 import fastmoney from '../lib/fastmoney.js';
+import gifsLib from '../lib/gifs.js';
 import defaultDeckJson from '../survey_showdown_party_questions.json';
 
 const { matchAnswer } = matcher;
 const { FAST_MONEY_SETS, getRoundHeatTier, isRoundAdult, normalizeNsfwMode, pickFastMoneyPrompts, scoreFastMoneyGuess, isFastMoneyDuplicate } = fastmoney;
+const { sanitizeGifUrl } = gifsLib;
 
 const AVATARS = ['😎', '🔥', '🦊', '🐼', '🐸', '🦁', '🦄', '🐙', '👑', '⚡', '🎯', '🍕', '🌮', '🎸', '🚀', '💎'];
 
@@ -257,7 +259,7 @@ export class GameRoom extends DurableObject {
       lastGuess: null,
       pendingGuess: null,
       stealSuggestions: [],
-      stealChat: [],
+      teamChats: { 0: [], 1: [] },
       timer: {
         secondsLeft: 0,
         totalSeconds: 0,
@@ -550,6 +552,16 @@ export class GameRoom extends DurableObject {
     }
   }
 
+  canTeamUseChat(team) {
+    const r = this.room;
+    if (!r || (team !== 0 && team !== 1)) return false;
+    if (r.phase === 'MAIN_ROUND') return r.controlTeam !== null && team !== r.controlTeam;
+    if (r.phase === 'STEAL') return true;
+    if (r.phase === 'PLAY_OR_PASS') return r.faceoff && r.faceoff.winnerTeam !== null && team !== r.faceoff.winnerTeam;
+    if (r.phase === 'FAST_MONEY_PICK' || r.phase === 'FAST_MONEY_PLAY') return !!(r.fastMoney && team !== r.fastMoney.team);
+    return false;
+  }
+
   broadcastFX(kind, payload = {}) {
     const raw = JSON.stringify({ type: 'fx', kind, payload });
     for (const ws of this.ctx.getWebSockets()) {
@@ -651,7 +663,6 @@ export class GameRoom extends DurableObject {
     this.room.lastGuess = null;
     this.room.pendingGuess = null;
     this.room.stealSuggestions = [];
-    this.room.stealChat = [];
     const pair = this.assignFaceoffPair();
     this.room.faceoff = {
       pair,
@@ -909,10 +920,8 @@ export class GameRoom extends DurableObject {
     this.room.phase = 'STEAL';
     this.room.pendingGuess = null;
     this.room.stealSuggestions = [];
-    this.room.stealChat = [];
     this.room.activePlayerId = stealPlayers[0].id;
     this.broadcastState();
-    this.broadcastToTeam(stealTeam, { type: 'steal_chat', messages: [] });
   }
 
   async resolveSteal(player, guessText, fromTimeout = false, forcedResult = null) {
@@ -1319,6 +1328,7 @@ export class GameRoom extends DurableObject {
     this.room.lastGuess = null;
     this.room.pendingGuess = null;
     this.room.fastMoney = null;
+    this.room.teamChats = { 0: [], 1: [] };
     this.ctx.storage.sql.exec('DELETE FROM player_photos');
     const tv0 = this.room.teamPhotoVer?.[0] || 0;
     const tv1 = this.room.teamPhotoVer?.[1] || 0;
@@ -1331,6 +1341,8 @@ export class GameRoom extends DurableObject {
       p.photoVer = (p.photoVer || 0) + 1;
     });
     this.broadcastState();
+    this.broadcastToTeam(0, { type: 'team_chat', team: 0, messages: [] });
+    this.broadcastToTeam(1, { type: 'team_chat', team: 1, messages: [] });
   }
 
   async handleHostAction(msg) {
@@ -1880,12 +1892,8 @@ export class GameRoom extends DurableObject {
         token: player.token,
         state: this.sanitizeState('player')
       });
-      if (this.room.phase === 'STEAL' && Array.isArray(this.room.stealChat) && this.room.stealChat.length) {
-        const stealTeam = this.room.controlTeam === 0 ? 1 : 0;
-        if (player.team === stealTeam) {
-          this.sendJson(ws, { type: 'steal_chat', messages: this.room.stealChat });
-        }
-      }
+      const teamMsgs = (this.room.teamChats && Array.isArray(this.room.teamChats[player.team])) ? this.room.teamChats[player.team] : [];
+      this.sendJson(ws, { type: 'team_chat', team: player.team, messages: teamMsgs });
       this.broadcastState();
       return;
     }
@@ -2043,23 +2051,27 @@ export class GameRoom extends DurableObject {
       return;
     }
 
-    if (msg.type === 'steal_chat' && this.room.phase === 'STEAL') {
-      const stealTeam = this.room.controlTeam === 0 ? 1 : 0;
-      if (player.team === stealTeam) {
-        const txt = String(msg.text || '').trim().slice(0, 140);
-        if (txt) {
-          if (!Array.isArray(this.room.stealChat)) this.room.stealChat = [];
-          this.room.stealChat.push({
+    if (msg.type === 'team_chat' || msg.type === 'steal_chat') {
+      if (this.canTeamUseChat(player.team)) {
+        const txt = String(msg.text || '').trim().slice(0, 160);
+        const gifUrl = sanitizeGifUrl(msg.gifUrl);
+        if (txt || gifUrl) {
+          if (!this.room.teamChats) this.room.teamChats = { 0: [], 1: [] };
+          if (!Array.isArray(this.room.teamChats[player.team])) this.room.teamChats[player.team] = [];
+          this.room.teamChats[player.team].push({
             id: genId(),
             playerId: player.id,
             playerName: player.name,
+            avatar: player.avatar || '😎',
+            photo: player.hasPhoto ? `/api/photo/${this.room.code}/${player.id}?v=${player.photoVer || 1}` : '',
             team: player.team,
             text: txt,
+            gifUrl,
             timestamp: Date.now()
           });
-          if (this.room.stealChat.length > 40) this.room.stealChat.shift();
+          if (this.room.teamChats[player.team].length > 80) this.room.teamChats[player.team].shift();
           this.saveRoom();
-          this.broadcastToTeam(stealTeam, { type: 'steal_chat', messages: this.room.stealChat });
+          this.broadcastToTeam(player.team, { type: 'team_chat', team: player.team, messages: this.room.teamChats[player.team] });
         }
       }
       return;
