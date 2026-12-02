@@ -923,7 +923,7 @@ function enterSteal(room, stealTeam) {
   room.pendingGuess = null;
   room.stealSuggestions = [];
   const stealPlayers = getTeamPlayers(room, stealTeam);
-  const captain = stealPlayers[0] || null;
+  const captain = stealPlayers.find(p => p.isVip) || stealPlayers[0] || null;
   room.activePlayerId = captain ? captain.id : null;
   broadcastState(room);
 }
@@ -2274,15 +2274,32 @@ wss.on('connection', ws => {
       return;
     }
 
-    if (msg.type === 'pass_vip' && room.phase === 'LOBBY') {
+    if (msg.type === 'pass_vip') {
       if (!player.isVip) return;
       const target = findPlayer(room, msg.targetPlayerId);
-      if (!target || target.id === player.id || target.team !== player.team) return;
+      if (!target || target.id === player.id || target.team !== player.team || !target.connected) return;
       player.isVip = false;
       target.isVip = true;
       ensureTeamVips(room);
-      sendToPlayer(room, target.id, { type: 'toast', kind: 'info', message: `👑 ${player.name} passed Team VIP to you!` });
-      sendToPlayer(room, player.id, { type: 'toast', kind: 'info', message: `👑 Passed Team VIP to ${target.name}!` });
+      if (room.phase === 'STEAL' && room.activePlayerId === player.id && !room.pendingGuess) {
+        room.activePlayerId = target.id;
+      }
+      sendToPlayer(room, target.id, { type: 'toast', kind: 'info', message: `👑 ${player.name} passed Team Captain to you!` });
+      sendToPlayer(room, player.id, { type: 'toast', kind: 'info', message: `👑 Passed Team Captain to ${target.name}!` });
+      broadcastState(room);
+      return;
+    }
+
+    if (msg.type === 'pass_steal_captain' && room.phase === 'STEAL') {
+      const stealTeam = room.controlTeam === 0 ? 1 : 0;
+      if (player.team !== stealTeam || room.activePlayerId !== player.id || room.pendingGuess) return;
+      const target = findPlayer(room, msg.targetPlayerId);
+      if (!target || target.id === player.id || target.team !== stealTeam || !target.connected) return;
+      room.activePlayerId = target.id;
+      room.players.forEach(p => { if (p.team === stealTeam) p.isVip = (p.id === target.id); });
+      ensureTeamVips(room);
+      sendToPlayer(room, target.id, { type: 'toast', kind: 'info', message: `🔥 ${player.name} passed Steal Captain to you — lock in the answer!` });
+      sendToPlayer(room, player.id, { type: 'toast', kind: 'info', message: `👑 Passed Steal Captain to ${target.name}!` });
       broadcastState(room);
       return;
     }
