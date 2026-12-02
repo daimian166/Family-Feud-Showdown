@@ -3746,7 +3746,7 @@
           const p1Run = fm.runningP1Total || 0;
           const p2Run = fm.runningP2Total || 0;
           const showP1 = state.phase === 'FAST_MONEY_REVEAL' && step >= 3;
-          const showP2 = state.phase === 'FAST_MONEY_REVEAL' && step >= (qTotal * 3 + 3);
+          const showP2 = state.phase === 'FAST_MONEY_REVEAL' && step >= 6;
           $('fmTotalLabel').textContent = state.teamNames[0];
           animateOptionalNumber('fmTotal', p1Run, showP1);
           $('fmTotalBox').classList.toggle('winner', step >= maxSteps && p1Run > p2Run);
