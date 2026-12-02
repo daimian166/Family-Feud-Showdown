@@ -3451,26 +3451,59 @@
         $('lobbyGoldCount').textContent = `${gold.length} player${gold.length === 1 ? '' : 's'}`;
 
         const renderRoster = (list, el, emptyMsg) => {
-          el.innerHTML = '';
-          if (!list.length) { el.innerHTML = `<div class="empty-slot">${emptyMsg}</div>`; return; }
-          for (const p of list) {
-            const row = document.createElement('div');
-            row.className = 'player-row';
-            const avHtml = p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" />` : esc(p.avatar);
-            row.innerHTML = `
-              <div class="p-av">${avHtml}</div>
-              <div class="p-name">${esc(p.name)}</div>
-              ${p.isVip ? '<span class="vip-pill">CAPTAIN</span>' : ''}
-              ${p.ready ? '<span style="background:rgba(34,229,139,0.22);border:1px solid var(--green);color:#86efac;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900">✓ READY</span>' : '<span style="font-size:11px;color:var(--muted);font-weight:700">waiting</span>'}
-              ${!p.connected ? '<span style="font-size:11px;color:#fda4af">offline</span>' : ''}
-            `;
-            const swap = document.createElement('button');
-            swap.className = 'swap-btn';
-            swap.textContent = '⇄ Swap';
-            swap.onclick = () => sendHost('swap_player_team', { playerId: p.id });
-            row.appendChild(swap);
-            el.appendChild(row);
+          const sig = JSON.stringify(list.map(p => [p.id, p.name, p.avatar, p.photo, p.isVip, p.ready, p.connected]));
+          if (el.dataset.sig === sig) return;
+          el.dataset.sig = sig;
+          if (!list.length) {
+            el.innerHTML = `<div class="empty-slot">${emptyMsg}</div>`;
+            return;
           }
+          const emptySlot = el.querySelector('.empty-slot');
+          if (emptySlot) emptySlot.remove();
+
+          const existingById = new Map();
+          el.querySelectorAll('.player-row[data-pid]').forEach(node => existingById.set(node.dataset.pid, node));
+          const keepIds = new Set(list.map(p => p.id));
+          existingById.forEach((node, id) => { if (!keepIds.has(id)) node.remove(); });
+
+          list.forEach((p, idx) => {
+            let row = existingById.get(p.id);
+            const rowKey = `${p.name}|${p.avatar}|${p.photo || ''}|${p.isVip ? 1 : 0}|${p.ready ? 1 : 0}|${p.connected ? 1 : 0}`;
+            if (!row) {
+              row = document.createElement('div');
+              row.className = 'player-row';
+              row.dataset.pid = p.id;
+              const avDiv = document.createElement('div');
+              avDiv.className = 'p-av';
+              const nameDiv = document.createElement('div');
+              nameDiv.className = 'p-name';
+              const badgesSpan = document.createElement('span');
+              badgesSpan.className = 'p-badges';
+              badgesSpan.style.cssText = 'display:inline-flex;align-items:center;gap:6px;flex-shrink:0';
+              const swap = document.createElement('button');
+              swap.className = 'swap-btn';
+              swap.textContent = '⇄ Swap';
+              swap.onclick = () => sendHost('swap_player_team', { playerId: p.id });
+              row.append(avDiv, nameDiv, badgesSpan, swap);
+            }
+            if (row.dataset.rkey !== rowKey) {
+              row.dataset.rkey = rowKey;
+              const avDiv = row.querySelector('.p-av');
+              const avKey = p.photo || p.avatar || '';
+              if (avDiv.dataset.avkey !== avKey) {
+                avDiv.dataset.avkey = avKey;
+                avDiv.innerHTML = p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" />` : esc(p.avatar);
+              }
+              row.querySelector('.p-name').textContent = p.name;
+              row.querySelector('.p-badges').innerHTML = `
+                ${p.isVip ? '<span class="vip-pill">CAPTAIN</span>' : ''}
+                ${p.ready ? '<span style="background:rgba(34,229,139,0.22);border:1px solid var(--green);color:#86efac;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900">✓ READY</span>' : '<span style="font-size:11px;color:var(--muted);font-weight:700">waiting</span>'}
+                ${!p.connected ? '<span style="font-size:11px;color:#fda4af">offline</span>' : ''}
+              `;
+            }
+            const curAtIdx = el.children[idx];
+            if (curAtIdx !== row) el.insertBefore(row, curAtIdx || null);
+          });
         };
         renderRoster(blue, $('lobbyBlueRoster'), 'Scan the QR code or open /play on your phone to join Team Blue!');
         renderRoster(gold, $('lobbyGoldRoster'), 'Join Team Gold from your phone!');
@@ -3483,7 +3516,7 @@
         if ($('lobbySipCheck')) $('lobbySipCheck').checked = !!state.settings.sipOnStrike;
 
         const btn = $('lobbyStartBtn');
-        const livePlayers = state.players.filter(p => p.connected);
+        const livePlayers = state.players.filter(p => p.connected && (p.team === 0 || p.team === 1));
         const readyCount = livePlayers.filter(p => p.ready).length;
         const allReady = livePlayers.length > 0 && readyCount === livePlayers.length;
         btn.disabled = true;
