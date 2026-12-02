@@ -802,16 +802,32 @@
         if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'host_action', action, ...extra }));
       }
 
+      let hostReconnectTid = null;
+      let hostPingTid = null;
       function connectHost(code, pin, name) {
+        if (hostReconnectTid) { clearTimeout(hostReconnectTid); hostReconnectTid = null; }
+        if (hostPingTid) { clearInterval(hostPingTid); hostPingTid = null; }
         $('loginErr').textContent = '';
-        if (ws) { try { ws.close(); } catch { } }
+        if (ws) {
+          const prev = ws;
+          ws = null;
+          try { prev.close(); } catch { }
+        }
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${proto}//${location.host}/ws/${code}`);
-        ws.onopen = () => {
+        const sock = new WebSocket(`${proto}//${location.host}/ws/${code}`);
+        ws = sock;
+        sock.onopen = () => {
+          if (ws !== sock) return;
           const savedTok = connectedHostToken || qHostToken || localStorage.getItem('ss_host_token_' + code) || '';
-          ws.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name, hostToken: savedTok, transferToken: qTransfer }));
+          sock.send(JSON.stringify({ type: 'join_host', roomCode: code, pin, name, hostToken: savedTok, transferToken: qTransfer }));
+          hostPingTid = setInterval(() => {
+            if (ws === sock && sock.readyState === 1) {
+              try { sock.send(JSON.stringify({ type: 'ping' })); } catch { }
+            }
+          }, 25000);
         };
-        ws.onmessage = ev => {
+        sock.onmessage = ev => {
+          if (ws !== sock) return;
           const msg = JSON.parse(ev.data);
           if (msg.type === 'error') {
             $('loginErr').textContent = msg.message;
@@ -845,9 +861,13 @@
             render();
           }
         };
-        ws.onclose = () => {
+        sock.onclose = () => {
+          if (ws !== sock) return;
+          if (hostPingTid) { clearInterval(hostPingTid); hostPingTid = null; }
           if (connectedCode) {
-            setTimeout(() => connectHost(connectedCode, connectedPin, connectedName), 1500);
+            hostReconnectTid = setTimeout(() => {
+              if (connectedCode) connectHost(connectedCode, connectedPin, connectedName);
+            }, 1500);
           }
         };
       }
