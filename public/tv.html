@@ -2613,8 +2613,8 @@
   </div>
 
   <!-- Join Specific Room Modal -->
-  <div class="callout-backdrop" id="joinRoomBackdrop">
-    <div class="callout-card" style="max-width:440px;width:92vw;text-align:center">
+  <div class="callout-overlay" id="joinRoomBackdrop" style="z-index:60">
+    <div class="callout-box" style="max-width:440px;width:92vw;padding:28px 26px;text-align:center">
       <div style="font-size:36px;margin-bottom:6px">🔑</div>
       <h2 style="margin:0 0 6px;font-family:'Oswald',sans-serif;font-size:26px;color:#ffe269;letter-spacing:0.05em">JOIN A SPECIFIC ROOM</h2>
       <p style="margin:0 0 14px;font-size:13px;color:var(--muted)">Enter a 4-letter Room Code to join an active game as a player, host, or second TV screen.</p>
@@ -2857,17 +2857,17 @@
 
       if ($('joinRoomBtn')) {
         $('joinRoomBtn').onclick = () => {
-          $('joinRoomBackdrop').classList.add('show');
+          $('joinRoomBackdrop').classList.add('visible');
           $('joinRoomStatus').textContent = '';
           $('joinRoomCodeInput').value = '';
           setTimeout(() => $('joinRoomCodeInput')?.focus(), 50);
         };
       }
       if ($('closeJoinRoomBtn')) {
-        $('closeJoinRoomBtn').onclick = () => $('joinRoomBackdrop').classList.remove('show');
+        $('closeJoinRoomBtn').onclick = () => $('joinRoomBackdrop').classList.remove('visible');
       }
       if ($('joinRoomBackdrop')) {
-        $('joinRoomBackdrop').onclick = e => { if (e.target === $('joinRoomBackdrop')) $('joinRoomBackdrop').classList.remove('show'); };
+        $('joinRoomBackdrop').onclick = e => { if (e.target === $('joinRoomBackdrop')) $('joinRoomBackdrop').classList.remove('visible'); };
       }
       if ($('joinRoomCodeInput')) {
         $('joinRoomCodeInput').oninput = e => {
@@ -2895,7 +2895,7 @@
         $('joinAsTvBtn').onclick = async () => {
           const code = await verifyJoinRoomCode($('joinRoomCodeInput').value);
           if (!code) return;
-          $('joinRoomBackdrop').classList.remove('show');
+          $('joinRoomBackdrop').classList.remove('visible');
           if (window.self === window.top) {
             try { history.replaceState(null, '', `/?room=${code}`); } catch {}
           }
