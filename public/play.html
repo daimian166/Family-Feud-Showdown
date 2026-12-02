@@ -3495,6 +3495,24 @@
             const isCaptain = state.activePlayerId === p.id;
             if (isCaptain) {
               renderAnswerForm(card, '🔥 Steal Chance — Lock In Final Answer!', 'Final steal answer...', txt => send({ type: 'submit_answer', text: txt }));
+              const mates = (state.players || []).filter(m => m.team === stealTeam && m.id !== p.id && m.connected);
+              if (mates.length && !state.pendingGuess) {
+                const passBox = document.createElement('div');
+                passBox.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)';
+                passBox.innerHTML = '<label class="lbl" style="margin-top:0;margin-bottom:6px">👑 Pass Steal Captain</label>';
+                const btnRow = document.createElement('div');
+                btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+                mates.forEach(m => {
+                  const b = document.createElement('button');
+                  b.type = 'button';
+                  b.className = 'mini-btn subtle';
+                  b.textContent = `Pass to ${m.name}`;
+                  b.onclick = () => send({ type: 'pass_steal_captain', targetPlayerId: m.id });
+                  btnRow.appendChild(b);
+                });
+                passBox.appendChild(btnRow);
+                card.appendChild(passBox);
+              }
               if (state.stealSuggestions.length) {
                 const sugBox = document.createElement('div');
                 sugBox.innerHTML = '<label class="lbl" style="margin-top:14px">Teammate Ideas (Tap to Fill)</label>';
