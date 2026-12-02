@@ -610,6 +610,67 @@
     .hidden {
       display: none !important;
     }
+
+    /* Streak Profile Effects: 3-4 = Orange Fire, 5+ = Blue Fire */
+    @keyframes fireFlicker {
+      0%, 100% {
+        border-color: #ff9f1c;
+        box-shadow:
+          0 0 7px 2px rgba(255, 210, 60, 0.95),
+          0 0 15px 4px rgba(255, 107, 0, 0.88),
+          0 -5px 20px 5px rgba(255, 45, 0, 0.72);
+      }
+      35% {
+        border-color: #ffe066;
+        box-shadow:
+          0 0 10px 3px rgba(255, 232, 102, 1),
+          0 -3px 18px 5px rgba(255, 128, 0, 0.95),
+          0 -8px 25px 6px rgba(239, 68, 68, 0.82);
+      }
+      70% {
+        border-color: #ff6b00;
+        box-shadow:
+          0 0 8px 2px rgba(255, 174, 0, 0.92),
+          0 -2px 13px 4px rgba(255, 85, 0, 0.86),
+          0 -6px 22px 5px rgba(220, 38, 38, 0.76);
+      }
+    }
+
+    @keyframes blueFireFlicker {
+      0%, 100% {
+        border-color: #38bdf8;
+        box-shadow:
+          0 0 8px 2px rgba(224, 242, 254, 0.98),
+          0 0 17px 5px rgba(56, 189, 248, 0.95),
+          0 -6px 24px 6px rgba(37, 99, 235, 0.85);
+      }
+      35% {
+        border-color: #bae6fd;
+        box-shadow:
+          0 0 12px 3px rgba(240, 249, 255, 1),
+          0 -4px 22px 6px rgba(14, 165, 233, 1),
+          0 -9px 28px 7px rgba(59, 130, 246, 0.92);
+      }
+      70% {
+        border-color: #0284c7;
+        box-shadow:
+          0 0 9px 2px rgba(125, 211, 252, 0.95),
+          0 -2px 16px 4px rgba(2, 132, 199, 0.92),
+          0 -7px 24px 6px rgba(29, 78, 216, 0.82);
+      }
+    }
+
+    .on-fire {
+      border-color: #ff9f1c !important;
+      animation: fireFlicker 0.85s ease-in-out infinite !important;
+      z-index: 2;
+    }
+
+    .on-blue-fire {
+      border-color: #38bdf8 !important;
+      animation: blueFireFlicker 0.72s ease-in-out infinite !important;
+      z-index: 2;
+    }
   </style>
 </head>
 
@@ -990,12 +1051,16 @@
         if (spotEl) {
           const ph = state.phase;
           const activeTeamList = t => (state.players || []).filter(p => p.team === t && p.connected);
+          const fireClass = pl => {
+            const s = pl?.stats?.streak || 0;
+            return s >= 5 ? 'on-blue-fire' : s >= 3 ? 'on-fire' : '';
+          };
           const slotHtml = (cls, lbl, pl, fallbackName, subTxt) => {
             const av = pl ? (pl.photo ? `<img src="${pl.photo}" alt="" />` : esc(pl.avatar || '🎤')) : '🎤';
             const nm = pl ? esc(pl.name) : esc(fallbackName || '—');
             return `
               <div class="hts-slot ${cls}">
-                <div class="hts-av">${av}</div>
+                <div class="hts-av ${fireClass(pl)}">${av}</div>
                 <div class="hts-info">
                   <div class="hts-lbl">${lbl}</div>
                   <div class="hts-name">${nm}</div>
@@ -1474,7 +1539,7 @@
         if ($('tabSpectatorsBtn')) $('tabSpectatorsBtn').textContent = `👁️ Spectators (${spectatorsList.length})`;
 
         const rl = $('hostRosterList');
-        const rosterSig = rosterTab + '|' + JSON.stringify(state.players.map(p => [p.id, p.name, p.team, p.photo, p.avatar, p.isVip, p.ready, p.connected, p.stats.points])) + '|' + state.teamNames.join('|') + '|' + state.phase + '|' + (state.hostHandover ? state.hostHandover.targetName : '');
+        const rosterSig = rosterTab + '|' + JSON.stringify(state.players.map(p => [p.id, p.name, p.team, p.photo, p.avatar, p.isVip, p.ready, p.connected, p.stats.points, p.stats.streak || 0])) + '|' + state.teamNames.join('|') + '|' + state.phase + '|' + (state.hostHandover ? state.hostHandover.targetName : '');
         if (rl.dataset.sig !== rosterSig) {
           rl.dataset.sig = rosterSig;
           rl.innerHTML = '';
@@ -1516,12 +1581,14 @@
                 ? (p.ready ? ' • <span style="color:var(--green);font-weight:800">✓ READY</span>' : ' • <span style="color:#fda4af">not ready</span>')
                 : '';
               const teamLabel = isSpec ? '👁️ Spectator' : `${esc(state.teamNames[p.team])} • ${p.stats.points} pts`;
+              const rFireCls = (p.stats?.streak || 0) >= 5 ? 'on-blue-fire' : (p.stats?.streak || 0) >= 3 ? 'on-fire' : '';
+              const rFireTag = (p.stats?.streak || 0) >= 5 ? ' 💙🔥' : (p.stats?.streak || 0) >= 3 ? ' 🔥' : '';
               const top = document.createElement('div');
               top.className = 'r-top';
               top.innerHTML = `
-                <div class="r-av">${avHtml}</div>
+                <div class="r-av ${rFireCls}">${avHtml}</div>
                 <div class="r-info">
-                  <div class="r-name">${esc(p.name)} ${p.isVip ? '👑' : ''} ${!p.connected ? '(offline)' : ''}</div>
+                  <div class="r-name">${esc(p.name)} ${p.isVip ? '👑' : ''}${rFireTag} ${!p.connected ? '(offline)' : ''}</div>
                   <div class="r-meta">${teamLabel}${readyTag}</div>
                 </div>
               `;

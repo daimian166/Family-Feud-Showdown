@@ -1567,6 +1567,73 @@
       color: #fff3b0;
       text-align: center;
     }
+
+    /* Streak Profile Effects: 3-4 = Orange Fire, 5+ = Blue Fire */
+    @keyframes fireFlicker {
+      0%, 100% {
+        border-color: #ff9f1c;
+        box-shadow:
+          0 0 7px 2px rgba(255, 210, 60, 0.95),
+          0 0 15px 4px rgba(255, 107, 0, 0.88),
+          0 -5px 20px 5px rgba(255, 45, 0, 0.72);
+        filter: saturate(1.14);
+      }
+      35% {
+        border-color: #ffe066;
+        box-shadow:
+          0 0 10px 3px rgba(255, 232, 102, 1),
+          0 -3px 18px 5px rgba(255, 128, 0, 0.95),
+          0 -8px 25px 6px rgba(239, 68, 68, 0.82);
+        filter: saturate(1.24);
+      }
+      70% {
+        border-color: #ff6b00;
+        box-shadow:
+          0 0 8px 2px rgba(255, 174, 0, 0.92),
+          0 -2px 13px 4px rgba(255, 85, 0, 0.86),
+          0 -6px 22px 5px rgba(220, 38, 38, 0.76);
+        filter: saturate(1.16);
+      }
+    }
+
+    @keyframes blueFireFlicker {
+      0%, 100% {
+        border-color: #38bdf8;
+        box-shadow:
+          0 0 8px 2px rgba(224, 242, 254, 0.98),
+          0 0 17px 5px rgba(56, 189, 248, 0.95),
+          0 -6px 24px 6px rgba(37, 99, 235, 0.85);
+        filter: saturate(1.18);
+      }
+      35% {
+        border-color: #bae6fd;
+        box-shadow:
+          0 0 12px 3px rgba(240, 249, 255, 1),
+          0 -4px 22px 6px rgba(14, 165, 233, 1),
+          0 -9px 28px 7px rgba(59, 130, 246, 0.92);
+        filter: saturate(1.28);
+      }
+      70% {
+        border-color: #0284c7;
+        box-shadow:
+          0 0 9px 2px rgba(125, 211, 252, 0.95),
+          0 -2px 16px 4px rgba(2, 132, 199, 0.92),
+          0 -7px 24px 6px rgba(29, 78, 216, 0.82);
+        filter: saturate(1.2);
+      }
+    }
+
+    .on-fire {
+      border-color: #ff9f1c !important;
+      animation: fireFlicker 0.85s ease-in-out infinite !important;
+      z-index: 2;
+    }
+
+    .on-blue-fire {
+      border-color: #38bdf8 !important;
+      animation: blueFireFlicker 0.72s ease-in-out infinite !important;
+      z-index: 2;
+    }
   </style>
 </head>
 
@@ -2790,13 +2857,16 @@
           if (ph !== 'LOBBY' && ph !== 'GAME_OVER') metaParts.push(`${pl.stats?.points || 0} pts`);
           else if (ph === 'LOBBY' && !pl.isVip) metaParts.push('Teammate');
 
+          const fCls = fireClass(pl);
+          const streakTag = (pl.stats?.streak || 0) >= 5 ? ' 💙🔥' : (pl.stats?.streak || 0) >= 3 ? ' 🔥' : '';
+
           return `
             <div class="${classes.join(' ')}">
               <div class="roster-left">
-                <div class="roster-av">${miniAvHtml(pl, pl.name ? pl.name[0].toUpperCase() : 'P')}</div>
+                <div class="roster-av ${fCls}">${miniAvHtml(pl, pl.name ? pl.name[0].toUpperCase() : 'P')}</div>
                 <div style="min-width:0;flex:1">
                   <div class="roster-name-line">
-                    <span class="roster-name-txt">${esc(pl.name)}</span>
+                    <span class="roster-name-txt">${esc(pl.name)}${streakTag}</span>
                     ${pl.id === viewer.id ? '<span class="you-tag">YOU</span>' : ''}
                   </div>
                   <div class="roster-meta">${esc(metaParts.join(' • '))}</div>
@@ -2805,6 +2875,16 @@
               <span class="turn-badge ${badgeCls}">${esc(badgeTxt)}</span>
             </div>`;
         });
+      }
+
+      function fireTier(pl) {
+        const s = pl?.stats?.streak || 0;
+        return s >= 5 ? 2 : s >= 3 ? 1 : 0;
+      }
+
+      function fireClass(pl) {
+        const t = fireTier(pl);
+        return t === 2 ? 'on-blue-fire' : t === 1 ? 'on-fire' : '';
       }
 
       function renderTurnAndRoster(viewer) {
@@ -2824,8 +2904,8 @@
           const nowYou = !!(summary.forceNowYou || (summary.nowPlayer && summary.nowPlayer.id === viewer.id));
           const nextYou = !!(summary.forceNextYou || (summary.nextPlayer && summary.nextPlayer.id === viewer.id));
           const sKey = [
-            summary.nowKicker, summary.nowPlayer?.id || '', summary.nowPlayer?.photo || '', summary.nowName, summary.nowSub,
-            summary.nextKicker, summary.nextPlayer?.id || '', summary.nextPlayer?.photo || '', summary.nextName, summary.nextSub,
+            summary.nowKicker, summary.nowPlayer?.id || '', summary.nowPlayer?.photo || '', fireTier(summary.nowPlayer), summary.nowName, summary.nowSub,
+            summary.nextKicker, summary.nextPlayer?.id || '', summary.nextPlayer?.photo || '', fireTier(summary.nextPlayer), summary.nextName, summary.nextSub,
             nowYou ? 1 : 0, nextYou ? 1 : 0
           ].join('|');
           if (spotEl.dataset.rkey !== sKey) {
@@ -2833,7 +2913,7 @@
             spotEl.classList.remove('hidden');
             spotEl.innerHTML = `
               <div class="turn-slot now ${nowYou ? 'is-you' : ''}">
-                <div class="turn-mini-av">${miniAvHtml(summary.nowPlayer, summary.nowFallback || 'GO')}</div>
+                <div class="turn-mini-av ${fireClass(summary.nowPlayer)}">${miniAvHtml(summary.nowPlayer, summary.nowFallback || 'GO')}</div>
                 <div class="turn-slot-txt">
                   <div class="turn-slot-kicker">${esc(summary.nowKicker)}</div>
                   <div class="turn-slot-name">${esc(summary.nowName || '—')}</div>
@@ -2841,7 +2921,7 @@
                 </div>
               </div>
               <div class="turn-slot next ${nextYou ? 'is-you' : ''}">
-                <div class="turn-mini-av">${miniAvHtml(summary.nextPlayer, summary.nextFallback || 'NX')}</div>
+                <div class="turn-mini-av ${fireClass(summary.nextPlayer)}">${miniAvHtml(summary.nextPlayer, summary.nextFallback || 'NX')}</div>
                 <div class="turn-slot-txt">
                   <div class="turn-slot-kicker">${esc(summary.nextKicker)}</div>
                   <div class="turn-slot-name">${esc(summary.nextName || '—')}</div>
@@ -2869,7 +2949,7 @@
           both: showBothTeamsRoster,
           me: viewer.id,
           fm: state.fastMoney ? [state.fastMoney.currentIndex, state.fastMoney.activeP1Id, state.fastMoney.activeP2Id, state.fastMoney.p1Locked, state.fastMoney.p2Locked] : null,
-          pls: state.players.map(x => [x.id, x.name, x.avatar, x.photo, x.team, x.connected, x.isVip, x.ready, x.stats?.points || 0])
+          pls: state.players.map(x => [x.id, x.name, x.avatar, x.photo, x.team, x.connected, x.isVip, x.ready, x.stats?.points || 0, x.stats?.streak || 0])
         });
         if (rosterEl.dataset.rkey === rKey) return;
         rosterEl.dataset.rkey = rKey;
@@ -3118,7 +3198,7 @@
           const av = m.avatar || pl?.avatar || '😎';
           const avatarHtml = mine
             ? ''
-            : `<div class="chat-avatar">${photoSrc ? `<img src="${esc(photoSrc)}" alt="" />` : esc(av)}</div>`;
+            : `<div class="chat-avatar ${fireClass(pl)}">${photoSrc ? `<img src="${esc(photoSrc)}" alt="" />` : esc(av)}</div>`;
           const senderHtml = mine
             ? ''
             : `<div class="chat-sender" style="color:${senderColor(m.playerId)}">${esc(m.playerName || 'Teammate')}</div>`;
@@ -3227,7 +3307,10 @@
           if (lg.playerId === p.id) {
             if (lg.outcome === 'match' || lg.outcome === 'steal_win') {
               triggerPhoneFlash('hit');
-              showToast(`✦ On the board! +${lg.points} pts!`);
+              const st = p.stats?.streak || 0;
+              if (st >= 5) showToast(`💙🔥 BLUE FIRE! ${st} in a row!\n\n+${lg.points} pts!`);
+              else if (st >= 3) showToast(`🔥 ON FIRE! ${st} in a row!\n\n+${lg.points} pts!`);
+              else showToast(`✦ On the board! +${lg.points} pts!`);
             } else if (lg.outcome === 'miss' || lg.outcome === 'steal_fail') {
               triggerPhoneFlash('miss');
               if (state.settings?.sipOnStrike) {
@@ -3504,8 +3587,8 @@
           } else if (p.team === wTeam) {
             const decAv = decider
               ? (decider.photo
-                ? `<img src="${decider.photo}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon-orange)" />`
-                : `<span style="font-size:38px">${esc(decider.avatar)}</span>`)
+                ? `<img class="${fireClass(decider)}" src="${decider.photo}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon-orange)" />`
+                : `<span class="${fireClass(decider)}" style="display:inline-grid;place-items:center;width:62px;height:62px;border-radius:50%;font-size:38px;border:2.5px solid transparent">${esc(decider.avatar)}</span>`)
               : '<span style="font-size:38px">🏆</span>';
             card.innerHTML = `
               <div style="text-align:center">
@@ -3539,7 +3622,7 @@
             const onDeckHtml = isOnDeck
               ? `<div class="ondeck-banner">🎯 YOU'RE ON DECK! Up right after ${active ? esc(active.name) : 'this turn'} — get your answer ready!</div>`
               : '';
-            const actAv = active ? (active.photo ? `<img src="${active.photo}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon-orange)" />` : `<span style="font-size:38px">${esc(active.avatar)}</span>`) : '<span style="font-size:38px">🎤</span>';
+            const actAv = active ? (active.photo ? `<img class="${fireClass(active)}" src="${active.photo}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon-orange)" />` : `<span class="${fireClass(active)}" style="display:inline-grid;place-items:center;width:62px;height:62px;border-radius:50%;font-size:38px;border:2.5px solid transparent">${esc(active.avatar)}</span>`) : '<span style="font-size:38px">🎤</span>';
             card.innerHTML = `
               ${onDeckHtml}
               <div style="text-align:center">
