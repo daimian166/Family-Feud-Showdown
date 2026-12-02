@@ -2399,9 +2399,9 @@
               </div>
               <div>
                 <div class="step-label" style="margin-bottom:5px">Room Code</div>
-                <div class="code-display" id="lobbyRoomCode">----</div>
+                <div class="code-display" id="lobbyRoomCode" title="Click to copy Room Code" style="cursor:pointer">----</div>
               </div>
-              <div class="url-pill" id="lobbyJoinUrl">Loading join URL...</div>
+              <div class="url-pill" id="lobbyJoinUrl" title="Click to copy Join Link" style="cursor:pointer">Loading join URL...</div>
               <div class="connect-steps">
                 <div class="connect-steps-title">How To Connect</div>
                 <div class="connect-step"><span class="connect-num">1</span><span>Join the same <strong>Wi-Fi</strong>
@@ -2931,6 +2931,47 @@
       }
       $('toggleJoinPrivacyBtn').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
       $('topRoomBadge').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch {}
+        ta.remove();
+      }
+      let copyResetTid = null;
+      if ($('lobbyJoinUrl')) {
+        $('lobbyJoinUrl').onclick = () => {
+          if (!state || !state.code) return;
+          const joinUrl = `${lanOrigin}/play?room=${state.code}`;
+          copyToClipboard(joinUrl).then(() => {
+            const el = $('lobbyJoinUrl');
+            el.textContent = `✓ Copied Join Link!`;
+            if (copyResetTid) clearTimeout(copyResetTid);
+            copyResetTid = setTimeout(() => applyJoinPrivacy(), 1600);
+          });
+        };
+      }
+      let codeCopyTid = null;
+      if ($('lobbyRoomCode')) {
+        $('lobbyRoomCode').onclick = () => {
+          if (!state || !state.code) return;
+          copyToClipboard(state.code).then(() => {
+            const el = $('lobbyRoomCode');
+            el.textContent = 'COPIED!';
+            if (codeCopyTid) clearTimeout(codeCopyTid);
+            codeCopyTid = setTimeout(() => applyJoinPrivacy(), 1400);
+          });
+        };
+      }
 
       function updateJoinInfo() {
         if (!state) return;
