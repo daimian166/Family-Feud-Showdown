@@ -257,6 +257,7 @@ export class GameRoom extends DurableObject {
       lastGuess: null,
       pendingGuess: null,
       stealSuggestions: [],
+      stealChat: [],
       timer: {
         secondsLeft: 0,
         totalSeconds: 0,
@@ -538,6 +539,17 @@ export class GameRoom extends DurableObject {
     }
   }
 
+  broadcastToTeam(team, payloadObj) {
+    const raw = JSON.stringify(payloadObj);
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = ws.deserializeAttachment() || {};
+      if (att.role !== 'player' || !att.playerId) continue;
+      const player = this.findPlayer(att.playerId);
+      if (!player || player.team !== team) continue;
+      try { ws.send(raw); } catch {}
+    }
+  }
+
   broadcastFX(kind, payload = {}) {
     const raw = JSON.stringify({ type: 'fx', kind, payload });
     for (const ws of this.ctx.getWebSockets()) {
@@ -639,6 +651,7 @@ export class GameRoom extends DurableObject {
     this.room.lastGuess = null;
     this.room.pendingGuess = null;
     this.room.stealSuggestions = [];
+    this.room.stealChat = [];
     const pair = this.assignFaceoffPair();
     this.room.faceoff = {
       pair,
@@ -896,8 +909,10 @@ export class GameRoom extends DurableObject {
     this.room.phase = 'STEAL';
     this.room.pendingGuess = null;
     this.room.stealSuggestions = [];
+    this.room.stealChat = [];
     this.room.activePlayerId = stealPlayers[0].id;
     this.broadcastState();
+    this.broadcastToTeam(stealTeam, { type: 'steal_chat', messages: [] });
   }
 
   async resolveSteal(player, guessText, fromTimeout = false, forcedResult = null) {
@@ -1865,6 +1880,12 @@ export class GameRoom extends DurableObject {
         token: player.token,
         state: this.sanitizeState('player')
       });
+      if (this.room.phase === 'STEAL' && Array.isArray(this.room.stealChat) && this.room.stealChat.length) {
+        const stealTeam = this.room.controlTeam === 0 ? 1 : 0;
+        if (player.team === stealTeam) {
+          this.sendJson(ws, { type: 'steal_chat', messages: this.room.stealChat });
+        }
+      }
       this.broadcastState();
       return;
     }
@@ -2017,6 +2038,28 @@ export class GameRoom extends DurableObject {
           this.room.stealSuggestions.push({ playerId: player.id, playerName: player.name, text: txt });
           if (this.room.stealSuggestions.length > 12) this.room.stealSuggestions.shift();
           this.broadcastState();
+        }
+      }
+      return;
+    }
+
+    if (msg.type === 'steal_chat' && this.room.phase === 'STEAL') {
+      const stealTeam = this.room.controlTeam === 0 ? 1 : 0;
+      if (player.team === stealTeam) {
+        const txt = String(msg.text || '').trim().slice(0, 140);
+        if (txt) {
+          if (!Array.isArray(this.room.stealChat)) this.room.stealChat = [];
+          this.room.stealChat.push({
+            id: genId(),
+            playerId: player.id,
+            playerName: player.name,
+            team: player.team,
+            text: txt,
+            timestamp: Date.now()
+          });
+          if (this.room.stealChat.length > 40) this.room.stealChat.shift();
+          this.saveRoom();
+          this.broadcastToTeam(stealTeam, { type: 'steal_chat', messages: this.room.stealChat });
         }
       }
       return;

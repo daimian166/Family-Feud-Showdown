@@ -250,6 +250,7 @@ function createRoom(requestedCode, requestedPin) {
     lastGuess: null,
     pendingGuess: null,
     stealSuggestions: [],
+    stealChat: [],
     timer: {
       secondsLeft: 0,
       totalSeconds: 0,
@@ -544,6 +545,17 @@ function broadcastState(room) {
   }
 }
 
+function broadcastToTeam(room, team, payloadObj) {
+  const payload = JSON.stringify(payloadObj);
+  for (const [playerId, set] of room.playerSockets.entries()) {
+    const player = findPlayer(room, playerId);
+    if (!player || player.team !== team) continue;
+    for (const ws of set) {
+      if (ws.readyState === 1) ws.send(payload);
+    }
+  }
+}
+
 function findPlayer(room, id) {
   return room.players.find(p => p.id === id) || null;
 }
@@ -585,6 +597,7 @@ function startRound(room, index) {
   room.lastGuess = null;
   room.pendingGuess = null;
   room.stealSuggestions = [];
+  room.stealChat = [];
   const pair = assignFaceoffPair(room);
   room.faceoff = {
     pair,
@@ -871,10 +884,12 @@ function enterSteal(room, stealTeam) {
   room.phase = 'STEAL';
   room.pendingGuess = null;
   room.stealSuggestions = [];
+  room.stealChat = [];
   const stealPlayers = getTeamPlayers(room, stealTeam);
   const captain = stealPlayers[0] || null;
   room.activePlayerId = captain ? captain.id : null;
   broadcastState(room);
+  broadcastToTeam(room, stealTeam, { type: 'steal_chat', messages: [] });
 }
 
 function resolveSteal(room, player, guessText, fromTimeout = false, forcedResult = null) {
@@ -2094,6 +2109,12 @@ wss.on('connection', ws => {
           state: sanitizeRoomState(room, 'player')
         })
       );
+      if (room.phase === 'STEAL' && Array.isArray(room.stealChat) && room.stealChat.length) {
+        const stealTeam = room.controlTeam === 0 ? 1 : 0;
+        if (player.team === stealTeam) {
+          ws.send(JSON.stringify({ type: 'steal_chat', messages: room.stealChat }));
+        }
+      }
       broadcastState(room);
       return;
     }
@@ -2259,6 +2280,27 @@ wss.on('connection', ws => {
           room.stealSuggestions.push({ playerId: player.id, playerName: player.name, text: txt });
           if (room.stealSuggestions.length > 12) room.stealSuggestions.shift();
           broadcastState(room);
+        }
+      }
+      return;
+    }
+
+    if (msg.type === 'steal_chat' && room.phase === 'STEAL') {
+      const stealTeam = room.controlTeam === 0 ? 1 : 0;
+      if (player.team === stealTeam) {
+        const txt = String(msg.text || '').trim().slice(0, 140);
+        if (txt) {
+          if (!Array.isArray(room.stealChat)) room.stealChat = [];
+          room.stealChat.push({
+            id: genId(),
+            playerId: player.id,
+            playerName: player.name,
+            team: player.team,
+            text: txt,
+            timestamp: Date.now()
+          });
+          if (room.stealChat.length > 40) room.stealChat.shift();
+          broadcastToTeam(room, stealTeam, { type: 'steal_chat', messages: room.stealChat });
         }
       }
       return;
