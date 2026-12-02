@@ -1482,9 +1482,13 @@ export class GameRoom extends DurableObject {
         const idx = this.room.players.findIndex(p => p.id === msg.playerId);
         if (idx >= 0) {
           const [removed] = this.room.players.splice(idx, 1);
-          if (!Array.isArray(this.room.kickedTokens)) this.room.kickedTokens = [];
-          if (removed.token && !this.room.kickedTokens.includes(removed.token)) {
-            this.room.kickedTokens.push(removed.token);
+          if (!this.room.kickHistory || typeof this.room.kickHistory !== 'object') this.room.kickHistory = {};
+          const prev = (removed.token && this.room.kickHistory[removed.token]) || { count: 0, until: 0 };
+          const kickCount = (prev.count || 0) + 1;
+          const timeoutSec = kickCount === 1 ? 15 : kickCount === 2 ? 30 : 60;
+          const until = Date.now() + timeoutSec * 1000;
+          if (removed.token) {
+            this.room.kickHistory[removed.token] = { count: kickCount, until };
           }
           if (this.room.pendingGuess?.playerId === removed.id) {
             this.room.pendingGuess = null;
@@ -1493,13 +1497,24 @@ export class GameRoom extends DurableObject {
           for (const s of this.ctx.getWebSockets()) {
             const a = s.deserializeAttachment() || {};
             if (a.role === 'player' && a.playerId === removed.id) {
-              this.sendJson(s, { type: 'kicked', message: 'You were removed from the room by the Host.' });
+              this.sendJson(s, {
+                type: 'kicked',
+                retryAfterSec: timeoutSec,
+                kickCount,
+                until,
+                message: `You were kicked by the Host. You can rejoin in ${timeoutSec}s.`
+              });
               try { s.close(4001, 'Kicked'); } catch {}
             }
           }
           this.ensureTeamVips();
           if (this.room.phase === 'MAIN_ROUND' && this.room.activePlayerId === removed.id) {
             this.advanceMainTurn();
+          } else if (this.room.phase === 'STEAL' && this.room.activePlayerId === removed.id) {
+            const stealTeam = this.room.controlTeam === 0 ? 1 : 0;
+            const nextCap = this.getTeamPlayers(stealTeam)[0] || null;
+            this.room.activePlayerId = nextCap ? nextCap.id : null;
+            this.broadcastState();
           } else {
             this.broadcastState();
           }
@@ -1853,8 +1868,16 @@ export class GameRoom extends DurableObject {
         return;
       }
       const token = String(msg.token || '').trim() || secureHex(6);
-      if (Array.isArray(this.room.kickedTokens) && this.room.kickedTokens.includes(token)) {
-        this.sendJson(ws, { type: 'error', message: 'You were removed from this room by the Host.' });
+      const kickRec = this.room.kickHistory && this.room.kickHistory[token];
+      if (kickRec && kickRec.until > Date.now()) {
+        const secsLeft = Math.max(1, Math.ceil((kickRec.until - Date.now()) / 1000));
+        this.sendJson(ws, {
+          type: 'error',
+          code: 'kick_timeout',
+          retryAfterSec: secsLeft,
+          until: kickRec.until,
+          message: `You were kicked by the Host. Try again in ${secsLeft}s.`
+        });
         return;
       }
       let player = this.room.players.find(p => p.token === token);

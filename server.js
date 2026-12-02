@@ -1521,9 +1521,13 @@ function handleHostAction(room, msg) {
       const idx = room.players.findIndex(p => p.id === msg.playerId);
       if (idx >= 0) {
         const [removed] = room.players.splice(idx, 1);
-        if (!Array.isArray(room.kickedTokens)) room.kickedTokens = [];
-        if (removed.token && !room.kickedTokens.includes(removed.token)) {
-          room.kickedTokens.push(removed.token);
+        if (!room.kickHistory || typeof room.kickHistory !== 'object') room.kickHistory = {};
+        const prev = (removed.token && room.kickHistory[removed.token]) || { count: 0, until: 0 };
+        const kickCount = (prev.count || 0) + 1;
+        const timeoutSec = kickCount === 1 ? 15 : kickCount === 2 ? 30 : 60;
+        const until = Date.now() + timeoutSec * 1000;
+        if (removed.token) {
+          room.kickHistory[removed.token] = { count: kickCount, until };
         }
         if (room.pendingGuess?.playerId === removed.id) {
           room.pendingGuess = null;
@@ -1532,7 +1536,15 @@ function handleHostAction(room, msg) {
         if (socks) {
           for (const s of socks) {
             if (s.readyState === 1) {
-              try { s.send(JSON.stringify({ type: 'kicked', message: 'You were removed from the room by the Host.' })); } catch {}
+              try {
+                s.send(JSON.stringify({
+                  type: 'kicked',
+                  retryAfterSec: timeoutSec,
+                  kickCount,
+                  until,
+                  message: `You were kicked by the Host. You can rejoin in ${timeoutSec}s.`
+                }));
+              } catch {}
             }
             try { s.close(4001, 'Kicked'); } catch {}
           }
@@ -1541,6 +1553,11 @@ function handleHostAction(room, msg) {
         ensureTeamVips(room);
         if (room.phase === 'MAIN_ROUND' && room.activePlayerId === removed.id) {
           advanceMainTurn(room);
+        } else if (room.phase === 'STEAL' && room.activePlayerId === removed.id) {
+          const stealTeam = room.controlTeam === 0 ? 1 : 0;
+          const nextCap = getTeamPlayers(room, stealTeam)[0] || null;
+          room.activePlayerId = nextCap ? nextCap.id : null;
+          broadcastState(room);
         } else {
           broadcastState(room);
         }
@@ -2086,8 +2103,16 @@ wss.on('connection', ws => {
       }
 
       const token = String(msg.token || '').trim() || genId();
-      if (Array.isArray(room.kickedTokens) && room.kickedTokens.includes(token)) {
-        ws.send(JSON.stringify({ type: 'error', message: 'You were removed from this room by the Host.' }));
+      const kickRec = room.kickHistory && room.kickHistory[token];
+      if (kickRec && kickRec.until > Date.now()) {
+        const secsLeft = Math.max(1, Math.ceil((kickRec.until - Date.now()) / 1000));
+        ws.send(JSON.stringify({
+          type: 'error',
+          code: 'kick_timeout',
+          retryAfterSec: secsLeft,
+          until: kickRec.until,
+          message: `You were kicked by the Host. Try again in ${secsLeft}s.`
+        }));
         return;
       }
       let player = room.players.find(p => p.token === token);

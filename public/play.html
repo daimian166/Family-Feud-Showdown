@@ -1786,7 +1786,28 @@
       let gifDrawerOpen = false;
       let gifSearchTimer = null;
       let gifLoadedOnce = false;
+      let kickCooldownTimer = null;
       const SENDER_COLORS = ['#4f46e5', '#db2777', '#0d9488', '#d97706', '#7c3aed', '#0284c7', '#e11d48', '#15803d'];
+
+      function startKickCooldown(retryAfterSec, untilTs) {
+        if (kickCooldownTimer) { clearInterval(kickCooldownTimer); kickCooldownTimer = null; }
+        const endAt = untilTs ? Number(untilTs) : (Date.now() + Math.max(1, Number(retryAfterSec) || 15) * 1000);
+        const submitBtn = $('joinForm')?.querySelector('button[type="submit"]');
+        const tick = () => {
+          const secs = Math.ceil((endAt - Date.now()) / 1000);
+          if (secs <= 0) {
+            clearInterval(kickCooldownTimer);
+            kickCooldownTimer = null;
+            if ($('joinError')) $('joinError').textContent = '';
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'PLAY'; }
+            return;
+          }
+          if ($('joinError')) $('joinError').textContent = `You were kicked by the Host. You can rejoin in ${secs}s.`;
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = `WAIT ${secs}s`; }
+        };
+        tick();
+        kickCooldownTimer = setInterval(tick, 500);
+      }
 
       function setAvatarMode(mode) {
         avatarMode = mode === 'photo' ? 'photo' : 'emoji';
@@ -2158,6 +2179,7 @@
               return;
             }
             $('joinError').textContent = msg.message;
+            if (msg.code === 'kick_timeout') startKickCooldown(msg.retryAfterSec, msg.until);
             if (myId) exitToLogin(msg.message, true, false);
           } else if (msg.type === 'joined') {
             autoJoinRetries = 0;
@@ -2188,6 +2210,7 @@
           } else if (msg.type === 'toast') showToast(msg.message, msg.kind);
           else if (msg.type === 'kicked') {
             exitToLogin(msg.message || 'You were removed from the room by the Host.', true, false);
+            if (msg.retryAfterSec || msg.until) startKickCooldown(msg.retryAfterSec, msg.until);
           } else if (msg.type === 'left_room') {
             exitToLogin('You left the game.', false, true);
           }
