@@ -477,6 +477,7 @@ function sanitizeRoomState(room, audienceRole) {
     code: room.code,
     ...(isTvOrHost ? { hostPin: room.hostPin } : {}),
     hostOwner: room.hostOwner,
+    hostHandover: isHost && room.hostHandover ? { targetName: room.hostHandover.targetName, targetPlayerId: room.hostHandover.targetPlayerId, token: room.hostHandover.token } : null,
     title: room.title,
     teamNames: room.teamNames,
     teamPhotos: [0, 1].map(t => (room.teamPhotoBuf?.[t] ? `/api/photo/${room.code}/team_${t}?v=${room.teamPhotoVer?.[t] || 1}` : '')),
@@ -949,6 +950,7 @@ function resolveSteal(room, player, guessText, fromTimeout = false, forcedResult
     if (player) {
       player.stats.correct++;
       player.stats.points += pts;
+      player.stats.stealWins = (player.stats.stealWins || 0) + 1;
     }
     room.lastGuess = {
       playerId: player ? player.id : null,
@@ -1153,7 +1155,58 @@ function submitFastMoneyAnswer(room, player, text) {
   const scored = scoreFastMoneyGuess(clean, promptObj);
   const arr = slot === 1 ? fm.p1Answers : fm.p2Answers;
   arr[idx] = { guess: clean || '—', matched: scored.matched, points: scored.points };
+  if (player && scored.points > 0) {
+    player.stats.fmPoints = (player.stats.fmPoints || 0) + scored.points;
+  }
 
+  if (fm.p1Answers[idx] && fm.p2Answers[idx]) {
+    fm.p1DuplicateWarning = null;
+    fm.p2DuplicateWarning = null;
+    fm.duplicateWarning = null;
+    fm.currentIndex = idx + 1;
+    if (fm.currentIndex >= fm.prompts.length) {
+      finishFastMoneyPlay(room);
+      return;
+    }
+  }
+  broadcastState(room);
+}
+
+function reassignFastMoneySlot(room, slot) {
+  const fm = room.fastMoney;
+  if (!fm || (room.phase !== 'FAST_MONEY_PLAY' && room.phase !== 'FAST_MONEY_PICK')) return false;
+  const idx = fm.currentIndex || 0;
+  const sched = slot === 1 ? fm.p1Schedule : fm.p2Schedule;
+  const currentId = (Array.isArray(sched) ? sched[idx] : fm.players?.[slot - 1]) || null;
+  const targetTeam = fm.mode === 'tiebreaker' ? (slot === 1 ? 0 : 1) : fm.team;
+  const connectedTeam = room.players.filter(p => p.team === targetTeam && p.connected);
+  if (!connectedTeam.length) return false;
+  const otherSlotId = slot === 1 ? (fm.p2Schedule?.[idx] || fm.players?.[1]) : (fm.p1Schedule?.[idx] || fm.players?.[0]);
+  const replacement =
+    connectedTeam.find(p => p.id !== currentId && p.id !== otherSlotId) ||
+    connectedTeam.find(p => p.id !== currentId) ||
+    connectedTeam[0];
+  if (!replacement) return false;
+  fm.players[slot - 1] = replacement.id;
+  if (Array.isArray(sched)) {
+    for (let i = idx; i < sched.length; i++) {
+      if (!sched[i] || sched[i] === currentId) sched[i] = replacement.id;
+    }
+  }
+  sendToPlayer(room, replacement.id, { type: 'toast', kind: 'info', message: '⚡ You were subbed into Fast Money — answer now!' });
+  broadcastState(room);
+  return true;
+}
+
+function skipFastMoneySlot(room, slot) {
+  const fm = room.fastMoney;
+  if (!fm || room.phase !== 'FAST_MONEY_PLAY') return;
+  const idx = fm.currentIndex || 0;
+  if (idx >= fm.prompts.length) return;
+  const arr = slot === 1 ? fm.p1Answers : fm.p2Answers;
+  if (!arr[idx]) {
+    arr[idx] = { guess: '—', matched: null, points: 0 };
+  }
   if (fm.p1Answers[idx] && fm.p2Answers[idx]) {
     fm.p1DuplicateWarning = null;
     fm.p2DuplicateWarning = null;
@@ -1367,7 +1420,7 @@ function resetToLobby(room) {
   room.teamPhotoMime = ['', ''];
   room.teamPhotoVer = [(room.teamPhotoVer?.[0] || 0) + 1, (room.teamPhotoVer?.[1] || 0) + 1];
   room.players.forEach(p => {
-    p.stats = { points: 0, correct: 0, buzzWins: 0 };
+    p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 };
     p.ready = false;
     // Clear session-only headshots so each new game re-asks players for a fresh photo
     p.photoBuf = null;
@@ -1408,7 +1461,7 @@ function handleHostAction(room, msg) {
       room.turnCursor = [0, 0];
       room.faceoffCursor = [0, 0];
       room.players.forEach(p => {
-        p.stats = { points: 0, correct: 0, buzzWins: 0 };
+        p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 };
       });
       if (msg.skipIntro) startRound(room, 0);
       else startShowIntro(room);
@@ -1517,6 +1570,33 @@ function handleHostAction(room, msg) {
       }
       break;
     }
+    case 'pass_host': {
+      const target = msg.targetPlayerId ? findPlayer(room, msg.targetPlayerId) : null;
+      const transferToken = genId();
+      room.hostHandover = {
+        token: transferToken,
+        targetPlayerId: target ? target.id : null,
+        targetName: target ? target.name : 'Next Host',
+        createdAt: Date.now()
+      };
+      if (target && target.connected) {
+        sendToPlayer(room, target.id, {
+          type: 'host_invite',
+          roomCode: room.code,
+          pin: room.hostPin,
+          transferToken,
+          fromHost: room.hostOwner?.name || 'Game Host',
+          name: target.name
+        });
+      }
+      broadcastState(room);
+      break;
+    }
+    case 'cancel_pass_host': {
+      room.hostHandover = null;
+      broadcastState(room);
+      break;
+    }
     case 'kick_player': {
       const idx = room.players.findIndex(p => p.id === msg.playerId);
       if (idx >= 0) {
@@ -1551,7 +1631,13 @@ function handleHostAction(room, msg) {
           room.playerSockets.delete(removed.id);
         }
         ensureTeamVips(room);
-        if (room.phase === 'MAIN_ROUND' && room.activePlayerId === removed.id) {
+        if (room.phase === 'FAST_MONEY_PLAY' && room.fastMoney) {
+          const idx = room.fastMoney.currentIndex || 0;
+          const p1Id = room.fastMoney.p1Schedule?.[idx] || room.fastMoney.players?.[0];
+          const p2Id = room.fastMoney.p2Schedule?.[idx] || room.fastMoney.players?.[1];
+          if (p1Id === removed.id && !reassignFastMoneySlot(room, 1)) skipFastMoneySlot(room, 1);
+          if (p2Id === removed.id && !reassignFastMoneySlot(room, 2)) skipFastMoneySlot(room, 2);
+        } else if (room.phase === 'MAIN_ROUND' && room.activePlayerId === removed.id) {
           advanceMainTurn(room);
         } else if (room.phase === 'STEAL' && room.activePlayerId === removed.id) {
           const stealTeam = room.controlTeam === 0 ? 1 : 0;
@@ -1753,6 +1839,16 @@ function handleHostAction(room, msg) {
       if (room.phase === 'FAST_MONEY_PICK') {
         beginFastMoneyPlayer(room, 1);
       }
+      break;
+    }
+    case 'reassign_fast_money': {
+      const slot = Number(msg.slot) === 2 ? 2 : 1;
+      reassignFastMoneySlot(room, slot);
+      break;
+    }
+    case 'skip_fast_money_slot': {
+      const slot = Number(msg.slot) === 2 ? 2 : 1;
+      skipFastMoneySlot(room, slot);
       break;
     }
     case 'reveal_fast_money': {
@@ -2084,12 +2180,45 @@ wss.on('connection', ws => {
         ws.send(JSON.stringify({ type: 'error', message: 'Incorrect 4-digit Host PIN. Check the TV Host badge.' }));
         return;
       }
+      const reqHostToken = String(msg.hostToken || '').trim();
+      const reqTransferToken = String(msg.transferToken || '').trim();
+      const hasActiveHost = room.hostSockets.size > 0 && !!room.hostSessionToken;
+      const isSameHost = !!(reqHostToken && room.hostSessionToken && reqHostToken === room.hostSessionToken);
+      const isValidTransfer = !!(room.hostHandover && (!room.hostHandover.token || reqTransferToken === room.hostHandover.token || !room.hostHandover.targetPlayerId));
+
+      if (hasActiveHost && !isSameHost && !isValidTransfer) {
+        ws.send(JSON.stringify({
+          type: 'error',
+          code: 'host_locked',
+          message: `Host control is locked by ${room.hostOwner?.name || 'the current Host'}. Ask them to pass Host to you.`
+        }));
+        return;
+      }
+
+      const hostName = String(msg.name || '').trim().slice(0, 20) || 'Game Host';
+      let activeToken = room.hostSessionToken;
+      if (!activeToken || isValidTransfer || !hasActiveHost) {
+        const oldHosts = [...room.hostSockets];
+        activeToken = isSameHost && activeToken ? activeToken : (reqHostToken && !hasActiveHost ? reqHostToken : genId());
+        if (isValidTransfer) {
+          activeToken = genId();
+          room.hostHandover = null;
+          for (const oldWs of oldHosts) {
+            if (oldWs !== ws && oldWs.readyState === 1) {
+              try { oldWs.send(JSON.stringify({ type: 'host_transferred', message: `Host control was passed to ${hostName}.` })); } catch {}
+              try { oldWs.close(4002, 'Host Transferred'); } catch {}
+            }
+            room.hostSockets.delete(oldWs);
+          }
+        }
+        room.hostSessionToken = activeToken;
+      }
+
       role = 'host';
       roomCode = room.code;
       room.hostSockets.add(ws);
-      const hostName = String(msg.name || '').trim().slice(0, 20) || 'Game Host';
       room.hostOwner = { name: hostName, connected: true };
-      ws.send(JSON.stringify({ type: 'host_joined', roomCode: room.code, state: sanitizeRoomState(room, 'host') }));
+      ws.send(JSON.stringify({ type: 'host_joined', roomCode: room.code, hostToken: activeToken, state: sanitizeRoomState(room, 'host') }));
       broadcastState(room);
       return;
     }
@@ -2116,6 +2245,19 @@ wss.on('connection', ws => {
         return;
       }
       let player = room.players.find(p => p.token === token);
+      if (!player && msg.name) {
+        const normName = String(msg.name || '').trim().toLowerCase();
+        if (normName) {
+          const offlineMatch = room.players.find(p => !p.connected && p.name.trim().toLowerCase() === normName);
+          if (offlineMatch) {
+            const oldKick = room.kickHistory && offlineMatch.token && room.kickHistory[offlineMatch.token];
+            if (!oldKick || oldKick.until <= Date.now()) {
+              player = offlineMatch;
+              player.token = token;
+            }
+          }
+        }
+      }
 
       const parsePhoto = val => {
         if (typeof val !== 'string' || val.length > 160000) return null;
@@ -2149,7 +2291,7 @@ wss.on('connection', ws => {
           connected: true,
           isVip: getTeamPlayers(room, team).length === 0,
           ready: false,
-          stats: { points: 0, correct: 0, buzzWins: 0 }
+          stats: { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 }
         };
         room.players.push(player);
         ensureTeamVips(room);

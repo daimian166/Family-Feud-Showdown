@@ -450,6 +450,7 @@ export class GameRoom extends DurableObject {
       code: room.code,
       ...(isTvOrHost ? { hostPin: room.hostPin } : {}),
       hostOwner: room.hostOwner,
+      hostHandover: isHost && room.hostHandover ? { targetName: room.hostHandover.targetName, targetPlayerId: room.hostHandover.targetPlayerId, token: room.hostHandover.token } : null,
       title: room.title,
       teamNames: room.teamNames,
       teamPhotos: [0, 1].map(t => (room.teamHasPhoto?.[t] ? `/api/photo/${room.code}/team_${t}?v=${room.teamPhotoVer?.[t] || 1}` : '')),
@@ -967,6 +968,7 @@ export class GameRoom extends DurableObject {
       if (player) {
         player.stats.correct++;
         player.stats.points += pts;
+        player.stats.stealWins = (player.stats.stealWins || 0) + 1;
       }
       this.room.lastGuess = {
         playerId: player ? player.id : null,
@@ -1161,7 +1163,58 @@ export class GameRoom extends DurableObject {
     const entry = { guess: guess || '—', matched: scored.matched, points: scored.points };
     if (slot === 1) fm.p1Answers[idx] = entry;
     else fm.p2Answers[idx] = entry;
+    if (player && scored.points > 0) {
+      player.stats.fmPoints = (player.stats.fmPoints || 0) + scored.points;
+    }
 
+    if (fm.p1Answers[idx] && fm.p2Answers[idx]) {
+      fm.p1DuplicateWarning = null;
+      fm.p2DuplicateWarning = null;
+      fm.duplicateWarning = null;
+      fm.currentIndex = idx + 1;
+      if (fm.currentIndex >= fm.prompts.length) {
+        await this.finishFastMoneyPlay();
+        return;
+      }
+    }
+    this.broadcastState();
+  }
+
+  reassignFastMoneySlot(slot) {
+    const fm = this.room.fastMoney;
+    if (!fm || (this.room.phase !== 'FAST_MONEY_PLAY' && this.room.phase !== 'FAST_MONEY_PICK')) return false;
+    const idx = fm.currentIndex || 0;
+    const sched = slot === 1 ? fm.p1Schedule : fm.p2Schedule;
+    const currentId = (Array.isArray(sched) ? sched[idx] : fm.players?.[slot - 1]) || null;
+    const targetTeam = fm.mode === 'tiebreaker' ? (slot === 1 ? 0 : 1) : fm.team;
+    const connectedTeam = this.room.players.filter(p => p.team === targetTeam && p.connected);
+    if (!connectedTeam.length) return false;
+    const otherSlotId = slot === 1 ? (fm.p2Schedule?.[idx] || fm.players?.[1]) : (fm.p1Schedule?.[idx] || fm.players?.[0]);
+    const replacement =
+      connectedTeam.find(p => p.id !== currentId && p.id !== otherSlotId) ||
+      connectedTeam.find(p => p.id !== currentId) ||
+      connectedTeam[0];
+    if (!replacement) return false;
+    fm.players[slot - 1] = replacement.id;
+    if (Array.isArray(sched)) {
+      for (let i = idx; i < sched.length; i++) {
+        if (!sched[i] || sched[i] === currentId) sched[i] = replacement.id;
+      }
+    }
+    this.sendToPlayer(replacement.id, { type: 'toast', kind: 'info', message: '⚡ You were subbed into Fast Money — answer now!' });
+    this.broadcastState();
+    return true;
+  }
+
+  async skipFastMoneySlot(slot) {
+    const fm = this.room.fastMoney;
+    if (!fm || this.room.phase !== 'FAST_MONEY_PLAY') return;
+    const idx = fm.currentIndex || 0;
+    if (idx >= fm.prompts.length) return;
+    const arr = slot === 1 ? fm.p1Answers : fm.p2Answers;
+    if (!arr[idx]) {
+      arr[idx] = { guess: '—', matched: null, points: 0 };
+    }
     if (fm.p1Answers[idx] && fm.p2Answers[idx]) {
       fm.p1DuplicateWarning = null;
       fm.p2DuplicateWarning = null;
@@ -1358,7 +1411,7 @@ export class GameRoom extends DurableObject {
     this.room.teamHasPhoto = [false, false];
     this.room.teamPhotoVer = [tv0 + 1, tv1 + 1];
     this.room.players.forEach(p => {
-      p.stats = { points: 0, correct: 0, buzzWins: 0 };
+      p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 };
       p.ready = false;
       p.hasPhoto = false;
       p.photoVer = (p.photoVer || 0) + 1;
@@ -1379,7 +1432,7 @@ export class GameRoom extends DurableObject {
         this.room.turnCursor = [0, 0];
         this.room.faceoffCursor = [0, 0];
         this.room.players.forEach(p => {
-          p.stats = { points: 0, correct: 0, buzzWins: 0 };
+          p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 };
         });
         if (msg.skipIntro) await this.startRound(0);
         else await this.startShowIntro();
@@ -1479,6 +1532,33 @@ export class GameRoom extends DurableObject {
         }
         break;
       }
+      case 'pass_host': {
+        const target = msg.targetPlayerId ? this.findPlayer(msg.targetPlayerId) : null;
+        const transferToken = secureHex(6);
+        this.room.hostHandover = {
+          token: transferToken,
+          targetPlayerId: target ? target.id : null,
+          targetName: target ? target.name : 'Next Host',
+          createdAt: Date.now()
+        };
+        if (target && target.connected) {
+          this.sendToPlayer(target.id, {
+            type: 'host_invite',
+            roomCode: this.room.code,
+            pin: this.room.hostPin,
+            transferToken,
+            fromHost: this.room.hostOwner?.name || 'Game Host',
+            name: target.name
+          });
+        }
+        this.broadcastState();
+        break;
+      }
+      case 'cancel_pass_host': {
+        this.room.hostHandover = null;
+        this.broadcastState();
+        break;
+      }
       case 'kick_player': {
         const idx = this.room.players.findIndex(p => p.id === msg.playerId);
         if (idx >= 0) {
@@ -1509,7 +1589,13 @@ export class GameRoom extends DurableObject {
             }
           }
           this.ensureTeamVips();
-          if (this.room.phase === 'MAIN_ROUND' && this.room.activePlayerId === removed.id) {
+          if (this.room.phase === 'FAST_MONEY_PLAY' && this.room.fastMoney) {
+            const idx = this.room.fastMoney.currentIndex || 0;
+            const p1Id = this.room.fastMoney.p1Schedule?.[idx] || this.room.fastMoney.players?.[0];
+            const p2Id = this.room.fastMoney.p2Schedule?.[idx] || this.room.fastMoney.players?.[1];
+            if (p1Id === removed.id && !this.reassignFastMoneySlot(1)) await this.skipFastMoneySlot(1);
+            if (p2Id === removed.id && !this.reassignFastMoneySlot(2)) await this.skipFastMoneySlot(2);
+          } else if (this.room.phase === 'MAIN_ROUND' && this.room.activePlayerId === removed.id) {
             this.advanceMainTurn();
           } else if (this.room.phase === 'STEAL' && this.room.activePlayerId === removed.id) {
             const stealTeam = this.room.controlTeam === 0 ? 1 : 0;
@@ -1707,6 +1793,16 @@ export class GameRoom extends DurableObject {
         }
         break;
       }
+      case 'reassign_fast_money': {
+        const slot = Number(msg.slot) === 2 ? 2 : 1;
+        this.reassignFastMoneySlot(slot);
+        break;
+      }
+      case 'skip_fast_money_slot': {
+        const slot = Number(msg.slot) === 2 ? 2 : 1;
+        await this.skipFastMoneySlot(slot);
+        break;
+      }
       case 'reveal_fast_money': {
         this.revealNextFastMoney();
         break;
@@ -1850,13 +1946,46 @@ export class GameRoom extends DurableObject {
         this.sendJson(ws, { type: 'error', message: 'Incorrect 4-digit Host PIN. Check the TV Host badge.' });
         return;
       }
-      ws.serializeAttachment({ role: 'host', playerId: null, roomCode: this.room.code });
+      const reqHostToken = String(msg.hostToken || '').trim();
+      const reqTransferToken = String(msg.transferToken || '').trim();
+      const hasActiveHost = this.hasConnectedHost() && !!this.room.hostSessionToken;
+      const isSameHost = !!(reqHostToken && this.room.hostSessionToken && reqHostToken === this.room.hostSessionToken);
+      const isValidTransfer = !!(this.room.hostHandover && (!this.room.hostHandover.token || reqTransferToken === this.room.hostHandover.token || !this.room.hostHandover.targetPlayerId));
+
+      if (hasActiveHost && !isSameHost && !isValidTransfer) {
+        this.sendJson(ws, {
+          type: 'error',
+          code: 'host_locked',
+          message: `Host control is locked by ${this.room.hostOwner?.name || 'the current Host'}. Ask them to pass Host to you.`
+        });
+        return;
+      }
+
       const hostName = String(msg.name || '').trim().slice(0, 20) || 'Game Host';
+      let activeToken = this.room.hostSessionToken;
+      if (!activeToken || isValidTransfer || !hasActiveHost) {
+        activeToken = isSameHost && activeToken ? activeToken : (reqHostToken && !hasActiveHost ? reqHostToken : secureHex(8));
+        if (isValidTransfer) {
+          activeToken = secureHex(8);
+          this.room.hostHandover = null;
+          for (const s of this.ctx.getWebSockets()) {
+            const a = s.deserializeAttachment() || {};
+            if (s !== ws && a.role === 'host') {
+              this.sendJson(s, { type: 'host_transferred', message: `Host control was passed to ${hostName}.` });
+              try { s.close(4002, 'Host Transferred'); } catch {}
+            }
+          }
+        }
+        this.room.hostSessionToken = activeToken;
+      }
+
+      ws.serializeAttachment({ role: 'host', playerId: null, roomCode: this.room.code });
       this.room.hostOwner = { name: hostName, connected: true };
       this.saveRoom();
       this.sendJson(ws, {
         type: 'host_joined',
         roomCode: this.room.code,
+        hostToken: activeToken,
         state: this.sanitizeState('host')
       });
       this.broadcastState();
@@ -1882,6 +2011,19 @@ export class GameRoom extends DurableObject {
         return;
       }
       let player = this.room.players.find(p => p.token === token);
+      if (!player && msg.name) {
+        const normName = String(msg.name || '').trim().toLowerCase();
+        if (normName) {
+          const offlineMatch = this.room.players.find(p => !p.connected && p.name.trim().toLowerCase() === normName);
+          if (offlineMatch) {
+            const oldKick = this.room.kickHistory && offlineMatch.token && this.room.kickHistory[offlineMatch.token];
+            if (!oldKick || oldKick.until <= Date.now()) {
+              player = offlineMatch;
+              player.token = token;
+            }
+          }
+        }
+      }
 
       if (!player) {
         const name = String(msg.name || '').trim().slice(0, 18) || `Player ${this.room.players.length + 1}`;
@@ -1908,7 +2050,7 @@ export class GameRoom extends DurableObject {
           connected: true,
           isVip: this.getTeamPlayers(team).length === 0,
           ready: false,
-          stats: { points: 0, correct: 0, buzzWins: 0 }
+          stats: { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0 }
         };
         this.room.players.push(player);
         this.ensureTeamVips();
