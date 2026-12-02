@@ -2160,19 +2160,35 @@
 
       let autoJoinRetries = 0;
       let autoReadySent = false;
+      let playerReconnectTid = null;
+      let playerPingTid = null;
       function connectAndJoin(roomCode, name, avatar, team, isReconnect = false) {
+        if (playerReconnectTid) { clearTimeout(playerReconnectTid); playerReconnectTid = null; }
+        if (playerPingTid) { clearInterval(playerPingTid); playerPingTid = null; }
         intentionalExit = false;
         $('joinError').textContent = '';
-        if (ws) { try { ws.close(); } catch { } }
+        if (ws) {
+          const prev = ws;
+          ws = null;
+          try { prev.close(); } catch { }
+        }
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${proto}//${location.host}/ws/${roomCode}`);
-        ws.onopen = () => {
+        const sock = new WebSocket(`${proto}//${location.host}/ws/${roomCode}`);
+        ws = sock;
+        sock.onopen = () => {
+          if (ws !== sock) return;
           const payload = { type: 'join_room', roomCode, name, avatar, team: team === 'auto' ? null : Number(team), token: myToken };
           if (!isReconnect) payload.photo = avatarMode === 'photo' ? selectedPhoto : '';
           else if (selectedPhoto) payload.photo = selectedPhoto;
           send(payload);
+          playerPingTid = setInterval(() => {
+            if (ws === sock && sock.readyState === 1) {
+              try { sock.send(JSON.stringify({ type: 'ping' })); } catch { }
+            }
+          }, 25000);
         };
-        ws.onmessage = ev => {
+        sock.onmessage = ev => {
+          if (ws !== sock) return;
           const msg = JSON.parse(ev.data);
           if (msg.type === 'error') {
             if (!myId && params.get('autojoin') === '1' && /not found/i.test(msg.message || '') && autoJoinRetries < 8) {
@@ -2232,9 +2248,11 @@
             exitToLogin('You left the game.', false, true);
           }
         };
-        ws.onclose = () => {
+        sock.onclose = () => {
+          if (ws !== sock) return;
+          if (playerPingTid) { clearInterval(playerPingTid); playerPingTid = null; }
           if (myId && !intentionalExit) {
-            setTimeout(() => {
+            playerReconnectTid = setTimeout(() => {
               if (myId && !intentionalExit) {
                 connectAndJoin(localStorage.getItem('ss_room' + sessionSuffix), localStorage.getItem('ss_name' + sessionSuffix), selectedAvatar, selectedTeam, true);
               }

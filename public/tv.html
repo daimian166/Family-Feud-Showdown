@@ -3018,10 +3018,12 @@
 
       let reconnectTid = null;
       let connectGuardTid = null;
+      let tvPingTid = null;
 
       function connectWS(overrideCode = '') {
         if (reconnectTid) { clearTimeout(reconnectTid); reconnectTid = null; }
         if (connectGuardTid) { clearTimeout(connectGuardTid); connectGuardTid = null; }
+        if (tvPingTid) { clearInterval(tvPingTid); tvPingTid = null; }
         if (ws) {
           const prev = ws;
           ws = null;
@@ -3052,7 +3054,13 @@
           }
         }, 5000);
         sock.onopen = () => {
+          if (ws !== sock) return;
           sock.send(JSON.stringify({ type: 'create_room', roomCode: reqCode, hostPin: reqPin }));
+          tvPingTid = setInterval(() => {
+            if (ws === sock && sock.readyState === 1) {
+              try { sock.send(JSON.stringify({ type: 'ping' })); } catch {}
+            }
+          }, 25000);
         };
         sock.onmessage = ev => {
           if (ws !== sock) return;
