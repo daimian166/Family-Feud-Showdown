@@ -2455,7 +2455,7 @@ export class GameRoom extends DurableObject {
     }
 
     if (msg.type === 'reaction') {
-      const allowed = ['👏', '🔥', '😂', '😱', '💀', '💯'];
+      const allowed = ['👏', '🔥', '😂', '😱', '💀', '💯', '🍆'];
       const emoji = allowed.includes(msg.emoji) ? msg.emoji : '👏';
       const photo = player.hasPhoto ? `/api/photo/${this.room.code}/${player.id}?v=${player.photoVer || 1}` : '';
       this.broadcastFX('reaction', { emoji, name: player.name, avatar: player.avatar, photo, team: player.team });
