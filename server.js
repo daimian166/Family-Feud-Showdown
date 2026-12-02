@@ -1074,13 +1074,11 @@ function advanceAfterRound(room) {
       return;
     }
     const losingTeam = room.scores[0] < room.scores[1] ? 0 : 1;
-    if (getTeamPlayers(room, losingTeam).length >= 1) {
+    const winningTeam = losingTeam === 0 ? 1 : 0;
+    const bonusPts = 150;
+    // Only play Comeback Fast Money if winning the +150 pt bonus would actually beat the leading team
+    if (room.scores[losingTeam] + bonusPts > room.scores[winningTeam] && getTeamPlayers(room, losingTeam).length >= 1) {
       startFastMoneyPick(room, losingTeam, 'comeback');
-      return;
-    }
-    const otherTeam = losingTeam === 0 ? 1 : 0;
-    if (getTeamPlayers(room, otherTeam).length >= 1) {
-      startFastMoneyPick(room, otherTeam, 'comeback');
       return;
     }
   }
