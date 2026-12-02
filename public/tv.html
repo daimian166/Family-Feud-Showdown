@@ -2611,50 +2611,13 @@
     </div>
   </div>
 
-  <!-- Starting Page Options Drawer (Only accessible in Lobby — Add Custom Questions, Branding & Audio) -->
+  <!-- Starting Page Options Drawer (Only accessible in Lobby — Audio & Branding) -->
   <div class="drawer-backdrop" id="hostDrawerBackdrop">
     <div class="drawer" role="dialog" aria-label="Show Options">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <h2 style="margin:0;font-family:'Oswald',sans-serif;font-size:20px;color:#ffe269;letter-spacing:0.06em">⚙️ SHOW
           OPTIONS</h2>
         <button class="hud-btn" id="closeHostDrawerBtn">✕ Close</button>
-      </div>
-
-      <div class="drawer-card">
-        <h3>➕ Add Custom Question &amp; Survey Results</h3>
-        <form id="customQuestionForm">
-          <label class="lbl" style="margin-top:2px">Survey Question</label>
-          <input class="field" id="customQInput" maxlength="140"
-            placeholder="Name something people do on a road trip..." required />
-          <label class="lbl">Points Multiplier</label>
-          <select class="field" id="customQMult">
-            <option value="1">1× Single Points</option>
-            <option value="2">2× Double Points</option>
-            <option value="3">3× Triple Points</option>
-          </select>
-          <label class="lbl">Survey Answers &amp; Points (up to 8)</label>
-          <div id="customAnsRows" style="display:flex;flex-direction:column;gap:5px;margin-top:5px"></div>
-          <button type="submit" class="hud-btn accent" style="margin-top:10px;width:100%;justify-content:center">＋ Add
-            Question to Show</button>
-          <div id="customQStatus"
-            style="font-size:12px;font-weight:700;color:var(--green);margin-top:6px;min-height:16px"></div>
-        </form>
-      </div>
-
-      <div class="drawer-card">
-        <h3>Import Full Question Deck (JSON)</h3>
-        <input type="file" id="importDeckInput" accept=".json,application/json" class="field" />
-        <div id="deckCountNote" style="font-size:12px;color:var(--muted);margin-top:6px">Loaded deck: 24 questions</div>
-      </div>
-
-      <div class="drawer-card">
-        <h3>Owner / Game Host Phone Access</h3>
-        <div style="font-size:13px;color:#dbeafe">Open <strong id="drawerHostUrl"
-            style="color:var(--cyan)">/host</strong> on the Host's phone to manage rounds, judge answers, and see the
-          secret answer key:</div>
-        <div style="margin-top:8px;font-size:15px;font-weight:800">Room: <strong id="drawerRoomCode"
-            style="color:var(--neon-gold)">----</strong> &nbsp;•&nbsp; Host PIN: <strong id="drawerHostPin"
-            style="color:var(--neon-gold)">----</strong></div>
       </div>
 
       <div class="drawer-card">
@@ -3914,43 +3877,6 @@
       $('hostBlueInput').oninput = e => sendHost('update_settings', { teamNames: [e.target.value, $('hostGoldInput').value] });
       $('hostGoldInput').oninput = e => sendHost('update_settings', { teamNames: [$('hostBlueInput').value, e.target.value] });
 
-      // Build 8 compact Answer + Points inputs for adding custom survey questions in Lobby Options
-      (function initCustomQuestionBuilder() {
-        const box = $('customAnsRows');
-        if (!box) return;
-        for (let i = 0; i < 8; i++) {
-          const row = document.createElement('div');
-          row.style.cssText = 'display:grid;grid-template-columns:1fr 66px;gap:6px';
-          row.innerHTML = `
-            <input class="field" data-ans-text="${i}" maxlength="50" placeholder="Answer #${i + 1}${i < 4 ? '' : ' (optional)'}" style="margin-top:0;padding:6px 8px;font-size:13px" />
-            <input class="field" data-ans-pts="${i}" type="number" min="1" max="100" placeholder="Pts" style="margin-top:0;padding:6px 8px;font-size:13px;text-align:center" />
-          `;
-          box.appendChild(row);
-        }
-        $('customQuestionForm').onsubmit = e => {
-          e.preventDefault();
-          const q = $('customQInput').value.trim();
-          const mult = Number($('customQMult').value) || 1;
-          const answers = [];
-          for (let i = 0; i < 8; i++) {
-            const txt = box.querySelector(`[data-ans-text="${i}"]`).value.trim();
-            const pts = Number(box.querySelector(`[data-ans-pts="${i}"]`).value);
-            if (txt && pts > 0) answers.push([txt, pts]);
-          }
-          const st = $('customQStatus');
-          if (!q || !answers.length) {
-            st.style.color = '#fda4af';
-            st.textContent = 'Enter a question and at least 1 answer with points.';
-            return;
-          }
-          sendHost('add_custom_round', { question: q, multiplier: mult, answers });
-          $('customQInput').value = '';
-          box.querySelectorAll('input').forEach(inp => { inp.value = ''; });
-          st.style.color = 'var(--green)';
-          st.textContent = `✓ Added "${q.slice(0, 32)}${q.length > 32 ? '…' : ''}" (${answers.length} answers)!`;
-        };
-      })();
-
       $('hostLogoInput').onchange = async e => {
         const f = e.target.files?.[0];
         if (!f) return;
@@ -3973,19 +3899,6 @@
       $('cueBedBtn').onclick = () => audio.unlock().then(() => audio.startBed());
       $('cueWinBtn').onclick = () => audio.unlock().then(() => audio.playVictory());
       $('cueStopBtn').onclick = () => audio.stopMusic();
-
-      $('importDeckInput').onchange = async e => {
-        const f = e.target.files?.[0];
-        if (!f) return;
-        try {
-          const obj = JSON.parse(await f.text());
-          if (Array.isArray(obj.rounds) && obj.rounds.length) {
-            sendHost('import_deck', { rounds: obj.rounds });
-            alert(`Loaded ${obj.rounds.length} custom rounds!`);
-          }
-        } catch { alert('Invalid JSON deck file.'); }
-        e.target.value = '';
-      };
 
       function launchConfetti() {
         const canvas = $('confettiCanvas');
