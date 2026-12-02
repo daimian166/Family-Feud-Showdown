@@ -849,10 +849,18 @@
           const maxSteps = fm.maxRevealSteps || n * 6;
           if (step >= maxSteps) return '🏆 Final Results → Game Over';
           const next = step + 1;
-          const isP1 = next <= colSteps;
-          const local = isP1 ? next : next - colSteps;
-          const rowIdx = Math.floor((local - 1) / 3);
-          const subStep = ((local - 1) % 3) + 1;
+          let isP1, rowIdx, subStep;
+          if (fm.mode === 'tiebreaker') {
+            rowIdx = Math.floor((next - 1) / 6);
+            const inRow = (next - 1) % 6;
+            isP1 = inRow < 3;
+            subStep = (inRow % 3) + 1;
+          } else {
+            isP1 = next <= colSteps;
+            const local = isP1 ? next : next - colSteps;
+            rowIdx = Math.floor((local - 1) / 3);
+            subStep = ((local - 1) % 3) + 1;
+          }
           const pr = fm.prompts[rowIdx];
           const plId = isP1 ? (pr?.p1PlayerId || fm.players[0]) : (pr?.p2PlayerId || fm.players[1]);
           const plObj = state.players.find(pl => pl.id === plId);

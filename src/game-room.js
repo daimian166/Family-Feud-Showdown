@@ -357,14 +357,20 @@ export class GameRoom extends DurableObject {
       let activeSlot = null;
       let activePromptIndex = null;
       let activePromptText = null;
+      const isTieMode = f.mode === 'tiebreaker';
       if (isPlay) {
         activePromptIndex = Math.min(f.currentIndex || 0, Math.max(0, n - 1));
         activePromptText = f.prompts[activePromptIndex]?.prompt || null;
       } else if (isReveal && step >= 1 && step <= n * 6) {
-        const colSteps = n * 3;
-        activeSlot = step <= colSteps ? 1 : 2;
-        const localStep = step <= colSteps ? step : step - colSteps;
-        activePromptIndex = Math.floor((localStep - 1) / 3);
+        if (isTieMode) {
+          activePromptIndex = Math.floor((step - 1) / 6);
+          activeSlot = ((step - 1) % 6) < 3 ? 1 : 2;
+        } else {
+          const colSteps = n * 3;
+          activeSlot = step <= colSteps ? 1 : 2;
+          const localStep = step <= colSteps ? step : step - colSteps;
+          activePromptIndex = Math.floor((localStep - 1) / 3);
+        }
         activePromptText = f.prompts[activePromptIndex]?.prompt || null;
       }
       let runningTotal = 0;
@@ -377,8 +383,10 @@ export class GameRoom extends DurableObject {
       } else if (isReveal) {
         const colSteps = n * 3;
         for (let i = 0; i < n; i++) {
-          if (step >= i * 3 + 3) runningP1Total += f.p1Answers[i]?.points || 0;
-          if (step >= colSteps + i * 3 + 3) runningP2Total += f.p2Answers[i]?.points || 0;
+          const b1 = isTieMode ? i * 6 : i * 3;
+          const b2 = isTieMode ? i * 6 + 3 : colSteps + i * 3;
+          if (step >= b1 + 3) runningP1Total += f.p1Answers[i]?.points || 0;
+          if (step >= b2 + 3) runningP2Total += f.p2Answers[i]?.points || 0;
         }
         runningTotal = runningP1Total + runningP2Total;
       }
@@ -413,11 +421,11 @@ export class GameRoom extends DurableObject {
         runningTotal,
         runningP1Total,
         runningP2Total,
-        p1Total: isHost || isOver || (isReveal && step >= colSteps) ? (f.p1Total || 0) : runningP1Total,
+        p1Total: isHost || isOver || (isReveal && (isTieMode ? step >= n * 6 - 3 : step >= colSteps)) ? (f.p1Total || 0) : runningP1Total,
         p2Total: isHost || isOver || (isReveal && step >= n * 6) ? (f.p2Total || 0) : runningP2Total,
         prompts: f.prompts.map((p, i) => {
-          const b1 = i * 3;
-          const b2 = colSteps + i * 3;
+          const b1 = isTieMode ? i * 6 : i * 3;
+          const b2 = isTieMode ? i * 6 + 3 : colSteps + i * 3;
           const p1AnsShown = isHost || isOver || (isReveal && step >= b1 + 2);
           const p1PtsShown = isHost || isOver || (isReveal && step >= b1 + 3);
           const p1Pending = isReveal && step === b1 + 2;
@@ -1289,20 +1297,31 @@ export class GameRoom extends DurableObject {
     const prevStep = fm.revealStep || 0;
 
     if (prevStep < maxSteps) {
+      const isTieMode = fm.mode === 'tiebreaker';
       let prevTotal = 0;
       for (let i = 0; i < n; i++) {
-        if (prevStep >= i * 3 + 3) prevTotal += fm.p1Answers[i]?.points || 0;
-        if (prevStep >= colSteps + i * 3 + 3) prevTotal += fm.p2Answers[i]?.points || 0;
+        const b1 = isTieMode ? i * 6 : i * 3;
+        const b2 = isTieMode ? i * 6 + 3 : colSteps + i * 3;
+        if (prevStep >= b1 + 3) prevTotal += fm.p1Answers[i]?.points || 0;
+        if (prevStep >= b2 + 3) prevTotal += fm.p2Answers[i]?.points || 0;
       }
 
       const nextStep = prevStep + 1;
       fm.revealStep = nextStep;
       fm.revealedCount = Math.floor(nextStep / 6);
 
-      const isP1 = nextStep <= colSteps;
-      const localStep = isP1 ? nextStep : nextStep - colSteps;
-      const rowIdx = Math.floor((localStep - 1) / 3);
-      const subStep = ((localStep - 1) % 3) + 1; // 1 = Show Question, 2 = Show Answer, 3 = Reveal Score
+      let isP1, rowIdx, subStep;
+      if (isTieMode) {
+        rowIdx = Math.floor((nextStep - 1) / 6);
+        const inRow = (nextStep - 1) % 6;
+        isP1 = inRow < 3;
+        subStep = (inRow % 3) + 1;
+      } else {
+        isP1 = nextStep <= colSteps;
+        const localStep = isP1 ? nextStep : nextStep - colSteps;
+        rowIdx = Math.floor((localStep - 1) / 3);
+        subStep = ((localStep - 1) % 3) + 1; // 1 = Show Question, 2 = Show Answer, 3 = Reveal Score
+      }
 
       if (subStep === 2) {
         this.broadcastFX('fm_reveal', { slot: isP1 ? 1 : 2, index: rowIdx });
