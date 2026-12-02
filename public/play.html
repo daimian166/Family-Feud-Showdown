@@ -1699,7 +1699,7 @@
           id="teamVipToggle">
           <span
             style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold);text-transform:uppercase">👑
-            Team VIP Controls</span>
+            Team Captain Controls</span>
           <span id="teamVipArrow" style="font-size:11px;font-weight:800;color:var(--cyan)">▾</span>
         </div>
         <div id="teamVipBody" style="margin-top:10px">
@@ -1721,7 +1721,7 @@
           <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">
             <div
               style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px">
-              Pass Team VIP 👑</div>
+              Pass Team Captain 👑</div>
             <div id="passVipList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
           </div>
         </div>
@@ -2354,7 +2354,7 @@
           listEl.dataset.sig = sig;
           listEl.innerHTML = '';
           if (!mates.length) {
-            listEl.innerHTML = '<span style="font-size:12px;color:var(--muted)">When teammates join your team, tap one here to pass VIP.</span>';
+            listEl.innerHTML = '<span style="font-size:12px;color:var(--muted)">When teammates join your team, tap one here to pass Captain.</span>';
           } else {
             mates.forEach(m => {
               const btn = document.createElement('button');
@@ -2780,7 +2780,7 @@
 
           const metaParts = [];
           if (!pl.connected) metaParts.push('Offline');
-          if (pl.isVip) metaParts.push('VIP');
+          if (pl.isVip) metaParts.push('Captain');
           if (ph !== 'LOBBY' && ph !== 'GAME_OVER') metaParts.push(`${pl.stats?.points || 0} pts`);
           else if (ph === 'LOBBY' && !pl.isVip) metaParts.push('Teammate');
 
@@ -3298,7 +3298,7 @@
               <h2 style="margin-top:8px">${esc(p.name)} ${p.isVip ? '👑' : ''}</h2>
               <div style="font-size:14px;font-weight:800;color:var(--neon-gold)">${esc(state.teamNames[p.team])}</div>
               <p style="color:${p.ready ? 'var(--green)' : 'var(--muted)'};font-size:13px;font-weight:${p.ready ? '800' : '500'};margin:8px 0 12px">
-                ${p.ready ? '✅ You are Ready to Play!' : (p.isVip ? '👑 Team VIP — customize your team below, then tap Ready!' : 'Set your look & team, then tap Ready when set!')}
+                ${p.ready ? '✅ You are Ready to Play!' : (p.isVip ? '👑 Team Captain — customize your team below, then tap Ready!' : 'Set your look & team, then tap Ready when set!')}
               </p>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
