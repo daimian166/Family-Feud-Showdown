@@ -34,23 +34,13 @@
       margin: 0;
       min-height: 100%;
       background:
-        radial-gradient(ellipse 100% 60% at 50% 0%, #0d349e 0%, #051552 48%, #020824 100%);
+        radial-gradient(ellipse 100% 50% at 50% 0%, #0d3296 0%, #041247 50%, #020822 100%);
+      background-color: #020822;
+      background-attachment: fixed;
       color: var(--text);
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
       touch-action: manipulation;
-    }
-
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background-image:
-        radial-gradient(circle, rgba(77, 175, 255, 0.34) 0 3px, rgba(37, 99, 235, 0.1) 4px 7px, transparent 8px);
-      background-size: 28px 28px;
-      opacity: 0.7;
     }
 
     body.after-dark {
@@ -1709,13 +1699,97 @@
 
     /* ===== PLAYER UI v8 — MOBILE-FIRST IPHONE OVERHAUL ===== */
     :root { color-scheme: dark; }
-    html { background-color: #050b24; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+    html { background-color: #020822; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
     body {
-      background: radial-gradient(ellipse at 50% -8%, #113a81 0%, #071a49 30%, #050b24 77%);
-      background-color: #050b24;
+      background: radial-gradient(ellipse 100% 50% at 50% 0%, #0d3296 0%, #041247 50%, #020822 100%);
+      background-color: #020822;
+      background-attachment: fixed;
       min-height: 100dvh;
       overscroll-behavior-y: none;
     }
+    /* Match Host v7 join page: hide topbar until joined, clean restrained join cards */
+    body:has(#controllerSection.hidden) .topbar { display: none; }
+    .join-hero {
+      text-align: center;
+      padding: clamp(28px, 6vh, 60px) 10px 20px;
+    }
+    .join-kicker {
+      font: 800 11px 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: 0.14em;
+      color: #87b9df;
+      text-transform: uppercase;
+      margin-bottom: 11px;
+    }
+    .join-hero h1 {
+      margin: 0 0 10px;
+      font: 800 clamp(30px, 8vw, 36px)/1.13 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.045em;
+      color: #fff;
+    }
+    .join-hero h1 span { color: #ffcf62; }
+    .join-hero p {
+      margin: 0 auto;
+      max-width: 340px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #b1c1df;
+    }
+    #roleChoiceCard,
+    #loginCard {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0 0 24px;
+      max-width: 430px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .join-panel {
+      border-radius: 16px;
+      padding: 22px 18px;
+      background: #0a1739;
+      border: 1px solid #2f4775;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+    .join-panel .input {
+      background: #06112d;
+      border: 1px solid #425b86;
+      border-radius: 10px;
+      min-height: 50px;
+      font-size: 16px;
+    }
+    .join-panel .input:focus {
+      border-color: #6bbcff;
+      box-shadow: 0 0 0 2px rgba(74, 155, 250, 0.18);
+    }
+    .join-submit-btn {
+      width: 100%;
+      min-height: 54px;
+      border-radius: 10px;
+      border: 1px solid #f2c35f;
+      background: #f2c35f;
+      color: #251507;
+      font: 800 15px 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .join-submit-btn:hover { background: #ffcf6d; }
+    .join-submit-btn:active { transform: scale(0.985); }
+    .join-secondary-btn {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 10px;
+      border: 1px solid #425b86;
+      background: #102452;
+      color: #eef4ff;
+      font: 800 15px 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+    }
+    .join-secondary-btn:active { transform: scale(0.985); }
     body.v8-has-nav .shell {
       padding-bottom: calc(92px + env(safe-area-inset-bottom));
     }
@@ -2388,66 +2462,71 @@
     </div>
 
     <!-- INITIAL ROLE CHOICE (Auto-skipped if a Host is already in the room) -->
-    <section class="card accent-gold hidden" id="roleChoiceCard" style="text-align:center;padding:24px 20px">
-      <div style="font-size:44px;line-height:1;margin-bottom:10px">🎙️</div>
-      <h2 style="font-size:26px;color:var(--neon-gold);margin:0 0 6px;letter-spacing:0.04em">ARE YOU A PLAYER OR
-        HOSTING?</h2>
-      <p id="roleChoiceSub" style="margin:0 0 20px;font-size:14px;color:var(--muted)">Choose how you'd like to join the
-        show.</p>
-      <div style="display:grid;gap:12px">
-        <button type="button" class="btn" id="choosePlayerBtn" style="padding:16px;font-size:20px">🎮 I'm a
-          Player</button>
-        <button type="button" class="btn gold" id="chooseHostBtn" style="padding:16px;font-size:20px">🎤 I'm
-          Hosting</button>
+    <section class="hidden" id="roleChoiceCard">
+      <div class="join-hero">
+        <div class="join-kicker">WELCOME TO THE SHOW</div>
+        <h1>Choose Your <span>Role.</span></h1>
+        <p id="roleChoiceSub">Joining the show — choose how you’d like to participate.</p>
+      </div>
+      <div class="join-panel" style="display:grid;gap:12px">
+        <button type="button" class="join-submit-btn" id="choosePlayerBtn" style="margin-top:0"><span>I’m a Player</span><span aria-hidden="true">→</span></button>
+        <button type="button" class="join-secondary-btn" id="chooseHostBtn">I’m Hosting</button>
       </div>
     </section>
 
     <!-- LOGIN CARD -->
-    <section class="card accent-gold hidden" id="loginCard">
-      <div class="profile-picker">
-        <div class="profile-circle" id="loginPhotoPreview" title="Your TV avatar preview">😎</div>
-        <input type="file" id="photoFileInput" accept="image/*" style="display:none" />
+    <section class="hidden" id="loginCard">
+      <div class="join-hero" style="padding-bottom:14px">
+        <div class="join-kicker">WELCOME TO THE SHOW</div>
+        <h1>Join the <span>Game.</span></h1>
+        <p>Pick your look, choose your team, and play live from your phone.</p>
       </div>
-      <form id="joinForm">
-        <label class="lbl" for="roomInput">4-Letter Room Code</label>
-        <input class="input code" id="roomInput" maxlength="4" placeholder="ABCD" autocomplete="off" required />
-
-        <label class="lbl" for="nameInput">Nickname</label>
-        <input class="input" id="nameInput" maxlength="18" placeholder="Enter your name" autocomplete="nickname"
-          required />
-
-        <label class="lbl">Choose Your Look (Emoji or Photo)</label>
-        <div class="segmented" id="avatarModePicker" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
-          <button type="button" class="seg-btn selected" data-mode="emoji">😀 Pick Emoji</button>
-          <button type="button" class="seg-btn" data-mode="photo">📷 Upload / Take Photo</button>
+      <div class="join-panel">
+        <div class="profile-picker" style="margin-bottom:10px">
+          <div class="profile-circle" id="loginPhotoPreview" title="Your TV avatar preview">😎</div>
+          <input type="file" id="photoFileInput" accept="image/*" style="display:none" />
         </div>
+        <form id="joinForm">
+          <label class="lbl" for="roomInput">Room Code</label>
+          <input class="input code" id="roomInput" maxlength="4" placeholder="ABCD" autocomplete="off" required />
 
-        <div id="emojiModeBox">
-          <div class="avatar-grid" id="avatarGrid"></div>
-        </div>
-        <div id="photoModeBox" class="hidden" style="text-align:center;padding:8px 0 4px">
-          <div class="photo-actions" style="justify-content:center">
-            <button type="button" class="mini-btn" id="pickPhotoBtn">📷 Upload / Take Photo</button>
-            <button type="button" class="mini-btn subtle hidden" id="clearPhotoBtn">✕ Remove Photo</button>
+          <label class="lbl" for="nameInput">Nickname</label>
+          <input class="input" id="nameInput" maxlength="18" placeholder="Enter your name" autocomplete="nickname"
+            required />
+
+          <label class="lbl">Choose Your Look (Emoji or Photo)</label>
+          <div class="segmented" id="avatarModePicker" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
+            <button type="button" class="seg-btn selected" data-mode="emoji">😀 Pick Emoji</button>
+            <button type="button" class="seg-btn" data-mode="photo">📷 Upload / Take Photo</button>
           </div>
-          <div style="font-size:12px;color:var(--muted);margin-top:6px">Auto-crops your headshot for the TV! Never saved
-            permanently.</div>
-        </div>
 
-        <label class="lbl">Team</label>
-        <div class="segmented" id="teamPicker">
-          <button type="button" class="seg-btn selected" data-team="auto">Auto</button>
-          <button type="button" class="seg-btn" data-team="0">Team Blue</button>
-          <button type="button" class="seg-btn" data-team="1">Team Gold</button>
-        </div>
+          <div id="emojiModeBox">
+            <div class="avatar-grid" id="avatarGrid"></div>
+          </div>
+          <div id="photoModeBox" class="hidden" style="text-align:center;padding:8px 0 4px">
+            <div class="photo-actions" style="justify-content:center">
+              <button type="button" class="mini-btn" id="pickPhotoBtn">📷 Upload / Take Photo</button>
+              <button type="button" class="mini-btn subtle hidden" id="clearPhotoBtn">✕ Remove Photo</button>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:6px">Auto-crops your headshot for the TV! Never saved
+              permanently.</div>
+          </div>
 
-        <div class="err" id="joinError"></div>
-        <button class="btn" type="submit" style="margin-top:16px">PLAY</button>
-      </form>
+          <label class="lbl">Team</label>
+          <div class="segmented" id="teamPicker">
+            <button type="button" class="seg-btn selected" data-team="auto">Auto</button>
+            <button type="button" class="seg-btn" data-team="0">Team Blue</button>
+            <button type="button" class="seg-btn" data-team="1">Team Gold</button>
+          </div>
+
+          <div class="err" id="joinError"></div>
+          <button class="join-submit-btn" type="submit"><span>Join game</span><span aria-hidden="true">→</span></button>
+        </form>
+      </div>
       <div id="backToRoleWrap" class="hidden"
-        style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
+        style="text-align:center;margin-top:14px">
         <button type="button" id="backToRoleBtn"
-          style="background:none;border:none;padding:4px 8px;font-size:13px;font-weight:800;color:var(--neon-gold);cursor:pointer">←
+          style="background:none;border:none;padding:6px 8px;font-size:13px;font-weight:700;color:#80caff;cursor:pointer">←
           Back (Hosting the game instead?)</button>
       </div>
     </section>
