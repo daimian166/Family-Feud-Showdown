@@ -2133,14 +2133,16 @@
             `;
             rows.appendChild(rowEl);
           });
+          const canRevealMissed = state.phase === 'ROUND_END';
           const nextMissedIdx = r.answers.findIndex(a => !a.revealed);
           const hasMissed = nextMissedIdx !== -1;
           const nextLabel = hasMissed ? `✨ Reveal Next (#${nextMissedIdx + 1})` : '✓ All Revealed';
+          if ($('cueRevealRow')) $('cueRevealRow').classList.toggle('hidden', !canRevealMissed);
           const revBtn = $('cueRevealNextBtn');
           if (revBtn) {
             revBtn.textContent = nextLabel;
-            revBtn.disabled = !hasMissed || !!state.pendingGuess;
-            revBtn.style.opacity = hasMissed && !state.pendingGuess ? '1' : '0.45';
+            revBtn.disabled = !canRevealMissed || !hasMissed || !!state.pendingGuess;
+            revBtn.style.opacity = canRevealMissed && hasMissed && !state.pendingGuess ? '1' : '0.45';
           }
         }
 

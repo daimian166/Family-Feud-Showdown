@@ -1921,6 +1921,7 @@ export class GameRoom extends DurableObject {
         break;
       }
       case 'reveal_next_missed': {
+        if (this.room.phase !== 'ROUND_END') break;
         const r = this.currentRound();
         if (r) {
           r.questionRevealed = true;

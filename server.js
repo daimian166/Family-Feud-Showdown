@@ -1932,6 +1932,7 @@ function handleHostAction(room, msg) {
       break;
     }
     case 'reveal_next_missed': {
+      if (room.phase !== 'ROUND_END') break;
       const r = currentRound(room);
       if (r) {
         r.questionRevealed = true;
