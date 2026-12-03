@@ -3,8 +3,10 @@
 
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#07102f" />
   <title>Friends And Feud — Player</title>
+  <link rel="stylesheet" href="/setup-theme.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -1707,35 +1709,37 @@
       min-height: 100dvh;
       overscroll-behavior-y: none;
     }
-    /* Match Host v7 join page: hide topbar until joined, clean restrained join cards */
+    /* Unified Setup Screens: QR Role Selection + Player Setup */
     body:has(#controllerSection.hidden) .topbar { display: none; }
     .join-hero {
       text-align: center;
-      padding: clamp(28px, 6vh, 60px) 10px 20px;
+      padding: clamp(24px, 5.5vh, 54px) 10px 18px;
     }
     .join-kicker {
-      font: 800 11px 'Plus Jakarta Sans', sans-serif;
-      letter-spacing: 0.14em;
-      color: #87b9df;
+      font: 800 10.5px 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: 0.2em;
+      color: #d0daf1;
       text-transform: uppercase;
       margin-bottom: 11px;
     }
     .join-hero h1 {
-      margin: 0 0 10px;
-      font: 800 clamp(30px, 8vw, 36px)/1.13 'Plus Jakarta Sans', sans-serif;
-      letter-spacing: -0.045em;
+      margin: 0 0 11px;
+      font: 850 clamp(29px, 8.3vw, 39px)/1.08 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.05em;
       color: #fff;
     }
-    .join-hero h1 span { color: #ffcf62; }
+    .join-hero h1 span { color: var(--faf-setup-gold, #f6cb67); }
     .join-hero p {
       margin: 0 auto;
-      max-width: 340px;
+      max-width: 330px;
       font-size: 14px;
       line-height: 1.5;
-      color: #b1c1df;
+      color: #b6c9ed;
     }
     #roleChoiceCard,
     #loginCard {
+      position: relative;
+      z-index: 1;
       background: transparent;
       border: 0;
       box-shadow: none;
@@ -1744,47 +1748,176 @@
       margin: 0 auto;
       width: 100%;
     }
+    #roleChoiceCard {
+      min-height: calc(100dvh - 36px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: max(env(safe-area-inset-top), 14px) 6px max(env(safe-area-inset-bottom), 22px);
+    }
+    #roleChoiceCard.hidden { display: none; }
+    .qr-room {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: max-content;
+      max-width: 100%;
+      gap: 9px;
+      padding: 8px 13px;
+      margin: 18px auto 24px;
+      background: rgba(4, 13, 37, 0.56);
+      border: 1px solid rgba(131, 165, 230, 0.38);
+      border-radius: 100px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+    }
+    .qr-room.hidden { display: none; }
+    .qr-room-dot {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 7px;
+      border-radius: 50%;
+      background: #5decad;
+      box-shadow: 0 0 12px rgba(96, 237, 173, 0.55);
+    }
+    .qr-room-label { font-size: 11px; color: #b3c4e4; font-weight: 700; letter-spacing: 0.06em; }
+    .qr-room strong { font-size: 12px; color: #fff0ba; letter-spacing: 0.13em; }
+    .qr-choices { display: grid; gap: 12px; width: 100%; }
+    .qr-choice {
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr) 24px;
+      align-items: center;
+      text-align: left;
+      gap: 12px;
+      padding: 19px 16px;
+      border-radius: 18px;
+      min-height: 120px;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      touch-action: manipulation;
+    }
+    .qr-choice:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+    .qr-choice:active { transform: scale(0.982) translateY(1px); }
+    @media (hover: hover) { .qr-choice:hover { transform: translateY(-2px); } }
+    .qr-choice::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+    .qr-choice.player {
+      background: linear-gradient(125deg, #ffe8ab 0%, #f7ce70 51%, #eaae48 100%);
+      color: #21170a;
+      border-color: #ffebb3;
+      box-shadow: 0 6px 0 rgba(134, 85, 19, 0.3), 0 15px 32px rgba(0, 0, 0, 0.27);
+    }
+    .qr-choice.player::after {
+      content: "";
+      position: absolute;
+      width: 200px;
+      height: 170px;
+      right: -100px;
+      top: -75px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 50%;
+      box-shadow: 0 0 0 36px rgba(255, 255, 255, 0.06), 0 0 0 74px rgba(255, 255, 255, 0.04);
+      pointer-events: none;
+    }
+    .qr-choice.host {
+      background: linear-gradient(125deg, #152b5b 0%, #122249 70%, #102046 100%);
+      color: #f9fbff;
+      border-color: #5878b6;
+      box-shadow: 0 5px 19px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .qr-choice.host:hover { border-color: #91b3f2; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25); }
+    .qr-symbol {
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      flex-shrink: 0;
+    }
+    .qr-choice.player .qr-symbol { background: rgba(55, 37, 12, 0.12); border: 1px solid rgba(55, 37, 12, 0.12); }
+    .qr-choice.host .qr-symbol { background: rgba(100, 162, 255, 0.14); border: 1px solid rgba(154, 194, 253, 0.23); }
+    .qr-symbol svg { width: 28px; height: 28px; transition: transform 0.2s ease; }
+    .qr-choice:hover .qr-symbol svg { transform: rotate(-5deg) scale(1.12); }
+    .qr-choice .qr-micro { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.13em; margin-bottom: 5px; opacity: 0.8; }
+    .qr-choice.host .qr-micro { color: #9dbefb; opacity: 1; }
+    .qr-choice .qr-name { display: block; font-size: 22px; font-weight: 850; letter-spacing: -0.03em; line-height: 1.1; }
+    .qr-choice .qr-desc { display: block; font-size: 12.5px; line-height: 1.35; margin-top: 7px; font-weight: 500; opacity: 0.84; }
+    .qr-choice .qr-go { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; transition: transform 0.18s ease, background 0.18s ease; }
+    .qr-choice .qr-go svg { width: 21px; height: 21px; }
+    .qr-choice:hover .qr-go { transform: translateX(3px); }
+    .qr-choice.player .qr-go { color: #452a03; background: rgba(65, 39, 3, 0.09); }
+    .qr-choice.host .qr-go { color: #c6dcff; background: rgba(255, 255, 255, 0.08); }
+    .qr-after { color: #8da3ce; text-align: center; font-size: 11.5px; margin: 22px 12px 0; line-height: 1.55; }
+    .qr-after b { font-weight: 750; color: #c7d5f0; }
+    .qr-entry { animation: qr-enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .qr-entry.d1 { animation-delay: 0.07s; }
+    .qr-entry.d2 { animation-delay: 0.14s; }
+    .qr-entry.d3 { animation-delay: 0.2s; }
+    @keyframes qr-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 350px) {
+      .qr-choice { grid-template-columns: 44px minmax(0, 1fr) 22px; gap: 10px; min-height: 112px; padding: 16px 12px; }
+      .qr-symbol { width: 44px; height: 44px; border-radius: 13px; }
+      .qr-symbol svg { width: 24px; height: 24px; }
+      .qr-choice .qr-name { font-size: 20px; }
+      .qr-choice .qr-desc { font-size: 11.5px; }
+    }
+
     .join-panel {
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 22px 18px;
-      background: #0a1739;
-      border: 1px solid #2f4775;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      background: var(--faf-setup-card-bg, rgba(11, 23, 56, 0.78));
+      border: 1px solid var(--faf-setup-card-border, rgba(110, 148, 220, 0.34));
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
     }
     .join-panel .input {
-      background: #06112d;
-      border: 1px solid #425b86;
-      border-radius: 10px;
+      background: rgba(5, 13, 38, 0.86);
+      border: 1px solid rgba(110, 148, 220, 0.42);
+      border-radius: 12px;
       min-height: 50px;
       font-size: 16px;
     }
     .join-panel .input:focus {
-      border-color: #6bbcff;
-      box-shadow: 0 0 0 2px rgba(74, 155, 250, 0.18);
+      border-color: #79bfff;
+      box-shadow: 0 0 0 2px rgba(100, 175, 255, 0.2);
     }
     .join-submit-btn {
       width: 100%;
       min-height: 54px;
-      border-radius: 10px;
-      border: 1px solid #f2c35f;
-      background: #f2c35f;
-      color: #251507;
-      font: 800 15px 'Plus Jakarta Sans', sans-serif;
+      border-radius: 13px;
+      border: 1px solid #ffebb3;
+      background: linear-gradient(125deg, #ffe8ab 0%, #f7ce70 55%, #eaae48 100%);
+      color: #21170a;
+      font: 800 15.5px 'Plus Jakarta Sans', sans-serif;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       margin-top: 16px;
+      box-shadow: 0 4px 0 rgba(134, 85, 19, 0.28), 0 10px 22px rgba(0, 0, 0, 0.24);
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
-    .join-submit-btn:hover { background: #ffcf6d; }
-    .join-submit-btn:active { transform: scale(0.985); }
+    .join-submit-btn:hover { filter: brightness(1.04); }
+    .join-submit-btn:active { transform: scale(0.985) translateY(1px); }
     .join-secondary-btn {
       width: 100%;
       min-height: 52px;
-      border-radius: 10px;
-      border: 1px solid #425b86;
-      background: #102452;
+      border-radius: 12px;
+      border: 1px solid #5878b6;
+      background: linear-gradient(125deg, #152b5b, #102046);
       color: #eef4ff;
       font: 800 15px 'Plus Jakarta Sans', sans-serif;
       cursor: pointer;
@@ -2187,35 +2320,186 @@
     @keyframes v8-steal { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
     @keyframes v8-spark { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(35deg) scale(1.15); } }
 
-    /* Play or Pass Decision Cards */
-    .choice-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      width: 100%;
-      margin: 8px 0 4px;
-    }
-    .choice {
-      border-radius: 15px;
-      min-width: 0;
-      min-height: 128px;
-      display: flex;
-      flex-direction: column;
+    /* Play or Pass Decision Cards (Draft 1 — Cheeky) */
+    .v8-pp-win {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
+      font-size: 11px;
+      color: #9decbb;
+      letter-spacing: 0.12em;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .v8-pp-win::before {
+      content: "";
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      background: #3bd58a;
+      border-radius: 50%;
+      box-shadow: 0 0 7px #20ca7a;
+      flex-shrink: 0;
+    }
+    .v8-pp-box {
+      margin-top: 12px;
+      width: 100%;
+      background: #081431;
+      border: 1px solid #3b588c;
+      border-radius: 18px;
+      padding: 15px 11px 13px;
+    }
+    .v8-pp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 6px;
-      padding: 12px 9px;
+      margin-bottom: 14px;
+      min-width: 0;
+      padding: 0 2px;
+    }
+    .v8-pp-head h2 {
+      font-size: clamp(8.2px, 2.5vw, 11px);
+      letter-spacing: 0.03em;
+      font-weight: 850;
+      margin: 0;
+      color: #f7f8ff;
+      white-space: nowrap;
+      line-height: 1.2;
+      min-width: 0;
+    }
+    .v8-pp-head span {
+      font-size: clamp(7.2px, 2vw, 9.2px);
+      font-weight: 800;
+      white-space: nowrap;
+      color: #bdcbed;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+    .v8-pp-choices {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+    .v8-pp-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      min-width: 0;
+      min-height: 211px;
+      padding: 15px 5px 13px;
+      gap: 5px;
+      border-radius: 23px;
+      border: 1px solid rgba(255, 255, 255, 0.48);
       color: #fff;
       cursor: pointer;
-      transition: transform 0.14s ease, filter 0.14s ease;
+      overflow: hidden;
+      isolation: isolate;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.29), 0 9px 20px rgba(0, 0, 0, 0.34);
+      transition: transform 0.16s ease, filter 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+      touch-action: manipulation;
     }
-    .choice:active { transform: scale(0.97); }
-    .choice:disabled { opacity: 0.55; cursor: wait; }
-    .choice.play { background: linear-gradient(160deg, #1f965d, #076740); border: 1.5px solid #5cf1aa; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
-    .choice.pass { background: linear-gradient(160deg, #294caa, #17295d); border: 1.5px solid #8caeff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); }
-    .choice-icon { font-size: 26px; line-height: 1; }
-    .choice strong { font-size: 23px; font-weight: 900; letter-spacing: 0.035em; font-family: 'Oswald', sans-serif; }
-    .choice span.choice-sub { font-size: 11.5px; line-height: 1.35; color: rgba(242, 248, 255, 0.9); max-width: 135px; }
+    .v8-pp-card:focus-visible { outline: 3px solid #f4d58a; outline-offset: 3px; }
+    .v8-pp-card:active:not(:disabled) { transform: translateY(3px) scale(0.98); }
+    .v8-pp-card:disabled { cursor: wait; }
+    .v8-pp-card.is-dimmed { opacity: 0.45; filter: saturate(0.75); }
+    .v8-pp-card.is-selected { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 0 2px #f4d58a, 0 10px 22px rgba(0, 0, 0, 0.4); }
+    .v8-pp-card.play {
+      background: linear-gradient(153deg, #108868, #076049);
+      border-color: #68e3ae;
+    }
+    .v8-pp-card.pass {
+      background: linear-gradient(153deg, #375cb4, #1f3169);
+      border-color: #a5b9f9;
+    }
+    .v8-pp-card::before {
+      content: "";
+      position: absolute;
+      inset: -100% auto auto -120%;
+      width: 85%;
+      height: 220%;
+      transform: rotate(32deg);
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+      animation: v8-pp-sheen 6s ease-in-out infinite;
+    }
+    @keyframes v8-pp-sheen {
+      0%, 75% { left: -120%; }
+      90%, 100% { left: 160%; }
+    }
+    .v8-pp-emoji {
+      font-size: 45px;
+      line-height: 1.1;
+      display: block;
+      filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.28));
+      animation: v8-pp-bob 2.4s ease-in-out infinite;
+    }
+    .v8-pp-card.pass .v8-pp-emoji { animation-delay: 0.36s; }
+    @keyframes v8-pp-bob {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-5px) rotate(3deg); }
+    }
+    .v8-pp-name {
+      font-weight: 900;
+      font-size: 26px;
+      line-height: 1.1;
+      letter-spacing: 0.015em;
+      color: #fff;
+    }
+    .v8-pp-tag {
+      font-weight: 900;
+      font-size: clamp(9px, 2.75vw, 12px);
+      white-space: nowrap;
+      color: #fff;
+    }
+    .v8-pp-desc {
+      font-weight: 600;
+      font-size: clamp(7.4px, 2.28vw, 10px);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.45;
+      opacity: 0.92;
+      max-width: 100%;
+      text-align: center;
+      color: #f4f8ff;
+    }
+    .v8-pp-feedback {
+      margin-top: 12px;
+      border: 1px solid #527db0;
+      background: #102753;
+      padding: 12px 13px;
+      border-radius: 13px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 3px;
+    }
+    .v8-pp-feedback.show { display: flex; }
+    .v8-pp-feedback strong { font-size: 13px; color: #fff; letter-spacing: 0.04em; }
+    .v8-pp-feedback small { font-size: 11.5px; color: #afc6e8; line-height: 1.35; }
+    @media (max-width: 355px) {
+      .v8-pp-box { padding: 13px 8px 11px; }
+      .v8-pp-head { gap: 4px; padding: 0 1px; }
+      .v8-pp-head h2 { font-size: 8px; letter-spacing: 0.015em; }
+      .v8-pp-head span { font-size: 7px; letter-spacing: 0.01em; }
+      .v8-pp-choices { gap: 7px; }
+      .v8-pp-card { min-height: 202px; padding: 14px 3px 12px; border-radius: 20px; }
+      .v8-pp-desc { font-size: 7.3px; letter-spacing: -0.025em; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .v8-pp-card, .v8-pp-card::before, .v8-pp-emoji {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
     .v8-role-note {
       padding: 10px 12px;
       border-radius: 10px;
@@ -2487,16 +2771,39 @@
     </div>
 
     <!-- INITIAL ROLE CHOICE (Auto-skipped if a Host is already in the room) -->
-    <section class="hidden" id="roleChoiceCard">
-      <div class="join-hero">
-        <div class="join-kicker">WELCOME TO THE SHOW</div>
-        <h1>Choose Your <span>Role.</span></h1>
-        <p id="roleChoiceSub">Joining the show — choose how you’d like to participate.</p>
+    <section class="hidden" id="roleChoiceCard" aria-label="Choose your role">
+      <div class="faf-show-lights qr-entry" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="join-hero" style="padding:0 4px">
+        <div class="join-kicker qr-entry">WELCOME TO THE SHOW</div>
+        <h1 class="qr-entry d1">Choose Your <span>Role.</span></h1>
+        <p class="qr-entry d1" id="roleChoiceSub">You’re one tap away from the action. Where are you jumping in?</p>
       </div>
-      <div class="join-panel" style="display:grid;gap:12px">
-        <button type="button" class="join-submit-btn" id="choosePlayerBtn" style="margin-top:0"><span>I’m a Player</span><span aria-hidden="true">→</span></button>
-        <button type="button" class="join-secondary-btn" id="chooseHostBtn">I’m Hosting</button>
+      <div class="qr-room qr-entry d2 hidden" id="roleRoomPill" aria-label="Selected game room">
+        <i class="qr-room-dot" aria-hidden="true"></i>
+        <span class="qr-room-label">JOINING ROOM</span>
+        <strong id="roleRoomCode">----</strong>
       </div>
+      <div class="qr-choices" style="margin-top:6px">
+        <button type="button" class="qr-choice player qr-entry d2" id="choosePlayerBtn" aria-label="I'm a Player. Buzz in and compete with your team.">
+          <span class="qr-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><path d="M15 11h.01M18 13h.01"/><path d="M6.5 6.8c3.7-.8 7.3-.8 11 0 2.5.6 3.7 2.6 4.1 5.5l.4 3.4c.3 2.8-2.4 4-4.6 2.5l-3-1.9H9.7l-3 1.9C4.5 19.7 1.8 18.5 2.1 15.7l.4-3.4c.4-2.9 1.5-4.9 4-5.5Z"/></svg></span>
+          <span>
+            <span class="qr-micro">STEP INTO THE GAME</span>
+            <span class="qr-name">I’m a Player</span>
+            <span class="qr-desc">Buzz in, steal points, talk some trash.</span>
+          </span>
+          <span class="qr-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="qr-choice host qr-entry d3" id="chooseHostBtn" aria-label="I'm Hosting. Run the rounds and judge answers.">
+          <span class="qr-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 17h16"/><path d="M7 4v6M16 14v6"/><rect x="5" y="6" width="4" height="3" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="16" width="4" height="3" rx="1" fill="currentColor" stroke="none"/></svg></span>
+          <span>
+            <span class="qr-micro">TAKE THE HOST SEAT</span>
+            <span class="qr-name">I’m Hosting</span>
+            <span class="qr-desc">Run the rounds, judge answers, cue the sounds.</span>
+          </span>
+          <span class="qr-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>
+        </button>
+      </div>
+      <p class="qr-after qr-entry d3" id="roleAfterNote">Your room code carries over automatically. <b>No need to enter it again.</b></p>
     </section>
 
     <!-- LOGIN CARD -->
@@ -2528,13 +2835,11 @@
           <div id="emojiModeBox">
             <div class="avatar-grid" id="avatarGrid"></div>
           </div>
-          <div id="photoModeBox" class="hidden" style="text-align:center;padding:8px 0 4px">
+          <div id="photoModeBox" class="hidden" style="text-align:center;padding:6px 0 4px">
             <div class="photo-actions" style="justify-content:center">
-              <button type="button" class="mini-btn" id="pickPhotoBtn">📷 Upload / Take Photo</button>
               <button type="button" class="mini-btn subtle hidden" id="clearPhotoBtn">✕ Remove Photo</button>
             </div>
-            <div style="font-size:12px;color:var(--muted);margin-top:6px">Auto-crops your headshot for the TV! Never saved
-              permanently.</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px">Tap <b>Upload / Take Photo</b> or your avatar circle above to choose a headshot. Auto-crops for TV!</div>
           </div>
 
           <label class="lbl">Team</label>
@@ -2942,14 +3247,14 @@
       $('avatarModePicker').querySelectorAll('.seg-btn').forEach(btn => {
         btn.onclick = () => {
           setAvatarMode(btn.dataset.mode);
-          if (btn.dataset.mode === 'photo' && !selectedPhoto) {
+          if (btn.dataset.mode === 'photo') {
             cropTarget = 'player';
             $('photoFileInput').click();
           }
         };
       });
 
-      $('pickPhotoBtn').onclick = () => { cropTarget = 'player'; $('photoFileInput').click(); };
+      if ($('pickPhotoBtn')) $('pickPhotoBtn').onclick = () => { cropTarget = 'player'; $('photoFileInput').click(); };
       $('loginPhotoPreview').onclick = () => {
         cropTarget = 'player';
         setAvatarMode('photo');
@@ -2989,9 +3294,17 @@
         $('loginCard').classList.add('hidden');
         $('roleChoiceCard').classList.remove('hidden');
         const code = ($('roomInput').value || urlRoom || '').trim().toUpperCase();
-        $('roleChoiceSub').textContent = code.length === 4
-          ? `Joining Room ${code} — choose your role to continue.`
-          : "Choose how you'd like to join the show.";
+        const pill = $('roleRoomPill');
+        const codeEl = $('roleRoomCode');
+        const afterNote = $('roleAfterNote');
+        if (code.length === 4) {
+          if (codeEl) codeEl.textContent = code;
+          if (pill) pill.classList.remove('hidden');
+          if (afterNote) afterNote.classList.remove('hidden');
+        } else {
+          if (pill) pill.classList.add('hidden');
+          if (afterNote) afterNote.classList.add('hidden');
+        }
       }
 
       function showPlayerLogin() {
@@ -4309,6 +4622,7 @@
       let buzzPending = false;
       let buzzPendingTid = null;
       let playOrPassPending = false;
+      let playOrPassChoice = null;
       let playOrPassTid = null;
       const v8QuipIdx = {};
 
@@ -4716,6 +5030,7 @@
         }
         if (state.phase !== 'PLAY_OR_PASS') {
           playOrPassPending = false;
+          playOrPassChoice = null;
           if (playOrPassTid) { clearTimeout(playOrPassTid); playOrPassTid = null; }
         }
         updateTeamChatCard(p);
@@ -5074,41 +5389,80 @@
             : (teamActivePlayers(wTeam)[0] || wPlayer);
 
           if (decider && p.id === decider.id) {
-            const [dAnim, dEmoji, dSparks, dHead] = v8Pick('decide', [
-              ['celebrate', '🏆', ['✨', '👑', '⭐'], 'Nice buzz. Big decision.'],
-              ['celebrate', '🥳', ['🎉', '✨', '🎊'], 'BIG BRAIN ENERGY!'],
-              ['celebrate', '👑', ['✨', '⭐', '💫'], 'Survey says: ICONIC.']
-            ], p.id);
+            const myTeamName = state.teamNames[wTeam] || (wTeam === 0 ? 'Team Blue' : 'Team Gold');
+            const oppTeamName = state.teamNames[otherTeam] || (otherTeam === 0 ? 'Team Blue' : 'Team Gold');
             card.innerHTML = `
-              <div class="v8-eyebrow" style="color:#f5ce6b">FACE-OFF WINNER · YOUR CALL</div>
-              ${v8EmojiStage(dAnim, dEmoji, dSparks)}
-              <h1>${esc(dHead)}</h1>
-              <p>You won the Face-Off for <b>${esc(state.teamNames[wTeam])}</b>. Keep the question or hand it over?</p>
-              ${v8QuestionPanelHtml()}
-              <div class="choice-grid" role="group" aria-label="Choose Play or Pass">
-                <button type="button" id="playBtn" class="choice play" ${playOrPassPending ? 'disabled' : ''}>
-                  <span class="choice-icon">▶</span>
-                  <strong>PLAY</strong>
-                  <span class="choice-sub">Your team answers this round</span>
-                </button>
-                <button type="button" id="passBtn" class="choice pass" ${playOrPassPending ? 'disabled' : ''}>
-                  <span class="choice-icon">↔</span>
-                  <strong>PASS</strong>
-                  <span class="choice-sub">${esc(state.teamNames[otherTeam])} takes the round</span>
-                </button>
-              </div>`;
+              <div class="v8-pp-win">FACE-OFF WON</div>
+              <h1>Your call, ${esc(p.name)}.</h1>
+              <p>Your answer took the top spot. <b>Does your team play the round or pass it over?</b></p>
+              ${v8QuestionPanelHtml()}`;
             root.appendChild(card);
+
+            const ppBox = document.createElement('section');
+            ppBox.className = 'v8-pp-box';
+            ppBox.setAttribute('aria-label', 'Play or Pass decision');
+            const isPlaySelected = playOrPassPending && playOrPassChoice === 'play';
+            const isPassSelected = playOrPassPending && playOrPassChoice === 'pass';
+            const fbHeading = isPlaySelected ? 'SENDING PLAY…' : (isPassSelected ? 'SENDING PASS…' : '');
+            const fbDetail = isPlaySelected
+              ? `Confirming ${myTeamName} to take the round…`
+              : (isPassSelected ? `Confirming ${oppTeamName} to take the round…` : '');
+            ppBox.innerHTML = `
+              <div class="v8-pp-head">
+                <h2>FEELING BRAVE OR GENEROUS?</h2>
+                <span>ONLY YOU CAN DECIDE</span>
+              </div>
+              <div class="v8-pp-choices" role="group" aria-label="Choose Play or Pass">
+                <button type="button" id="playBtn" class="v8-pp-card play${isPlaySelected ? ' is-selected' : (isPassSelected ? ' is-dimmed' : '')}" aria-label="Play the round with ${esc(myTeamName)}" ${playOrPassPending ? 'disabled' : ''}>
+                  <span class="v8-pp-emoji" aria-hidden="true">😤</span>
+                  <span class="v8-pp-name">PLAY</span>
+                  <span class="v8-pp-tag">WE GOT THIS</span>
+                  <span class="v8-pp-desc">Keep the round with ${esc(myTeamName)}</span>
+                </button>
+                <button type="button" id="passBtn" class="v8-pp-card pass${isPassSelected ? ' is-selected' : (isPlaySelected ? ' is-dimmed' : '')}" aria-label="Pass the round to ${esc(oppTeamName)}" ${playOrPassPending ? 'disabled' : ''}>
+                  <span class="v8-pp-emoji" aria-hidden="true">😏</span>
+                  <span class="v8-pp-name">PASS</span>
+                  <span class="v8-pp-tag">YOUR PROBLEM NOW</span>
+                  <span class="v8-pp-desc">Give ${esc(oppTeamName)} the round</span>
+                </button>
+              </div>
+              <div class="v8-pp-feedback${playOrPassPending ? ' show' : ''}" id="ppFeedback" role="status" aria-live="polite">
+                <strong id="ppFeedbackHeading">${esc(fbHeading)}</strong>
+                <small id="ppFeedbackDetail">${esc(fbDetail)}</small>
+              </div>`;
+            root.appendChild(ppBox);
+
             const sendChoice = choice => {
               if (playOrPassPending) return;
               playOrPassPending = true;
-              card.querySelector('#playBtn').disabled = true;
-              card.querySelector('#passBtn').disabled = true;
+              playOrPassChoice = choice;
+              if (navigator.vibrate) navigator.vibrate(25);
+              const playBtn = ppBox.querySelector('#playBtn');
+              const passBtn = ppBox.querySelector('#passBtn');
+              const fb = ppBox.querySelector('#ppFeedback');
+              if (playBtn) {
+                playBtn.disabled = true;
+                playBtn.classList.toggle('is-selected', choice === 'play');
+                playBtn.classList.toggle('is-dimmed', choice !== 'play');
+              }
+              if (passBtn) {
+                passBtn.disabled = true;
+                passBtn.classList.toggle('is-selected', choice === 'pass');
+                passBtn.classList.toggle('is-dimmed', choice !== 'pass');
+              }
+              if (fb) {
+                ppBox.querySelector('#ppFeedbackHeading').textContent = choice === 'play' ? 'SENDING PLAY…' : 'SENDING PASS…';
+                ppBox.querySelector('#ppFeedbackDetail').textContent = choice === 'play'
+                  ? `Confirming ${myTeamName} to take the round…`
+                  : `Confirming ${oppTeamName} to take the round…`;
+                fb.classList.add('show');
+              }
               send({ type: 'play_or_pass', choice });
               if (playOrPassTid) clearTimeout(playOrPassTid);
-              playOrPassTid = setTimeout(() => { playOrPassPending = false; render(); }, 3000);
+              playOrPassTid = setTimeout(() => { playOrPassPending = false; playOrPassChoice = null; render(); }, 3000);
             };
-            card.querySelector('#playBtn').onclick = () => sendChoice('play');
-            card.querySelector('#passBtn').onclick = () => sendChoice('pass');
+            ppBox.querySelector('#playBtn').onclick = () => sendChoice('play');
+            ppBox.querySelector('#passBtn').onclick = () => sendChoice('pass');
           } else {
             const isWinTeam = p.team === wTeam;
             const [pAnim, pEmoji, pSparks] = isWinTeam

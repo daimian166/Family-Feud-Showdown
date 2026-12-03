@@ -4,8 +4,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#020822" />
+  <meta name="theme-color" content="#07102f" />
   <title>Friends And Feud — Game Host</title>
+  <link rel="stylesheet" href="/setup-theme.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -984,6 +985,123 @@
     .login-hero p { max-width:340px; margin:0 auto; text-wrap:balance; }
     @media(max-width:390px){.login-hero{padding-top:44px;padding-bottom:26px}}
     .login-submit:disabled { opacity: .78; cursor: wait; }
+
+    /* Fast Money Host Control — mobile-first containment (prevents iPhone horizontal overflow) */
+    #fastMoneyHostCard,
+    #fmHostBody {
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    #fastMoneyHostCard .sec-title {
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      align-items: baseline;
+    }
+    #fastMoneyHostCard #fmHostTitle,
+    #fastMoneyHostCard #fmHostTotalBadge {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .fm-play-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      min-width: 0;
+    }
+    @media (min-width: 520px) {
+      .fm-play-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .fm-tally-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+    }
+    .fm-tally-row {
+      padding: 10px;
+      border-radius: 10px;
+      background: #030c2e;
+      border: 1px solid rgba(120, 175, 255, 0.3);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 7px;
+      min-width: 0;
+      width: 100%;
+    }
+    .fm-tally-q {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .fm-tally-key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+      min-width: 0;
+    }
+    .fm-tally-cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      min-width: 0;
+      width: 100%;
+    }
+    @media (min-width: 640px) {
+      .fm-tally-cols {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+    }
+    .fm-tally-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      min-width: 0;
+      width: 100%;
+    }
+    .fm-tally-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .fm-tally-who {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .fm-tally-guess {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fm-tally-match {
+      font-size: 10.5px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fm-tally-pts {
+      font-family: 'Oswald', sans-serif;
+      font-size: 14px;
+      padding: 4px 10px;
+      white-space: nowrap;
+      min-height: 38px;
+      flex-shrink: 0;
+    }
 
     /* iOS Safari: make the root / safe areas as dark as the app while rubber-banding. */
     :root { color-scheme: dark; }
@@ -2024,7 +2142,7 @@
                 <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase">LIVE ON TV &amp; PLAYER PHONES — ANSWERS HIDDEN</div>
                 <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;line-height:1.25">Question ${curIdx + 1}: ${esc(curPrompt?.prompt || '')}</div>
                 ${curKeyHtml}
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+                <div class="fm-play-grid">
                   <div style="padding:8px 10px;border-radius:8px;background:${fm.p1Locked ? 'rgba(34,229,139,0.16)' : (p1Off ? 'rgba(255,61,90,0.18)' : '#030c2e')};border:1px solid ${fm.p1Locked ? 'var(--green)' : (p1Off ? '#fb7185' : 'rgba(120,175,255,0.3)')};font-size:12px">
                     <div style="font-weight:800;color:var(--muted)">${isTie ? esc(state.teamNames[0]) + ' • ' : '1ST • '}${esc(p1Name)} ${p1Off ? '<span style="color:#fda4af">⚠ OFFLINE</span>' : ''}</div>
                     <div style="font-weight:800;color:${fm.p1Locked ? 'var(--green)' : 'var(--gold)'};margin-top:2px">${fm.p1Locked ? '✓ Locked: "' + esc(curPrompt?.p1Guess || '') + '"' : (p1Off ? 'Disconnected — waiting or sub' : '⏳ Typing...')}</div>
@@ -2079,19 +2197,19 @@
             fmBody.appendChild(hint);
 
             const list = document.createElement('div');
-            list.style.cssText = 'display:grid;gap:6px';
+            list.className = 'fm-tally-list';
             fm.prompts.forEach((pr, i) => {
               const row = document.createElement('div');
-              row.style.cssText = 'padding:8px 10px;border-radius:9px;background:#030c2e;border:1px solid rgba(120,175,255,0.3);display:grid;gap:6px';
+              row.className = 'fm-tally-row';
               const qLine = document.createElement('div');
-              qLine.style.cssText = 'font-size:12px;font-weight:800;color:var(--cyan)';
+              qLine.className = 'fm-tally-q';
               qLine.textContent = `Q${i + 1}: ${pr.prompt || ''}`;
               row.appendChild(qLine);
 
               const topArr = Array.isArray(pr.topAnswers) ? pr.topAnswers : [];
               if (topArr.length) {
                 const keyStrip = document.createElement('div');
-                keyStrip.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center';
+                keyStrip.className = 'fm-tally-key';
                 keyStrip.innerHTML = `<span style="font-size:10px;font-weight:800;letter-spacing:0.08em;color:var(--muted);text-transform:uppercase;margin-right:2px">Survey Key:</span>` +
                   topArr.map(a => {
                     const hit = a[0] === pr.p1Matched || a[0] === pr.p2Matched;
@@ -2102,19 +2220,22 @@
 
               const keySummaryText = topArr.length ? `\nSurvey Key: ${topArr.map(a => `${a[0]} (${a[1]})`).join(', ')}` : '';
               const cols = document.createElement('div');
-              cols.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
+              cols.className = 'fm-tally-cols';
               [
                 { slot: 1, who: (isTie ? state.teamNames[0] + ' • ' : '') + nameOf(pr.p1PlayerId, 'P1'), guess: pr.p1Guess, matched: pr.p1Matched, pts: pr.p1Points ?? 0, shown: step >= i * 3 + 3 },
                 { slot: 2, who: (isTie ? state.teamNames[1] + ' • ' : '') + nameOf(pr.p2PlayerId, 'P2'), guess: pr.p2Guess, matched: pr.p2Matched, pts: pr.p2Points ?? 0, shown: step >= fm.prompts.length * 3 + i * 3 + 3 }
               ].forEach(c => {
                 const box = document.createElement('div');
-                box.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:7px;background:${c.shown ? 'rgba(34,229,139,0.12)' : 'rgba(255,255,255,0.04)'};border:1px solid ${c.shown ? 'rgba(34,229,139,0.4)' : 'rgba(255,255,255,0.12)'}`;
-                const matchHint = c.matched ? `<div style="font-size:10px;color:var(--green);font-weight:700">✓ Matched: ${esc(c.matched)}</div>` : `<div style="font-size:10px;color:var(--muted)">No auto-match</div>`;
-                box.innerHTML = `<div style="min-width:0"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase">${esc(c.who)}</div><div style="font-size:13px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.guess || '—')}</div>${matchHint}</div>`;
+                box.className = 'fm-tally-box';
+                box.style.background = c.shown ? 'rgba(34,229,139,0.12)' : 'rgba(255,255,255,0.04)';
+                box.style.border = c.shown ? '1px solid rgba(34,229,139,0.4)' : '1px solid rgba(255,255,255,0.12)';
+                const matchHint = c.matched
+                  ? `<div class="fm-tally-match" style="color:var(--green)">✓ Matched: ${esc(c.matched)}</div>`
+                  : `<div class="fm-tally-match" style="color:var(--muted)">No auto-match</div>`;
+                box.innerHTML = `<div class="fm-tally-info"><div class="fm-tally-who">${esc(c.who)}</div><div class="fm-tally-guess">${esc(c.guess || '—')}</div>${matchHint}</div>`;
                 const ptsBtn = document.createElement('button');
                 ptsBtn.type = 'button';
-                ptsBtn.className = 'chip-btn';
-                ptsBtn.style.cssText = 'font-family:Oswald,sans-serif;font-size:14px;padding:4px 9px;white-space:nowrap;min-height:38px';
+                ptsBtn.className = 'chip-btn fm-tally-pts';
                 ptsBtn.title = 'Tap to override points';
                 ptsBtn.textContent = `${c.pts} pts ✎`;
                 ptsBtn.onclick = () => {

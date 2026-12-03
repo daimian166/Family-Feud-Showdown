@@ -1,0 +1,82 @@
+/* Friends And Feud — Shared Setup Background & Design Tokens
+   Used consistently across QR Role Selection, Player Setup (/play), and Host Login (/host). */
+
+:root {
+  color-scheme: dark;
+  --faf-setup-base: #060d29;
+  --faf-setup-gradient: radial-gradient(ellipse 95% 58% at 50% -8%, #204793 0%, #102858 39%, #070f2d 74%, #050a1e 100%);
+  --faf-setup-ink: #f9fbff;
+  --faf-setup-muted: #b0c0df;
+  --faf-setup-gold: #f6cb67;
+  --faf-setup-gold-light: #ffe6a0;
+  --faf-setup-card-bg: rgba(11, 23, 56, 0.78);
+  --faf-setup-card-border: rgba(110, 148, 220, 0.34);
+}
+
+html {
+  min-height: 100%;
+  background-color: var(--faf-setup-base);
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+body.faf-setup-bg,
+body:has(#roleChoiceCard:not(.hidden)),
+body:has(#loginCard:not(.hidden)),
+body:has(#loginSection:not(.hidden)) {
+  background: var(--faf-setup-gradient) !important;
+  background-color: var(--faf-setup-base) !important;
+  background-attachment: fixed !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+}
+
+body.faf-setup-bg::before,
+body:has(#roleChoiceCard:not(.hidden))::before,
+body:has(#loginCard:not(.hidden))::before,
+body:has(#loginSection:not(.hidden))::before {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.28;
+  background-image:
+    radial-gradient(circle at 50% 8%, rgba(143, 199, 255, 0.1), transparent 32%),
+    linear-gradient(135deg, transparent 48%, rgba(96, 152, 255, 0.06) 50%, transparent 52%);
+  background-size: 100% 100%, 82px 82px;
+}
+
+/* Shared decorative studio show-lights used on Role Selection */
+.faf-show-lights {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin-bottom: 19px;
+}
+.faf-show-lights span {
+  width: 5px;
+  height: 5px;
+  border-radius: 100px;
+  background: #f5ce7a;
+  opacity: 0.45;
+  box-shadow: 0 0 8px rgba(255, 213, 120, 0.55);
+}
+.faf-show-lights span:nth-child(4) {
+  width: 8px;
+  height: 8px;
+  opacity: 1;
+  box-shadow: 0 0 14px #ffd47b;
+  margin-top: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-entry,
+  .qr-choice,
+  .qr-choice .qr-symbol svg,
+  .qr-choice .qr-go {
+    animation: none !important;
+    transition: none !important;
+  }
+}
