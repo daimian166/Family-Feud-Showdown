@@ -5025,8 +5025,7 @@
                   <strong>PASS</strong>
                   <span class="choice-sub">${esc(state.teamNames[otherTeam])} takes the round</span>
                 </button>
-              </div>
-              <div class="v8-role-note">Only <b>${esc(decider.name)}</b>, the authorized Face-Off winner, can make this choice. Your teammates see a waiting state.</div>`;
+              </div>`;
             root.appendChild(card);
             const sendChoice = choice => {
               if (playOrPassPending) return;
