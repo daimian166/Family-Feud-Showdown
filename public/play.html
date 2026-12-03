@@ -4336,21 +4336,13 @@
           </div>`;
       }
 
-      function renderV8AnswerForm(container, { label = 'YOUR ANSWER', placeholder = 'Type your answer...', btnText = 'Submit Answer →', blueBtn = false, showRevealedHint = true, onSubmit }) {
+      function renderV8AnswerForm(container, { label = 'YOUR ANSWER', placeholder = 'Type your answer...', btnText = 'Submit Answer →', blueBtn = false, onSubmit }) {
         const form = document.createElement('form');
         form.className = 'v8-ans-form';
-        const r = state?.round;
-        const revealedNames = showRevealedHint && r && Array.isArray(r.answers)
-          ? r.answers.filter(a => a.revealed && a.text).map(a => a.text)
-          : [];
-        const hintHtml = revealedNames.length
-          ? `<div class="v8-ans-hint">Already revealed: ${esc(revealedNames.join(', '))}. Try something else.</div>`
-          : '';
         form.innerHTML = `
           ${label ? `<label class="v8-ans-label" for="ansInput">${esc(label)}</label>` : ''}
           <input class="v8-ans-input" id="ansInput" maxlength="90" autocomplete="off" placeholder="${esc(placeholder)}" required />
           <button class="v8-ans-submit ${blueBtn ? 'blue-submit' : ''}" type="submit" id="v8SubmitBtn">${esc(btnText)}</button>
-          ${hintHtml}
         `;
         let submittedOnce = false;
         form.onsubmit = e => {
