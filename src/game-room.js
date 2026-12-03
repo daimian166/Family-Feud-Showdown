@@ -2495,7 +2495,7 @@ export class GameRoom extends DurableObject {
         return;
       }
       player.lastWingGifAt = now;
-      await this.persist();
+      this.saveRoom();
       this.broadcastFX('wing_gif', { team: player.team, playerId: player.id, playerName: player.name, gifUrl: safeGif, durationMs: 5000 });
     }
   }
