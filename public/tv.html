@@ -2724,14 +2724,27 @@
       min-height: 0;
     }
     .v8-join-panel {
-      padding: clamp(12px, 1.25vw, 22px);
+      padding: clamp(14px, 1.4vw, 24px);
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      justify-content: center;
+      gap: clamp(10px, 1.35vh, 17px);
       text-align: center;
       min-height: 0;
+    }
+    .v8-join-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .v8-join-sub {
+      font-size: clamp(11px, 0.9vw, 15px);
+      line-height: 1.35;
+      color: #c5d5f0;
+      max-width: 320px;
+      margin: 2px 0 0;
     }
     .v8-join-title {
       font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
@@ -3135,7 +3148,6 @@
           <div>
             <div class="v8-eyebrow">WELCOME TO THE SHOW</div>
             <div class="v8-stage-title">The stage is <em>set.</em></div>
-            <p>Grab your phone, pick your side, and get ready to feud.</p>
           </div>
           <div class="v8-ready-counter">
             <strong id="lobbyReadyNumber">0 / 0</strong>
@@ -3145,8 +3157,11 @@
 
         <div class="v8-lobby-layout">
           <section class="v8-panel v8-join-panel" aria-label="Play Along">
-            <div class="v8-eyebrow">PLAY ALONG</div>
-            <div class="v8-join-title">Scan to join</div>
+            <div class="v8-join-head">
+              <div class="v8-eyebrow">PLAY ALONG</div>
+              <p class="v8-join-sub">Grab your phone, pick your side, and get ready to feud.</p>
+              <div class="v8-join-title" style="margin-top:4px">Scan to join</div>
+            </div>
             <div class="v8-qr-box" id="qrBox">
               <div class="qr-card" id="qrContainer">Loading QR...</div>
               <div class="qr-hidden-shield" id="qrHiddenShield" title="Click to reveal QR &amp; Room Code">
