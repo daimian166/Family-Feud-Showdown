@@ -1706,6 +1706,541 @@
     .on-gold-fire {
       border-color: #ffd700 !important;
     }
+
+    /* ===== PLAYER UI v8 — MOBILE-FIRST IPHONE OVERHAUL ===== */
+    :root { color-scheme: dark; }
+    html { background-color: #050b24; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+    body {
+      background: radial-gradient(ellipse at 50% -8%, #113a81 0%, #071a49 30%, #050b24 77%);
+      background-color: #050b24;
+      min-height: 100dvh;
+      overscroll-behavior-y: none;
+    }
+    body.v8-has-nav .shell {
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+
+    /* Player Identity & Round/Phase Strip */
+    .v8-player-strip {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid #365e9c;
+      background: linear-gradient(160deg, #09183c, #060e2a);
+      border-radius: 16px;
+      padding: 11px 13px;
+    }
+    .v8-identity {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+    }
+    .v8-my-av {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border-radius: 50%;
+      border: 2px solid #7dc2ff;
+      background: #203d75;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      overflow: hidden;
+    }
+    .v8-my-av img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+    .v8-my-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .v8-my-sub {
+      font-size: 10px;
+      font-weight: 800;
+      color: #9cbde9;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .phase-pills {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-width: 0;
+      max-width: 185px;
+      flex-shrink: 0;
+    }
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 27px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.045em;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .round-pill { background: #102953; border: 1px solid #416ca7; color: #b7d8ff; }
+    .mode-pill { background: #2b2334; border: 1px solid #9a773b; color: #ffda8c; }
+    @media (max-width: 350px) {
+      .phase-pills { max-width: 116px; }
+      .phase-pill { padding: 4px 7px; font-size: 9px; min-height: 24px; }
+    }
+
+    /* Turn Order & Fixed Left(Blue)/Right(Gold) Spotlight Card */
+    .v8-order-card {
+      border: 1px solid #4a81d0;
+      background: linear-gradient(150deg, #0c214d, #071331);
+      border-radius: 16px;
+      padding: 13px;
+    }
+    .order-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .order-heading {
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      font-weight: 800;
+      color: #9ad6ef;
+      text-transform: uppercase;
+    }
+    .order-mode-tag {
+      font-size: 10px;
+      color: #9bd8ff;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .order-rows {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .order-person {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px;
+      min-height: 112px;
+      justify-content: space-between;
+      align-items: stretch;
+      border-radius: 12px;
+      border: 1.5px solid #385b92;
+      min-width: 0;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .order-person.team-blue { background: #0c2250; border-color: #417dd3; }
+    .order-person.team-gold { background: #2d2236; border-color: #bc9249; }
+    .order-person.team-blue.is-active { border-color: #55d6aa; background: #103b48; box-shadow: inset 0 0 0 1px rgba(75,201,165,0.22); }
+    .order-person.team-gold.is-active { border-color: #f8c56c; background: #3d2a32; box-shadow: inset 0 0 0 1px rgba(248,197,108,0.22); }
+    .order-team-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .team-blue .order-team-head { color: #93c7ff; }
+    .team-gold .order-team-head { color: #ffda89; }
+    .order-team-dot { width: 7px; height: 7px; flex: none; background: currentColor; border-radius: 50%; }
+    .order-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .order-av {
+      width: 35px;
+      height: 35px;
+      flex: 0 0 35px;
+      border-radius: 50%;
+      border: 2px solid #74b9ff;
+      background: #214781;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      overflow: hidden;
+    }
+    .order-person.team-gold .order-av { border-color: #fac66b; background: #62471c; }
+    .order-av img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+    .order-main-txt { min-width: 0; flex: 1; }
+    .order-main-txt strong {
+      font-size: 13.5px;
+      line-height: 1.25;
+      color: #fff;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .captain-label {
+      display: inline-flex;
+      gap: 3px;
+      align-items: center;
+      margin-top: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.025em;
+      color: #f5cc73;
+    }
+    .order-status {
+      display: block;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.025em;
+      line-height: 1.25;
+      color: #afc7e7;
+    }
+    .order-person.is-active .order-status { color: #77e5b3; }
+    .order-person.team-gold.is-active .order-status { color: #ffdb94; }
+    .role-foot {
+      border-top: 1px solid rgba(255,255,255,0.1);
+      margin-top: 2px;
+      padding-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .role-foot:empty { display: none; }
+    .steal-decider {
+      display: inline-flex;
+      background: rgba(255, 219, 128, 0.2);
+      color: #ffe29d;
+      border: 1px solid rgba(245, 195, 94, 0.65);
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .team-captain-note { font-size: 9px; color: #d2b98a; line-height: 1.3; }
+    .order-person.team-blue .team-captain-note { color: #a7cbf3; }
+
+    /* 3-slot On Deck rail (no horizontal scroll) + Collapsible Full Lineup */
+    .queue-label {
+      color: #a2b6d6;
+      font-size: 10px;
+      font-weight: 800;
+      margin-top: 11px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+    .queue-rail {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 7px;
+      margin-top: 8px;
+      min-width: 0;
+    }
+    .queue-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      min-height: 44px;
+      border: 1px solid #395784;
+      background: #0b1b3b;
+      padding: 6px 4px;
+      border-radius: 10px;
+      gap: 2px;
+      font-size: 11px;
+      text-align: center;
+    }
+    .queue-item.me { border-color: #e5b85c; background: rgba(245, 158, 11, 0.14); }
+    .queue-position { font-size: 10px; color: #ffe19d; font-weight: 800; }
+    .queue-name {
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: #eef4ff;
+      font-weight: 700;
+    }
+    .lineup-details { border-top: 1px solid #243d64; margin-top: 10px; padding-top: 5px; }
+    .lineup-details summary {
+      font-size: 12px;
+      color: #adc9ee;
+      cursor: pointer;
+      font-weight: 700;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 40px;
+      padding: 3px 1px;
+      gap: 8px;
+    }
+    .lineup-details summary::-webkit-details-marker { display: none; }
+    .lineup-details summary .remaining { color: #7f9bbb; font-size: 11px; font-weight: 600; margin-left: auto; }
+    .lineup-details summary::after { content: '›'; font-size: 20px; color: #8badda; transition: transform 0.15s ease; }
+    .lineup-details[open] summary::after { transform: rotate(90deg); }
+    .lineup-full { display: grid; gap: 6px; padding: 6px 0 2px; }
+    .lineup-line {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: #0a1835;
+      border: 1px solid #2d4977;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .lineup-line.me { border-color: #d9b659; }
+    .lineup-pos { color: #f4cf75; font-weight: 900; min-width: 22px; }
+    .lineup-av { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 14px; background: #142c5c; }
+    .lineup-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+    .lineup-who { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lineup-hint { font-size: 11px; color: #9fbce4; white-space: nowrap; }
+
+    /* Animated Center Gameplay Card */
+    .v8-game-card {
+      border: 1.5px solid #dcae53;
+      box-shadow: 0 0 0 1px rgba(220, 174, 83, 0.2), 0 8px 30px rgba(0, 0, 0, 0.4);
+      background: radial-gradient(ellipse at 50% 0%, #142c61 0%, #081334 67%, #070f28);
+      border-radius: 19px;
+      padding: 19px 16px;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 11px;
+      position: relative;
+      overflow: hidden;
+    }
+    .v8-eyebrow {
+      font-size: 11px;
+      color: #ffd37a;
+      letter-spacing: 0.12em;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .v8-game-card h1 {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin: 0;
+      letter-spacing: -0.025em;
+      color: #fff;
+    }
+    .v8-game-card > p {
+      margin: 0;
+      color: #bbcae6;
+      font-size: 14px;
+      max-width: 300px;
+      line-height: 1.45;
+    }
+    .v8-waiting-box {
+      background: #202643;
+      border: 1px solid #635d72;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 330px;
+      padding: 12px 13px;
+      text-align: center;
+    }
+    .v8-waiting-box strong { display: block; font-size: 14.5px; color: #fff; margin-bottom: 2px; }
+    .v8-waiting-box span { color: #c9cce2; font-size: 13px; }
+    .animated-dots::after { content: ''; animation: v8dots 1.5s steps(4, end) infinite; }
+    @keyframes v8dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+    .emoji-stage {
+      position: relative;
+      width: 112px;
+      height: 98px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto;
+      isolation: isolate;
+    }
+    .emoji-stage::before {
+      content: "";
+      position: absolute;
+      inset: 8px 16px;
+      background: radial-gradient(circle, rgba(57, 112, 188, 0.38), transparent 68%);
+      border-radius: 50%;
+      filter: blur(9px);
+    }
+    .emoji-actor {
+      position: relative;
+      font-size: 62px;
+      line-height: 1;
+      display: block;
+      filter: drop-shadow(0 9px 9px rgba(0, 0, 0, 0.45));
+      animation: v8-arrive 0.5s cubic-bezier(0.17, 1.4, 0.35, 1) both;
+    }
+    .emoji-stage.turtle .emoji-actor { animation: v8-arrive 0.5s cubic-bezier(0.17, 1.4, 0.35, 1) both, v8-turtle 1.1s ease 0.6s 2; }
+    .emoji-stage.speed .emoji-actor { animation: v8-arrive 0.4s both, v8-speed 0.4s ease 0.45s 2; }
+    .emoji-stage.eyes .emoji-actor { animation: v8-arrive 0.4s both, v8-eyes 1.3s ease 0.5s 2; }
+    .emoji-stage.celebrate .emoji-actor { animation: v8-arrive 0.4s both, v8-celebrate 0.55s ease 0.5s 3; }
+    .emoji-stage.steal .emoji-actor { animation: v8-arrive 0.4s both, v8-steal 0.5s ease 0.5s 2; }
+    .emoji-stage .spark { position: absolute; font-size: 21px; opacity: 0; pointer-events: none; }
+    .emoji-stage.celebrate .spark,
+    .emoji-stage.speed .spark,
+    .emoji-stage.steal .spark { animation: v8-spark 1.1s ease-out 0.55s both; }
+    .emoji-stage .spark.one { top: 10px; left: 2px; --dx: -20px; --dy: -20px; }
+    .emoji-stage .spark.two { top: 4px; right: 1px; --dx: 20px; --dy: -24px; animation-delay: 0.72s; }
+    .emoji-stage .spark.three { bottom: 4px; right: 9px; --dx: 24px; --dy: 20px; animation-delay: 0.85s; }
+    @keyframes v8-arrive { 0% { transform: translateY(16px) scale(0.5); opacity: 0; } 70% { transform: translateY(-5px) scale(1.08); opacity: 1; } 100% { transform: none; opacity: 1; } }
+    @keyframes v8-turtle { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-10deg); } 70% { transform: rotate(8deg); } }
+    @keyframes v8-speed { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16) rotate(-8deg); } }
+    @keyframes v8-eyes { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-9px); } 70% { transform: translateX(9px); } }
+    @keyframes v8-celebrate { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-15px) rotate(9deg); } }
+    @keyframes v8-steal { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
+    @keyframes v8-spark { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(35deg) scale(1.15); } }
+
+    /* Play or Pass Decision Cards */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      margin: 8px 0 4px;
+    }
+    .choice {
+      border-radius: 15px;
+      min-width: 0;
+      min-height: 128px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 9px;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .choice:active { transform: scale(0.97); }
+    .choice:disabled { opacity: 0.55; cursor: wait; }
+    .choice.play { background: linear-gradient(160deg, #1f965d, #076740); border: 1.5px solid #5cf1aa; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
+    .choice.pass { background: linear-gradient(160deg, #294caa, #17295d); border: 1.5px solid #8caeff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); }
+    .choice-icon { font-size: 26px; line-height: 1; }
+    .choice strong { font-size: 23px; font-weight: 900; letter-spacing: 0.035em; font-family: 'Oswald', sans-serif; }
+    .choice span.choice-sub { font-size: 11.5px; line-height: 1.35; color: rgba(242, 248, 255, 0.9); max-width: 135px; }
+    .v8-role-note {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #102343;
+      border: 1px solid #425f86;
+      color: #acc6e7;
+      font-size: 12px;
+      width: 100%;
+      max-width: 330px;
+      text-align: center;
+    }
+    .v8-role-note b { color: #fff; }
+
+    /* Prominent Full-Width TV GIF Button in Crowd Reactions */
+    .tv-gif-btn {
+      background: #272347;
+      border: 1.5px solid #a17aca;
+      color: #f7e4ff;
+      padding: 11px 12px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 800;
+      width: 100%;
+      margin-top: 9px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .tv-gif-btn:active { transform: scale(0.98); }
+
+    /* Huddle Steal Highlight */
+    .team-chat-card.huddle-live {
+      border-color: #eac167;
+      box-shadow: 0 0 20px rgba(234, 193, 103, 0.18);
+    }
+    .team-chat-card.huddle-live .team-chat-pill {
+      background: #173b35;
+      border-color: #427965;
+      color: #8dffd5;
+    }
+
+    /* Floating Crowd Emoji */
+    .v8-float-emoji {
+      position: fixed;
+      z-index: 95;
+      pointer-events: none;
+      font-size: 36px;
+      left: var(--x);
+      top: var(--y);
+      animation: v8-float-up 1.1s ease-out forwards;
+    }
+    @keyframes v8-float-up { to { transform: translateY(-105px) rotate(12deg); opacity: 0; } }
+
+    /* Fixed Bottom Quick-Jump Nav (Safe-Area Aware) */
+    .v8-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      padding: 9px 12px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(7, 19, 46, 0.96);
+      border-top: 1px solid #284774;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      backdrop-filter: blur(12px);
+    }
+    .v8-bottom-nav > button {
+      border: 1px solid #385781;
+      border-radius: 11px;
+      color: #e4efff;
+      background: #102247;
+      padding: 10px 12px;
+      font-weight: 800;
+      font-size: 13px;
+      min-height: 44px;
+      flex: 1;
+      max-width: 150px;
+      cursor: pointer;
+    }
+    .v8-bottom-nav > button.active {
+      background: #173d78;
+      border-color: #558ed0;
+      color: #ffe08a;
+    }
+    .v8-bottom-nav > button:active { transform: scale(0.97); }
+
+    @media (max-width: 350px) {
+      .order-person { padding: 8px; }
+      .order-main { gap: 5px; }
+      .order-main-txt strong { font-size: 12px; }
+      .choice { min-height: 114px; }
+      .choice strong { font-size: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .emoji-stage .emoji-actor,
+      .emoji-stage .spark,
+      .v8-float-emoji { animation: none !important; }
+      .emoji-stage .spark { display: none !important; }
+    }
   </style>
 </head>
 
@@ -1794,11 +2329,41 @@
 
     <!-- CONTROLLER -->
     <section id="controllerSection" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+      <!-- v8 Player Identity + Round/Phase Pills -->
+      <div class="v8-player-strip hidden" id="v8PlayerStrip">
+        <div class="v8-identity">
+          <div class="v8-my-av" id="v8MyAvatar">😎</div>
+          <div style="min-width:0">
+            <div class="v8-my-name" id="v8MyName">Player</div>
+            <div class="v8-my-sub" id="v8MyTeam">TEAM BLUE</div>
+          </div>
+        </div>
+        <div class="phase-pills" id="v8PhasePills" aria-label="Round and phase">
+          <span class="phase-pill round-pill" id="v8RoundPill">ROUND 1/8</span>
+          <span class="phase-pill mode-pill" id="v8ModePill">LOBBY</span>
+        </div>
+      </div>
+
       <div class="score-pill">
         <div><span id="pBlueName">BLUE</span><strong id="pBlueScore">0</strong></div>
         <div class="bank">BANK<strong id="pBank">0</strong></div>
         <div><span id="pGoldName">GOLD</span><strong id="pGoldScore">0</strong></div>
       </div>
+
+      <!-- v8 Fixed Left(Blue) / Right(Gold) Team Spotlight + 3-Slot On Deck + Collapsible Full Turn Order -->
+      <section class="v8-order-card hidden" id="v8OrderCard" aria-label="Turn order">
+        <div class="order-summary">
+          <span class="order-heading">TURN ORDER · <span id="v8OrderPhaseText">FACE-OFF</span></span>
+          <span class="order-mode-tag" id="v8TurnMode">CURRENT PLAY</span>
+        </div>
+        <div class="order-rows" id="v8TurnLeaders"></div>
+        <div class="queue-label" id="v8QueueLabel">ON DECK</div>
+        <div class="queue-rail" id="v8TurnQueue" aria-label="Next three players in turn order"></div>
+        <details class="lineup-details" id="v8LineupDetails">
+          <summary><span>View full turn order</span><span class="remaining" id="v8LineupRemaining"></span></summary>
+          <div class="lineup-full" id="v8LineupFull"></div>
+        </details>
+      </section>
 
       <div id="turnSpotlightBar" class="turn-spotlight hidden"></div>
 
@@ -1885,7 +2450,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase">
             Crowd Reactions</div>
-          <button type="button" class="mini-btn subtle hidden" id="wingGifToggleBtn" style="padding:4px 10px;font-size:11px;font-weight:800;color:var(--neon-gold);border-color:rgba(255,212,92,0.5)">🎬 Play TV GIF</button>
+          <span style="font-size:11px;color:var(--muted)">Tap to react</span>
         </div>
         <div class="react-grid" id="reactRow">
           <button type="button" class="react-btn" data-emoji="👏">👏</button>
@@ -1896,6 +2461,7 @@
           <button type="button" class="react-btn" data-emoji="💯">💯</button>
           <button type="button" class="react-btn" data-emoji="🍆">🍆</button>
         </div>
+        <button type="button" class="tv-gif-btn hidden" id="wingGifToggleBtn">📺 TV GIF · Crown Reaction</button>
         <div class="gif-drawer hidden" id="wingGifDrawer" style="margin-top:10px;margin-bottom:0">
           <div class="gif-search-row">
             <input type="text" id="wingGifSearchInput" placeholder="Search GIPHY..." autocomplete="off" />
@@ -1914,6 +2480,12 @@
       </div>
     </section>
   </div>
+
+  <nav class="v8-bottom-nav hidden" id="playerBottomNav" aria-label="Player navigation">
+    <button type="button" id="v8NavGame" class="active">Game</button>
+    <button type="button" id="v8NavOrder">Turn Order</button>
+    <button type="button" id="v8NavHuddle">Huddle</button>
+  </nav>
 
   <div class="toast" id="toast"></div>
 
@@ -2303,6 +2875,8 @@
         teamChatMessages = [];
         renderTeamChatLog();
         $('teamChatCard')?.classList.add('hidden');
+        $('playerBottomNav')?.classList.add('hidden');
+        document.body.classList.remove('v8-has-nav');
         selectedPhoto = '';
         if (clearToken) {
           myToken = '';
@@ -3246,9 +3820,9 @@
       }
 
       function canShowTeamChat(p) {
-        if (!state || !p) return false;
+        if (!state || !p || (p.team !== 0 && p.team !== 1)) return false;
         if (state.phase === 'MAIN_ROUND') return state.controlTeam !== null && p.team !== state.controlTeam;
-        if (state.phase === 'STEAL') return true;
+        if (state.phase === 'STEAL') return state.controlTeam !== null && p.team !== state.controlTeam;
         if (state.phase === 'PLAY_OR_PASS') return state.faceoff && state.faceoff.winnerTeam !== null && p.team !== state.faceoff.winnerTeam;
         if (state.phase === 'FAST_MONEY_PICK' || state.phase === 'FAST_MONEY_PLAY') {
           if (!state.fastMoney) return false;
@@ -3265,6 +3839,8 @@
         if (!card) return;
         const visible = canShowTeamChat(p);
         card.classList.toggle('hidden', !visible);
+        const isLiveSteal = visible && state.phase === 'STEAL';
+        card.classList.toggle('huddle-live', isLiveSteal);
         if (!visible) {
           if (gifDrawerOpen) {
             gifDrawerOpen = false;
@@ -3276,9 +3852,8 @@
         const badge = $('teamChatBadge');
         if (badge) {
           const tName = state.teamNames?.[p.team] || (p.team === 0 ? 'Team Blue' : 'Team Gold');
-          const stealTeam = state.controlTeam === 0 ? 1 : 0;
-          if (state.phase === 'MAIN_ROUND') badge.textContent = `Plan Steal • ${tName}`;
-          else if (state.phase === 'STEAL' && p.team === stealTeam) badge.textContent = `Steal Huddle • ${tName}`;
+          if (isLiveSteal) badge.textContent = `● HUDDLE OPEN`;
+          else if (state.phase === 'MAIN_ROUND') badge.textContent = `Plan Steal • ${tName}`;
           else badge.textContent = `Private • ${tName}`;
         }
       }
@@ -3494,9 +4069,344 @@
         });
       }
 
+      let buzzPending = false;
+      let buzzPendingTid = null;
+      let playOrPassPending = false;
+      let playOrPassTid = null;
+      const v8QuipIdx = {};
+
+      function v8Quip(key, pool) {
+        if (!pool || !pool.length) return ['Let\'s go!', 'You\'ve got this.'];
+        const seed = (state?.roundIndex || 0) + (state?.strikes || 0) + (v8QuipIdx[key] || 0);
+        return pool[Math.abs(seed) % pool.length];
+      }
+
+      function v8EmojiStage(type, emoji, sparks = ['✨', '⚡', '💫']) {
+        return `<div class="emoji-stage ${type}" aria-hidden="true"><span class="spark one">${sparks[0]}</span><span class="emoji-actor">${emoji}</span><span class="spark two">${sparks[1]}</span><span class="spark three">${sparks[2]}</span></div>`;
+      }
+
+      function v8PhaseShort(ph) {
+        if (ph === 'FACEOFF' || ph === 'ROUND_INTRO') return 'FACE-OFF';
+        if (ph === 'PLAY_OR_PASS') return 'PLAY / PASS';
+        if (ph === 'MAIN_ROUND') return 'MAIN ROUND';
+        if (ph === 'STEAL') return 'STEAL';
+        if (ph === 'ROUND_END') return 'ROUND END';
+        if (ph === 'SHOW_INTRO') return 'INTRO';
+        if (ph && ph.startsWith('FAST_MONEY')) return 'FAST MONEY';
+        if (ph === 'GAME_OVER') return 'FINAL';
+        return 'LOBBY';
+      }
+
+      function renderV8IdentityAndOrder(viewer) {
+        const strip = $('v8PlayerStrip');
+        const orderCard = $('v8OrderCard');
+        const nav = $('playerBottomNav');
+        if (!state || !viewer) return;
+
+        const isSpec = viewer.team !== 0 && viewer.team !== 1;
+        const ph = state.phase;
+        const showOrder = !isSpec && ['FACEOFF', 'ROUND_INTRO', 'PLAY_OR_PASS', 'MAIN_ROUND', 'STEAL', 'ROUND_END'].includes(ph);
+
+        // 1) Player Identity & Round/Phase Strip
+        if (strip) {
+          strip.classList.remove('hidden');
+          const avEl = $('v8MyAvatar');
+          if (avEl) {
+            const ft = fireTier(viewer);
+            avEl.classList.toggle('on-fire', ft === 1);
+            avEl.classList.toggle('on-blue-fire', ft === 2);
+            avEl.classList.toggle('on-gold-fire', ft === 3);
+            const avKey = `${viewer.photo || ''}|${viewer.avatar || '😎'}`;
+            if (avEl.dataset.avkey !== avKey) {
+              avEl.dataset.avkey = avKey;
+              avEl.innerHTML = viewer.photo ? `<img src="${viewer.photo}" alt="" />` : esc(viewer.avatar || '😎');
+            }
+          }
+          $('v8MyName').textContent = viewer.name || 'Player';
+          $('v8MyTeam').textContent = isSpec
+            ? 'SPECTATOR'
+            : `${(state.teamNames?.[viewer.team] || (viewer.team === 0 ? 'TEAM BLUE' : 'TEAM GOLD')).toUpperCase()}${viewer.isVip ? ' · CAPTAIN' : ''}`;
+          const rPill = $('v8RoundPill');
+          const mPill = $('v8ModePill');
+          if (rPill) {
+            rPill.textContent = (ph === 'LOBBY' || ph === 'SHOW_INTRO')
+              ? 'PRE-SHOW'
+              : (ph === 'GAME_OVER' ? 'FINAL' : (ph.startsWith('FAST_MONEY') ? 'BONUS' : `ROUND ${state.roundIndex + 1}/${state.totalRounds}`));
+          }
+          if (mPill) mPill.textContent = v8PhaseShort(ph);
+        }
+
+        // 2) Bottom Quick-Jump Nav
+        const showNav = !isSpec && ph !== 'LOBBY' && ph !== 'SHOW_INTRO';
+        if (nav) nav.classList.toggle('hidden', !showNav);
+        document.body.classList.toggle('v8-has-nav', showNav);
+
+        // 3) Fixed Left (Team 0 / Blue) & Right (Team 1 / Gold) Spotlight + 3-slot On Deck + Collapsible Full Turn Order
+        if (!orderCard) return;
+        orderCard.classList.toggle('hidden', !showOrder);
+        if (showOrder) {
+          $('turnSpotlightBar')?.classList.add('hidden');
+          $('teamRosterCard')?.classList.add('hidden');
+        } else if (!isSpec) {
+          if ($('v8OrderCard')?.classList.contains('hidden')) {
+          $('teamRosterCard')?.classList.remove('hidden');
+        }
+        }
+        if (!showOrder) return;
+
+        const rosterOf = t => (state.players || []).filter(pl => pl.team === t);
+        const activeRosterOf = t => rosterOf(t).filter(pl => pl.connected);
+        const captainOf = t => rosterOf(t).find(pl => pl.isVip) || null;
+        const named = pl => pl ? (pl.name + (pl.id === viewer.id ? ' (You)' : '')) : 'Waiting...';
+
+        const activePl = playerById(state.activePlayerId);
+        const foPair0 = playerById(state.faceoff?.pair?.[0]);
+        const foPair1 = playerById(state.faceoff?.pair?.[1]);
+        let bluePl = foPair0 || activeRosterOf(0)[0] || rosterOf(0)[0] || null;
+        let goldPl = foPair1 || activeRosterOf(1)[0] || rosterOf(1)[0] || null;
+        let blueStatus = '';
+        let goldStatus = '';
+        let activeTeam = null;
+        let stealTeam = null;
+        let modeTxt = v8PhaseShort(ph);
+
+        if (ph === 'STEAL') {
+          stealTeam = state.controlTeam === 0 ? 1 : 0;
+          const decider = activePl && activePl.team === stealTeam ? activePl : (activeRosterOf(stealTeam)[0] || rosterOf(stealTeam)[0]);
+          if (stealTeam === 0) {
+            bluePl = decider;
+            blueStatus = '3 STRIKES · STEAL CHANCE';
+            goldStatus = '3 STRIKES · LOST CONTROL';
+          } else {
+            goldPl = decider;
+            goldStatus = '3 STRIKES · STEAL CHANCE';
+            blueStatus = '3 STRIKES · LOST CONTROL';
+          }
+          activeTeam = stealTeam;
+          modeTxt = `STEAL · ${(state.teamNames?.[stealTeam] || '').toUpperCase()}`;
+        } else if (ph === 'PLAY_OR_PASS') {
+          const wTeam = state.faceoff?.winnerTeam;
+          const wPl = playerById(state.faceoff?.winnerPlayerId || state.activePlayerId);
+          if (wTeam === 0) {
+            if (wPl) bluePl = wPl;
+            blueStatus = 'FACE-OFF WINNER · DECIDING';
+            goldStatus = 'WAITING FOR CHOICE';
+            activeTeam = 0;
+          } else if (wTeam === 1) {
+            if (wPl) goldPl = wPl;
+            goldStatus = 'FACE-OFF WINNER · DECIDING';
+            blueStatus = 'WAITING FOR CHOICE';
+            activeTeam = 1;
+          }
+          modeTxt = 'PLAY OR PASS';
+        } else if (ph === 'MAIN_ROUND') {
+          const cTeam = state.controlTeam;
+          if (cTeam === 0) {
+            if (activePl && activePl.team === 0) bluePl = activePl;
+            blueStatus = state.pendingGuess ? 'HOST REVIEW' : 'ANSWERING NOW';
+            goldStatus = `STEAL IF 3 STRIKES (${state.strikes}/3)`;
+            activeTeam = 0;
+          } else {
+            if (activePl && activePl.team === 1) goldPl = activePl;
+            goldStatus = state.pendingGuess ? 'HOST REVIEW' : 'ANSWERING NOW';
+            blueStatus = `STEAL IF 3 STRIKES (${state.strikes}/3)`;
+            activeTeam = 1;
+          }
+          modeTxt = `${(state.teamNames?.[cTeam] || '').toUpperCase()} PLAYS`;
+        } else if (ph === 'FACEOFF' || ph === 'ROUND_INTRO') {
+          const buzzId = state.faceoff?.buzzedPlayerId;
+          const secondId = state.faceoff?.secondChancePlayerId;
+          if (state.pendingGuess) {
+            const pt = state.pendingGuess.playerTeam;
+            blueStatus = pt === 0 ? 'HOST REVIEW' : 'WAITING';
+            goldStatus = pt === 1 ? 'HOST REVIEW' : 'WAITING';
+            activeTeam = pt;
+            modeTxt = 'HOST JUDGING';
+          } else if (buzzId) {
+            const bTeam = bluePl?.id === buzzId ? 0 : (goldPl?.id === buzzId ? 1 : null);
+            blueStatus = bTeam === 0 ? 'BUZZED FIRST' : 'REBOUND IF MISS';
+            goldStatus = bTeam === 1 ? 'BUZZED FIRST' : 'REBOUND IF MISS';
+            activeTeam = bTeam;
+            modeTxt = 'FACE-OFF';
+          } else if (secondId) {
+            const sTeam = bluePl?.id === secondId ? 0 : (goldPl?.id === secondId ? 1 : null);
+            blueStatus = sTeam === 0 ? 'REBOUND NOW' : 'MISSED';
+            goldStatus = sTeam === 1 ? 'REBOUND NOW' : 'MISSED';
+            activeTeam = sTeam;
+            modeTxt = 'REBOUND';
+          } else {
+            blueStatus = buzzPending && viewer.team === 0 ? 'BUZZ SENT · WAITING' : 'AT THE BUZZER';
+            goldStatus = buzzPending && viewer.team === 1 ? 'BUZZ SENT · WAITING' : 'AT THE BUZZER';
+            modeTxt = buzzPending ? 'BUZZER PENDING' : 'BUZZERS OPEN';
+          }
+        } else if (ph === 'ROUND_END') {
+          const aw = state.round?.awardedTo;
+          blueStatus = aw === 0 ? `WON ROUND (+${state.round?.awardedPoints || 0})` : 'ROUND COMPLETE';
+          goldStatus = aw === 1 ? `WON ROUND (+${state.round?.awardedPoints || 0})` : 'ROUND COMPLETE';
+          activeTeam = aw;
+          modeTxt = 'ROUND COMPLETE';
+        }
+
+        const oKey = JSON.stringify([
+          ph, state.roundIndex, state.controlTeam, state.strikes, state.activePlayerId, state.onDeckPlayerId,
+          state.pendingGuess?.timestamp || '', buzzPending ? 1 : 0, state.teamNames,
+          bluePl?.id, bluePl?.photo, bluePl?.stats?.streak, blueStatus,
+          goldPl?.id, goldPl?.photo, goldPl?.stats?.streak, goldStatus,
+          state.players.map(x => [x.id, x.name, x.team, x.isVip, x.connected, x.stats?.points || 0, x.stats?.streak || 0])
+        ]);
+        if (orderCard.dataset.okey === oKey) return;
+        orderCard.dataset.okey = oKey;
+
+        $('v8OrderPhaseText').textContent = v8PhaseShort(ph);
+        $('v8TurnMode').textContent = modeTxt;
+
+        const renderSpotCard = (team, person, statusTxt, isAct, isStealDecider) => {
+          const css = team === 0 ? 'team-blue' : 'team-gold';
+          const tTitle = esc((state.teamNames?.[team] || (team === 0 ? 'TEAM BLUE' : 'TEAM GOLD')).toUpperCase());
+          const capt = captainOf(team);
+          const isPermCapt = !!person?.isVip;
+          const avInner = person
+            ? (person.photo ? `<img src="${person.photo}" alt="" />` : esc(person.avatar || '😎'))
+            : '🎤';
+          const footParts = [];
+          if (isStealDecider) footParts.push('<span class="steal-decider">★ ACTIVE STEAL DECIDER</span>');
+          if (!isPermCapt && capt) footParts.push(`<span class="team-captain-note">👑 Team captain: ${esc(capt.name)}</span>`);
+          return `
+            <div class="order-person ${css} ${isAct ? 'is-active' : ''}">
+              <div class="order-team-head"><span>${tTitle}</span><span class="order-team-dot" aria-hidden="true"></span></div>
+              <div class="order-main">
+                <div class="order-av ${fireClass(person)}" aria-hidden="true">${avInner}</div>
+                <div class="order-main-txt">
+                  <strong>${esc(named(person))}</strong>
+                  ${isPermCapt ? '<span class="captain-label">👑 TEAM CAPTAIN</span>' : ''}
+                </div>
+              </div>
+              <span class="order-status">${esc(statusTxt)}</span>
+              <div class="role-foot">${footParts.join('')}</div>
+            </div>`;
+        };
+
+        $('v8TurnLeaders').innerHTML =
+          renderSpotCard(0, bluePl, blueStatus, activeTeam === 0, stealTeam === 0) +
+          renderSpotCard(1, goldPl, goldStatus, activeTeam === 1, stealTeam === 1);
+
+        // 3-slot On Deck (NO horizontal scrolling) + Collapsible full lineup
+        if (ph === 'STEAL') {
+          $('v8QueueLabel').textContent = 'NEXT UP · AFTER STEAL';
+          $('v8TurnQueue').innerHTML = '<div class="queue-item" style="grid-column:1/-1;color:#b7cae6">Next face-off lineup is announced after the steal.</div>';
+          $('v8LineupRemaining').textContent = 'both teams';
+          $('v8LineupFull').innerHTML = [0, 1].map(t => {
+            const list = rosterOf(t);
+            const names = list.length ? list.map(pl => `${pl.name}${pl.isVip ? ' 👑' : ''}`).join(' · ') : 'No players';
+            return `<div class="lineup-line"><span class="lineup-pos">${t === 0 ? 'B' : 'G'}</span><span class="lineup-who">${esc((state.teamNames?.[t] || '').toUpperCase())}</span><span class="lineup-hint">${esc(names)}</span></div>`;
+          }).join('');
+        } else {
+          const focusTeam = ph === 'MAIN_ROUND' ? state.controlTeam
+            : (ph === 'PLAY_OR_PASS' ? (state.faceoff?.winnerTeam ?? viewer.team) : viewer.team);
+          const liveTeam = activeRosterOf(focusTeam);
+          const offTeam = rosterOf(focusTeam).filter(pl => !pl.connected);
+          let ordered = [...liveTeam];
+          if (liveTeam.length > 1) {
+            const leadId = (ph === 'MAIN_ROUND' && state.controlTeam === focusTeam)
+              ? state.activePlayerId
+              : (focusTeam === 0 ? bluePl?.id : goldPl?.id);
+            let startIdx = leadId ? liveTeam.findIndex(pl => pl.id === leadId) : -1;
+            if (startIdx === -1) {
+              const cur = ph === 'FACEOFF' || ph === 'ROUND_END'
+                ? (state.faceoffCursors?.[focusTeam] || 0)
+                : (state.turnCursors?.[focusTeam] || 0);
+              startIdx = cur % liveTeam.length;
+            }
+            ordered = [...liveTeam.slice(startIdx), ...liveTeam.slice(0, startIdx)];
+          }
+          const fullOrdered = [...ordered, ...offTeam];
+          const leadId = focusTeam === 0 ? bluePl?.id : goldPl?.id;
+          const upcoming = ordered.filter(pl => pl.id !== leadId);
+          const queueList = upcoming.length ? upcoming : ordered;
+          const tNameUp = (state.teamNames?.[focusTeam] || '').toUpperCase();
+          $('v8QueueLabel').textContent = ph === 'PLAY_OR_PASS'
+            ? `ON DECK · ${tNameUp} IF PLAY`
+            : `ON DECK · ${tNameUp}`;
+
+          if (queueList.length) {
+            $('v8TurnQueue').innerHTML = queueList.slice(0, 3).map((pl, idx) => `
+              <div class="queue-item ${pl.id === viewer.id ? 'me' : ''}" title="${esc(pl.name)}">
+                <span class="queue-position">#${idx + 1}</span>
+                <span class="queue-name">${esc(pl.photo ? pl.name : `${pl.avatar} ${pl.name}`)}</span>
+              </div>`).join('');
+          } else {
+            $('v8TurnQueue').innerHTML = '<div class="queue-item" style="grid-column:1/-1;color:#b7cae6">Solo player on deck</div>';
+          }
+
+          const extraCount = Math.max(0, queueList.length - 3);
+          $('v8LineupRemaining').textContent = extraCount > 0 ? `+${extraCount} more` : 'all players';
+          $('v8LineupFull').innerHTML = fullOrdered.map((pl, idx) => {
+            const av = pl.photo ? `<img src="${pl.photo}" alt="" />` : esc(pl.avatar || '😎');
+            const roleNote = pl.id === state.activePlayerId ? 'Up Now'
+              : (pl.id === state.onDeckPlayerId ? 'On Deck' : (!pl.connected ? 'Offline' : `${pl.stats?.points || 0} pts`));
+            return `<div class="lineup-line ${pl.id === viewer.id ? 'me' : ''}">
+              <span class="lineup-pos">${idx + 1}</span>
+              <span class="lineup-av ${fireClass(pl)}">${av}</span>
+              <span class="lineup-who">${esc(named(pl))}${pl.isVip ? ' 👑' : ''}</span>
+              <span class="lineup-hint">${esc(roleNote)}</span>
+            </div>`;
+          }).join('');
+        }
+      }
+
+      // Bottom quick-jump nav bindings
+      if ($('v8NavGame')) {
+        $('v8NavGame').onclick = () => {
+          ['v8NavGame', 'v8NavOrder', 'v8NavHuddle'].forEach(id => $(id)?.classList.toggle('active', id === 'v8NavGame'));
+          $('mainContent')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
+      }
+      if ($('v8NavOrder')) {
+        $('v8NavOrder').onclick = () => {
+          ['v8NavGame', 'v8NavOrder', 'v8NavHuddle'].forEach(id => $(id)?.classList.toggle('active', id === 'v8NavOrder'));
+          const target = ($('v8OrderCard') && !$('v8OrderCard').classList.contains('hidden')) ? $('v8OrderCard') : $('teamRosterCard');
+          target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      }
+      if ($('v8NavHuddle')) {
+        $('v8NavHuddle').onclick = () => {
+          const chat = $('teamChatCard');
+          if (chat && !chat.classList.contains('hidden')) {
+            ['v8NavGame', 'v8NavOrder', 'v8NavHuddle'].forEach(id => $(id)?.classList.toggle('active', id === 'v8NavHuddle'));
+            chat.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            showToast('Team Huddle opens automatically during steal planning!');
+          }
+        };
+      }
+
+      // Floating emoji feedback on Crowd Reactions
+      if ($('reactRow')) {
+        $('reactRow').addEventListener('click', ev => {
+          const btn = ev.target.closest('.react-btn');
+          if (!btn || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          const r = btn.getBoundingClientRect();
+          const f = document.createElement('div');
+          f.className = 'v8-float-emoji';
+          f.textContent = btn.dataset.emoji || btn.textContent;
+          f.style.setProperty('--x', `${Math.round(r.left + r.width / 2 - 18)}px`);
+          f.style.setProperty('--y', `${Math.round(r.top)}px`);
+          document.body.appendChild(f);
+          setTimeout(() => f.remove(), 1150);
+        });
+      }
+
       function render() {
         const p = me();
         if (!state || !p) return;
+        if (state.phase !== 'FACEOFF' || state.faceoff?.buzzedPlayerId || state.activePlayerId) {
+          buzzPending = false;
+          if (buzzPendingTid) { clearTimeout(buzzPendingTid); buzzPendingTid = null; }
+        }
+        if (state.phase !== 'PLAY_OR_PASS') {
+          playOrPassPending = false;
+          if (playOrPassTid) { clearTimeout(playOrPassTid); playOrPassTid = null; }
+        }
         updateTeamChatCard(p);
         updateWingGifControls(p);
 
@@ -3538,13 +4448,19 @@
         $('pGoldScore').textContent = state.scores[1];
         $('pBank').textContent = state.bank;
         renderTeamVipDock(p);
-        renderTurnAndRoster(p);
+        renderV8IdentityAndOrder(p);
+        if ($('v8OrderCard')?.classList.contains('hidden')) {
+          renderTurnAndRoster(p);
+        }
         renderLiveQuestion();
 
         const root = $('mainContent');
         if (p.team !== 0 && p.team !== 1) {
           $('turnSpotlightBar')?.classList.add('hidden');
           $('teamRosterCard')?.classList.add('hidden');
+          $('v8OrderCard')?.classList.add('hidden');
+          $('playerBottomNav')?.classList.add('hidden');
+          document.body.classList.remove('v8-has-nav');
           root.innerHTML = `
             <div class="card accent-gold" style="text-align:center;padding:22px 16px">
               <div style="font-size:40px;line-height:1;margin-bottom:8px">👁️</div>
@@ -3556,7 +4472,9 @@
           `;
           return;
         }
-        $('teamRosterCard')?.classList.remove('hidden');
+        if ($('v8OrderCard')?.classList.contains('hidden')) {
+          $('teamRosterCard')?.classList.remove('hidden');
+        }
         const phaseKey = `${state.phase}:${state.activePlayerId}:${state.pendingGuess ? state.pendingGuess.timestamp : ''}:${state.fastMoney?.currentIndex ?? ''}:${state.roundIndex}`;
         const activeInput = root.querySelector('#ansInput');
         if (activeInput && document.activeElement === activeInput && phaseKey === lastDraftPhase) {
@@ -3674,18 +4592,22 @@
         if (state.pendingGuess && (state.phase === 'FACEOFF' || state.phase === 'MAIN_ROUND' || state.phase === 'STEAL')) {
           const pg = state.pendingGuess;
           const hideGuessText = p.team !== pg.playerTeam;
+          const [qHead, qSub] = v8Quip('judging', [
+            ['The jury is still out.', 'The host is judging your life choices.'],
+            ['This is getting awkward...', 'The host is weighing that questionable genius.']
+          ]);
           const card = document.createElement('div');
-          card.className = 'card accent-gold';
+          card.className = 'v8-game-card';
           card.innerHTML = `
-            <div style="text-align:center">
-              <div style="font-size:38px">🎤</div>
-              <div style="font-size:11px;font-weight:800;letter-spacing:0.16em;color:var(--cyan)">SURVEY SAYS...</div>
-              ${hideGuessText
-                ? `<h2 style="margin:6px 0;color:var(--neon-gold)">Answer Locked In!</h2>`
-                : `<h2 style="margin:6px 0;color:var(--neon-gold)">"${esc(pg.text)}"</h2>`}
-              <p style="color:var(--muted);font-size:13px;margin:0">
-                ${pg.playerId === p.id ? 'Your answer is locked in — waiting for the Host!' : `${esc(pg.playerName)} answered — waiting for the Host!`}
-              </p>
+            <div class="v8-eyebrow">${pg.playerId === p.id ? 'ANSWER SENT TO HOST' : 'SURVEY SAYS...'}</div>
+            ${v8EmojiStage('eyes', '👀')}
+            <h1>${esc(qHead)}</h1>
+            ${hideGuessText
+              ? `<p><strong>${esc(pg.playerName)}</strong> locked in an answer!</p>`
+              : `<p style="font-size:20px;font-weight:800;color:#ffe08a">“${esc(pg.text)}”</p>`}
+            <div class="v8-waiting-box">
+              <strong>Waiting for Host Approval<span class="animated-dots"></span></strong>
+              <span>${esc(pg.playerId === p.id ? qSub : `${pg.playerName} answered — waiting for the Host!`)}</span>
             </div>`;
           root.appendChild(card);
           return;
@@ -3693,68 +4615,95 @@
 
         if (state.phase === 'FACEOFF') {
           const card = document.createElement('div');
-          card.className = `card ${teamClass}`;
+          card.className = 'v8-game-card';
           const inFaceoff = state.faceoff.pair.includes(p.id);
           const isMyTurnToType = state.activePlayerId === p.id;
           const nobodyBuzzed = !state.faceoff.buzzedPlayerId && !state.faceoff.secondChancePlayerId;
 
           if (inFaceoff && nobodyBuzzed) {
-            card.innerHTML = `
-              <div class="buzzer-stage">
-                <div style="font-size:12px;font-weight:800;color:var(--neon-gold);letter-spacing:0.14em;margin-bottom:10px">FACE-OFF DUEL</div>
-                <div class="buzzer-ring"><button class="buzzer-btn" id="buzzBtn">BUZZ IN</button></div>
-              </div>`;
-            root.appendChild(card);
-            card.querySelector('#buzzBtn').onclick = () => {
-              if (navigator.vibrate) navigator.vibrate([40, 20, 40]);
-              send({ type: 'buzz' });
-            };
+            if (buzzPending) {
+              card.innerHTML = `
+                <div class="v8-eyebrow">BUZZ SENT</div>
+                ${v8EmojiStage('speed', '⚡')}
+                <h1>Checking those reflexes...</h1>
+                <p>Waiting for server buzzer confirmation.</p>`;
+              root.appendChild(card);
+            } else {
+              card.innerHTML = `
+                <div class="v8-eyebrow">⚡ FACE-OFF · BUZZERS OPEN</div>
+                <h1>It’s buzzer time.</h1>
+                <p>Quick thumbs, questionable answers. Let’s go.</p>
+                <div class="buzzer-ring" style="margin:6px auto"><button type="button" class="buzzer-btn" id="buzzBtn" aria-label="Buzz in">BUZZ IN</button></div>
+                <p style="font-size:12px">Tap once. The server decides who buzzed first.</p>`;
+              root.appendChild(card);
+              const bBtn = card.querySelector('#buzzBtn');
+              bBtn.onclick = () => {
+                if (buzzPending) return;
+                buzzPending = true;
+                bBtn.disabled = true;
+                if (navigator.vibrate) navigator.vibrate([40, 20, 40]);
+                send({ type: 'buzz' });
+                if (buzzPendingTid) clearTimeout(buzzPendingTid);
+                buzzPendingTid = setTimeout(() => { buzzPending = false; render(); }, 3000);
+                render();
+              };
+            }
           } else if (isMyTurnToType) {
-            renderAnswerForm(card, '⚡ You Buzzed — Type Your Answer', 'Type answer...', txt => send({ type: 'submit_answer', text: txt }));
+            const isRebound = state.faceoff?.secondChancePlayerId === p.id;
+            const [qHead, qSub] = isRebound
+              ? v8Quip('rebound', [
+                ['PLOT TWIST: YOU’RE UP!', 'They gave you a second chance. Make it count.'],
+                ['Rebound time!', 'Steal the Face-Off right here.']
+              ])
+              : v8Quip('won', [
+                ['Okay, speed demon!', 'You won the buzzer. Now don’t embarrass yourself.'],
+                ['Those thumbs have TURBO.', 'Now prove that answer was worth the speed.']
+              ]);
+            card.innerHTML = `
+              <div class="v8-eyebrow" style="color:#73f4b6">${isRebound ? 'REBOUND · YOUR CHANCE' : 'YOU BUZZED FIRST!'}</div>
+              ${v8EmojiStage('speed', isRebound ? '😈' : '⚡')}
+              <h1>${esc(qHead)}</h1>
+              <p>${esc(qSub)}</p>`;
+            const formWrap = document.createElement('div');
+            formWrap.style.width = '100%';
+            renderAnswerForm(formWrap, '', 'Type your answer...', txt => send({ type: 'submit_answer', text: txt }));
+            card.appendChild(formWrap);
             root.appendChild(card);
           } else {
             const active = playerById(state.activePlayerId);
             if (active) {
-              const actAv = active.photo
-                ? `<img src="${active.photo}" alt="" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon-orange)" />`
-                : `<span style="font-size:38px">${esc(active.avatar)}</span>`;
-              const RIVAL_QUIPS = [
-                'Too slow on the buzzer! Pray they choke so you get the rebound...',
-                'Beat to the button! Manifesting a giant red [X] right about now...',
-                'Snooze ya lose! Hope their brain just went completely blank...',
-                'Out-buzzed! Send bad vibes — if they whiff, the mic is yours!'
-              ];
-              const TEAM_QUIPS = [
-                'Quickest thumb in the room! Let’s hope they actually have an answer...',
-                'Your teammate smoked ’em on the buzzer — manifest #1 on the board!',
-                'Buzzer secured! Now nobody jinx it...'
-              ];
-              const OPP_QUIPS = [
-                'Praying for an absolute airball right now...',
-                'Manifesting a giant red [X] from the sidelines...',
-                'Let’s see if that fast thumb came with a good answer...'
-              ];
-              const pool = inFaceoff && p.team !== active.team
-                ? RIVAL_QUIPS
-                : (p.team === active.team ? TEAM_QUIPS : OPP_QUIPS);
-              const seed = (state.roundIndex * 5 + (active.id || '').charCodeAt(0) + (p.id || '').charCodeAt(0)) % pool.length;
-              const quip = pool[Math.abs(seed)];
-              card.innerHTML = `
-                <div style="text-align:center">
-                  <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">⚡ FACE-OFF • BUZZED IN</div>
-                  <div style="margin:8px 0">${actAv}</div>
-                  <h3>${esc(active.name)}'s Turn</h3>
-                  <p style="color:var(--muted);font-size:13px;margin:4px 0 0">${esc(quip)}</p>
-                  ${timerBarHtml()}
-                </div>`;
+              const isRivalInFaceoff = inFaceoff && p.team !== active.team;
+              if (isRivalInFaceoff) {
+                const [qHead, qSub] = v8Quip('wait', [
+                  [`${active.name} was quicker. Ouch.`, `${active.name}'s brain apparently loaded faster than yours.`],
+                  ['Too slow, bestie.', `${active.name} got there first. The audacity.`],
+                  ['Your reflexes are buffering...', `${active.name} beat you to it. Plot your comeback.`]
+                ]);
+                card.innerHTML = `
+                  <div class="v8-eyebrow">⚡ FACE-OFF · ${esc(active.name.toUpperCase())} BUZZED FIRST</div>
+                  ${v8EmojiStage('turtle', '🐢', ['💨', '⌛', '💤'])}
+                  <h1>${esc(qHead)}</h1>
+                  <p>${esc(qSub)}</p>
+                  <div class="v8-waiting-box">
+                    <strong>Don’t go anywhere<span class="animated-dots"></span></strong>
+                    <span>If ${esc(active.name)} fumbles, you’re up next.</span>
+                  </div>`;
+              } else {
+                const actAv = active.photo
+                  ? `<span class="av-fire-wrap ${fireClass(active)}"><img src="${active.photo}" alt="" /></span>`
+                  : `<span class="av-fire-wrap ${fireClass(active)}" style="font-size:34px;border-color:transparent">${esc(active.avatar)}</span>`;
+                card.innerHTML = `
+                  <div class="v8-eyebrow">⚡ FACE-OFF · BUZZED IN</div>
+                  <div style="margin:4px 0">${actAv}</div>
+                  <h1>${esc(active.name)} is up!</h1>
+                  <p>${p.team === active.team ? 'Your teammate smoked ’em on the buzzer — manifest #1 on the board!' : 'Manifesting a giant red [X] from the sidelines...'}</p>`;
+              }
             } else {
               card.innerHTML = `
-                <div style="text-align:center">
-                  <div style="font-size:36px;margin-bottom:4px">🔔</div>
-                  <h3>⚡ Face-Off Showdown</h3>
-                  <p style="color:var(--muted);font-size:13px;margin:0">Waiting to see who smashes the buzzer first...</p>
-                  ${timerBarHtml()}
-                </div>`;
+                <div class="v8-eyebrow">⚡ FACE-OFF SHOWDOWN</div>
+                ${v8EmojiStage('eyes', '👀')}
+                <h1>Hands on buzzers...</h1>
+                <p>Waiting to see who smashes the buzzer first!</p>`;
             }
             root.appendChild(card);
           }
@@ -3763,8 +4712,9 @@
 
         if (state.phase === 'PLAY_OR_PASS') {
           const card = document.createElement('div');
-          card.className = `card ${teamClass}`;
+          card.className = 'v8-game-card';
           const wTeam = state.faceoff.winnerTeam;
+          const otherTeam = wTeam === 0 ? 1 : 0;
           const wid = state.faceoff.winnerPlayerId || state.activePlayerId;
           const wPlayer = wid ? playerById(wid) : null;
           const decider = (wPlayer && wPlayer.connected)
@@ -3773,37 +4723,43 @@
 
           if (decider && p.id === decider.id) {
             card.innerHTML = `
-              <div style="text-align:center">
-                <h2 style="color:var(--neon-gold)">🏆 You Won the Face-Off!</h2>
-                <p style="color:var(--muted);font-size:13px">Play or pass this question for ${esc(state.teamNames[wTeam])}?</p>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
-                  <button class="btn green" id="playBtn">▶ Play</button>
-                  <button class="btn red" id="passBtn">⇄ Pass</button>
-                </div>
-              </div>`;
+              <div class="v8-eyebrow" style="color:#f5ce6b">FACE-OFF WINNER · YOUR CALL</div>
+              ${v8EmojiStage('celebrate', '🏆', ['✨', '👑', '⭐'])}
+              <h1>Nice buzz. Big decision.</h1>
+              <p>You won the Face-Off for <b>${esc(state.teamNames[wTeam])}</b>. Keep the question or hand it over?</p>
+              <div class="choice-grid" role="group" aria-label="Choose Play or Pass">
+                <button type="button" id="playBtn" class="choice play" ${playOrPassPending ? 'disabled' : ''}>
+                  <span class="choice-icon">▶</span>
+                  <strong>PLAY</strong>
+                  <span class="choice-sub">Your team answers this round</span>
+                </button>
+                <button type="button" id="passBtn" class="choice pass" ${playOrPassPending ? 'disabled' : ''}>
+                  <span class="choice-icon">↔</span>
+                  <strong>PASS</strong>
+                  <span class="choice-sub">${esc(state.teamNames[otherTeam])} takes the round</span>
+                </button>
+              </div>
+              <div class="v8-role-note">Only <b>${esc(decider.name)}</b>, the authorized Face-Off winner, can make this choice. Your teammates see a waiting state.</div>`;
             root.appendChild(card);
-            card.querySelector('#playBtn').onclick = () => send({ type: 'play_or_pass', choice: 'play' });
-            card.querySelector('#passBtn').onclick = () => send({ type: 'play_or_pass', choice: 'pass' });
-          } else if (p.team === wTeam) {
-            const decAv = decider
-              ? (decider.photo
-                ? `<span class="av-fire-wrap ${fireClass(decider)}"><img src="${decider.photo}" alt="" /></span>`
-                : `<span class="av-fire-wrap ${fireClass(decider)}" style="font-size:34px;border-color:transparent">${esc(decider.avatar)}</span>`)
-              : '<span style="font-size:38px">🏆</span>';
-            card.innerHTML = `
-              <div style="text-align:center">
-                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold)">FACE-OFF WON</div>
-                <div style="margin:8px 0">${decAv}</div>
-                <h3>${decider ? `${esc(decider.name)} Won the Face-Off!` : `${esc(state.teamNames[wTeam])} Won!`}</h3>
-                <p style="color:var(--muted);font-size:13px;margin:4px 0 0">Waiting for ${decider ? esc(decider.name) : 'your teammate'} to choose <strong>Play</strong> or <strong>Pass</strong>...</p>
-              </div>`;
-            root.appendChild(card);
+            const sendChoice = choice => {
+              if (playOrPassPending) return;
+              playOrPassPending = true;
+              card.querySelector('#playBtn').disabled = true;
+              card.querySelector('#passBtn').disabled = true;
+              send({ type: 'play_or_pass', choice });
+              if (playOrPassTid) clearTimeout(playOrPassTid);
+              playOrPassTid = setTimeout(() => { playOrPassPending = false; render(); }, 3000);
+            };
+            card.querySelector('#playBtn').onclick = () => sendChoice('play');
+            card.querySelector('#passBtn').onclick = () => sendChoice('pass');
           } else {
             card.innerHTML = `
-              <div style="text-align:center">
-                <div style="font-size:38px">👀</div>
-                <h3>${esc(state.teamNames[wTeam])} Won the Face-Off</h3>
-                <p style="color:var(--muted);font-size:13px;margin:0">Waiting for ${decider ? esc(decider.name) : 'them'} to choose Play or Pass...</p>
+              <div class="v8-eyebrow" style="color:#f5ce6b">PLAY OR PASS</div>
+              ${v8EmojiStage(p.team === wTeam ? 'celebrate' : 'eyes', p.team === wTeam ? '🏆' : '👀')}
+              <h1>${decider ? `${esc(decider.name)} won the Face-Off!` : `${esc(state.teamNames[wTeam])} won!`}</h1>
+              <div class="v8-waiting-box">
+                <strong>Waiting for ${decider ? esc(decider.name) : 'the winner'}’s decision<span class="animated-dots"></span></strong>
+                <span>Choosing whether ${esc(state.teamNames[wTeam])} will PLAY or PASS.</span>
               </div>`;
             root.appendChild(card);
           }
@@ -3812,26 +4768,30 @@
 
         if (state.phase === 'MAIN_ROUND') {
           const card = document.createElement('div');
-          card.className = `card ${teamClass}`;
+          card.className = 'v8-game-card';
           const active = playerById(state.activePlayerId);
 
           if (state.activePlayerId === p.id) {
-            renderAnswerForm(card, '🎯 Your Turn — Survey Says...', 'Type answer...', txt => send({ type: 'submit_answer', text: txt }));
+            card.innerHTML = `
+              <div class="v8-eyebrow" style="color:#73f4b6">🎯 YOUR TURN · ${esc(state.teamNames[state.controlTeam].toUpperCase())}</div>
+              <h1>Survey says...</h1>
+              <p>Keep the streak alive! ${state.strikes}/3 strikes.</p>`;
+            const formWrap = document.createElement('div');
+            formWrap.style.width = '100%';
+            renderAnswerForm(formWrap, '', 'Type your answer...', txt => send({ type: 'submit_answer', text: txt }));
+            card.appendChild(formWrap);
           } else {
             const isOnDeck = state.onDeckPlayerId === p.id;
             const onDeckHtml = isOnDeck
-              ? `<div class="ondeck-banner">🎯 YOU'RE ON DECK! Up right after ${active ? esc(active.name) : 'this turn'} — get your answer ready!</div>`
+              ? `<div class="ondeck-banner" style="width:100%">🎯 YOU’RE ON DECK! Up right after ${active ? esc(active.name) : 'this turn'} — get your answer ready!</div>`
               : '';
             const actAv = active ? (active.photo ? `<span class="av-fire-wrap ${fireClass(active)}"><img src="${active.photo}" alt="" /></span>` : `<span class="av-fire-wrap ${fireClass(active)}" style="font-size:34px;border-color:transparent">${esc(active.avatar)}</span>`) : '<span style="font-size:38px">🎤</span>';
             card.innerHTML = `
               ${onDeckHtml}
-              <div style="text-align:center">
-                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--cyan)">${esc(state.teamNames[state.controlTeam])} • STRIKES ${state.strikes}/3</div>
-                <div style="margin:8px 0">${actAv}</div>
-                <h3>${active ? `${esc(active.name)}'s Turn` : 'Next up...'}</h3>
-                <p style="color:var(--muted);font-size:13px;margin:0">${isOnDeck ? 'Think fast — the spotlight hits you next!' : (p.team === state.controlTeam ? 'Get ready, your turn is coming!' : 'Root for strikes to STEAL!')}</p>
-                ${timerBarHtml()}
-              </div>`;
+              <div class="v8-eyebrow">${esc(state.teamNames[state.controlTeam].toUpperCase())} · MAIN ROUND · ${state.strikes}/3 STRIKES</div>
+              <div style="margin:2px 0">${actAv}</div>
+              <h1>${active ? `${esc(active.name)} is up.` : 'Next up...'}</h1>
+              <p>${isOnDeck ? 'Think fast — the spotlight hits you next!' : (p.team === state.controlTeam ? 'No pressure, just everyone watching.' : 'Watch for three strikes and a steal opportunity — Team Huddle is open below!')}</p>`;
           }
           root.appendChild(card);
           return;
@@ -3839,18 +4799,39 @@
 
         if (state.phase === 'STEAL') {
           const card = document.createElement('div');
-          card.className = `card ${teamClass}`;
+          card.className = 'v8-game-card';
           const stealTeam = state.controlTeam === 0 ? 1 : 0;
+          const cap = playerById(state.activePlayerId);
+          const permCapt = (state.players || []).find(pl => pl.team === stealTeam && pl.isVip);
 
           if (p.team === stealTeam) {
-            const isCaptain = state.activePlayerId === p.id;
-            if (isCaptain) {
-              renderAnswerForm(card, '🔥 Steal Chance — Lock In Final Answer!', 'Final steal answer...', txt => send({ type: 'submit_answer', text: txt }));
+            const isDecider = state.activePlayerId === p.id;
+            const [qHead, qSub] = v8Quip('steal', [
+              ['Time to steal the spotlight.', `${state.teamNames[stealTeam]}, put those brain cells together.`],
+              ['Mission: steal those points.', 'Huddle up. One good answer could do it.']
+            ]);
+            const roleNote = (permCapt && cap && permCapt.id !== cap.id)
+              ? `${esc(cap.name)} is the active steal decider. 👑 ${esc(permCapt.name)} remains ${esc(state.teamNames[stealTeam])} captain.`
+              : `${cap ? esc(cap.name) : 'The selected teammate'} is the active steal decider${permCapt ? ' & 👑 team captain' : ''}.`;
+            card.innerHTML = `
+              <div class="v8-eyebrow" style="color:#f6cf74">${esc(state.teamNames[stealTeam].toUpperCase())} · STEAL OPPORTUNITY</div>
+              ${v8EmojiStage('steal', '🦹')}
+              <h1>${esc(qHead)}</h1>
+              <p>${esc(qSub)} Huddle chat is open below.</p>
+              <div class="v8-waiting-box">
+                <strong>Talk it out, then lock in.</strong>
+                <span>${roleNote}</span>
+              </div>`;
+
+            const formWrap = document.createElement('div');
+            formWrap.style.width = '100%';
+            if (isDecider) {
+              renderAnswerForm(formWrap, '', 'Final steal answer...', txt => send({ type: 'submit_answer', text: txt }));
               const mates = (state.players || []).filter(m => m.team === stealTeam && m.id !== p.id && m.connected);
               if (mates.length && !state.pendingGuess) {
                 const passBox = document.createElement('div');
-                passBox.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)';
-                passBox.innerHTML = '<label class="lbl" style="margin-top:0;margin-bottom:6px">👑 Pass Steal Captain</label>';
+                passBox.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);text-align:left';
+                passBox.innerHTML = '<label class="lbl" style="margin-top:0;margin-bottom:6px">👑 Pass Steal Decider</label>';
                 const btnRow = document.createElement('div');
                 btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
                 mates.forEach(m => {
@@ -3862,10 +4843,11 @@
                   btnRow.appendChild(b);
                 });
                 passBox.appendChild(btnRow);
-                card.appendChild(passBox);
+                formWrap.appendChild(passBox);
               }
               if (state.stealSuggestions.length) {
                 const sugBox = document.createElement('div');
+                sugBox.style.textAlign = 'left';
                 sugBox.innerHTML = '<label class="lbl" style="margin-top:14px">Teammate Ideas (Tap to Fill)</label>';
                 state.stealSuggestions.slice(-5).reverse().forEach(s => {
                   const chip = document.createElement('div');
@@ -3874,17 +4856,25 @@
                   chip.onclick = () => { const inp = card.querySelector('#ansInput'); if (inp) { inp.value = s.text; inp.focus(); } };
                   sugBox.appendChild(chip);
                 });
-                card.appendChild(sugBox);
+                formWrap.appendChild(sugBox);
               }
             } else {
-              const cap = playerById(state.activePlayerId);
-              renderAnswerForm(card, `🔥 Send Idea to ${cap ? esc(cap.name) : 'Captain'}`, 'Suggest an answer...', txt => {
+              renderAnswerForm(formWrap, '', `Suggest an answer to ${cap ? cap.name : 'Decider'}...`, txt => {
                 send({ type: 'steal_suggest', text: txt });
-                showToast('Sent to your captain!');
+                showToast(`Sent idea to ${cap ? cap.name : 'your decider'}!`);
               });
             }
+            card.appendChild(formWrap);
           } else {
-            card.innerHTML = `<div style="text-align:center"><div style="font-size:38px">😬</div><h3>${esc(state.teamNames[stealTeam])} Is Stealing!</h3><p style="color:var(--muted);margin:0">Hoping for a miss...</p>${timerBarHtml()}</div>`;
+            card.innerHTML = `
+              <div class="v8-eyebrow" style="color:#f6cf74">${esc(state.teamNames[stealTeam].toUpperCase())} · STEAL OPPORTUNITY</div>
+              ${v8EmojiStage('eyes', '👀')}
+              <h1>${esc(state.teamNames[stealTeam])} is plotting...</h1>
+              <p>${cap ? `${esc(cap.name)} is the steal decider for ${esc(state.teamNames[stealTeam])}.` : ''} Your team lost control.</p>
+              <div class="v8-waiting-box">
+                <strong>Hold onto your points.</strong>
+                <span>Hoping for a miss...</span>
+              </div>`;
           }
           root.appendChild(card);
           return;
