@@ -2205,7 +2205,12 @@
             const handoffRow = document.createElement('div');
             handoffRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:rgba(255,213,74,0.08);border:1px solid rgba(255,213,74,0.3);font-size:12px';
             if (state.hostHandover) {
-              handoffRow.innerHTML = `<span>🎙️ Passing Host to <strong>${esc(state.hostHandover.targetName || 'Next Host')}</strong>...</span>`;
+              const sharePin = state.hostPin || connectedPin || '';
+              const shareCode = state.code || connectedCode || '';
+              const pinLine = sharePin
+                ? `<div style="margin-top:4px;font-size:12px;color:#dbeafe">Room: <strong style="color:var(--gold);letter-spacing:0.08em">${esc(shareCode)}</strong> • PIN: <strong style="color:var(--gold);letter-spacing:0.14em;font-size:14px">${esc(sharePin)}</strong></div>`
+                : '';
+              handoffRow.innerHTML = `<div style="min-width:0"><div>🎙️ Passing Host to <strong>${esc(state.hostHandover.targetName || 'Next Host')}</strong>...</div>${pinLine}</div>`;
               const cancelBtn = document.createElement('button');
               cancelBtn.type = 'button';
               cancelBtn.className = 'chip-btn danger';
