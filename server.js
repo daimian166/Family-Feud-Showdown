@@ -2707,15 +2707,14 @@ wss.on('connection', ws => {
         if (u.protocol === 'https:' && /(^|\.)giphy\.com$|(^|\.)giphycdn\.com$/i.test(u.hostname)) safeGif = u.toString();
       } catch { }
       if (!safeGif) return;
-      room._wingGifByPlayer = room._wingGifByPlayer || {};
       const now = Date.now();
-      const elapsed = now - (room._wingGifByPlayer[player.id] || 0);
+      const elapsed = now - (player.lastWingGifAt || 0);
       if (elapsed < 60000) {
         const leftSec = Math.max(1, Math.ceil((60000 - elapsed) / 1000));
         ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: `⏳ GIF cooldown! You can play another TV GIF in ${leftSec}s.` }));
         return;
       }
-      room._wingGifByPlayer[player.id] = now;
+      player.lastWingGifAt = now;
       broadcastFX(room, 'wing_gif', { team: player.team, playerId: player.id, playerName: player.name, gifUrl: safeGif, durationMs: 5000 });
       return;
     }
