@@ -3556,7 +3556,7 @@
         }
         banner.className = 'guess-toast visible hit';
         renderGuessAvatar(g.playerId, g.playerName);
-        $('guessBannerText').textContent = `${g.playerName}: "${g.text}" — ✦ +${g.points} pts!`;
+        $('guessBannerText').textContent = `${g.playerName}: "${g.text}" (+${g.points} pts)`;
         guessBannerTimeout = setTimeout(() => banner.classList.remove('visible'), 3600);
       }
 
