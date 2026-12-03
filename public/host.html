@@ -553,12 +553,25 @@
       flex-direction: row;
       align-items: center;
       min-height: 58px;
+      width: 100%;
       gap: 8px;
       background: rgba(2, 9, 36, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px;
-      padding: 8px 10px;
+      padding: 8px 12px;
       margin: 0;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    }
+
+    .roster-row:hover {
+      background: rgba(15, 36, 92, 0.88);
+      border-color: rgba(147, 197, 253, 0.42);
+    }
+
+    .roster-row:active {
+      transform: scale(0.985);
     }
 
     .r-top {
@@ -2239,8 +2252,10 @@
                 group.appendChild(none);
               }
               g.people.forEach(p => {
-                const row = document.createElement('div');
+                const row = document.createElement('button');
+                row.type = 'button';
                 row.className = 'roster-row';
+                row.setAttribute('aria-label', 'Manage ' + p.name);
                 const isSpec = p.team !== 0 && p.team !== 1;
                 const photo = safePhotoUrl(p.photo);
                 const avHtml = photo ? `<img src="${esc(photo)}" alt="" />` : esc(p.avatar || '🎤');
@@ -2251,13 +2266,8 @@
                 const top = document.createElement('div');
                 top.className = 'r-top';
                 top.innerHTML = `<div class="r-av ${rFireCls}">${avHtml}</div><div class="r-info"><div class="r-name">${esc(p.name)}${p.isVip ? '<span class="r-vip">★ VIP</span>' : ''}${!p.connected ? '<span style="color:#ffb3bd;font-size:11px"> · Offline</span>' : ''}</div><div class="r-meta">${readyTag}</div></div>`;
-                const more = document.createElement('button');
-                more.type = 'button';
-                more.className = 'r-more';
-                more.innerHTML = '⋯';
-                more.setAttribute('aria-label', 'Manage ' + p.name);
-                more.onclick = () => openPlayerSheet(p, more);
-                row.append(top, more);
+                row.appendChild(top);
+                row.onclick = () => openPlayerSheet(p, row);
                 group.appendChild(row);
               });
               rl.appendChild(group);
