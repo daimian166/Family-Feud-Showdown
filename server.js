@@ -2696,17 +2696,9 @@ wss.on('connection', ws => {
 
     if (msg.type === 'react_gif') {
       if (player.team !== 0 && player.team !== 1) return;
-      const ph = room.phase;
-      const active = findPlayer(room, room.activePlayerId);
-      const pairId = room.faceoff?.pair?.[player.team] || null;
-      const firstOnTeam = room.players.find(p => p.team === player.team)?.id || null;
-      let wingPid = null;
-      if (ph === 'FACEOFF' || ph === 'ROUND_INTRO') wingPid = pairId;
-      else if (ph === 'PLAY_OR_PASS' || ph === 'MAIN_ROUND') wingPid = (active && active.team === player.team) ? active.id : (pairId || firstOnTeam);
-      else if (ph === 'STEAL') wingPid = (active && active.team === player.team) ? active.id : firstOnTeam;
-      else if (ph === 'ROUND_END') wingPid = firstOnTeam;
-      if (wingPid !== player.id) {
-        ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: 'Only the active or waiting player on screen can play a TV GIF!' }));
+      const boardPhases = ['FACEOFF', 'ROUND_INTRO', 'PLAY_OR_PASS', 'MAIN_ROUND', 'STEAL', 'ROUND_END'];
+      if (!boardPhases.includes(room.phase)) {
+        ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: 'TV GIFs can be played during active rounds!' }));
         return;
       }
       let safeGif = '';
@@ -2715,13 +2707,15 @@ wss.on('connection', ws => {
         if (u.protocol === 'https:' && /(^|\.)giphy\.com$|(^|\.)giphycdn\.com$/i.test(u.hostname)) safeGif = u.toString();
       } catch { }
       if (!safeGif) return;
-      room._wingGifAt = room._wingGifAt || [0, 0];
+      room._wingGifByPlayer = room._wingGifByPlayer || {};
       const now = Date.now();
-      if (now - (room._wingGifAt[player.team] || 0) < 5200) {
-        ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: 'Wait for your current TV GIF to finish!' }));
+      const elapsed = now - (room._wingGifByPlayer[player.id] || 0);
+      if (elapsed < 60000) {
+        const leftSec = Math.max(1, Math.ceil((60000 - elapsed) / 1000));
+        ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: `⏳ GIF cooldown! You can play another TV GIF in ${leftSec}s.` }));
         return;
       }
-      room._wingGifAt[player.team] = now;
+      room._wingGifByPlayer[player.id] = now;
       broadcastFX(room, 'wing_gif', { team: player.team, playerId: player.id, playerName: player.name, gifUrl: safeGif, durationMs: 5000 });
       return;
     }

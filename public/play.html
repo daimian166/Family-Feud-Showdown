@@ -3394,23 +3394,20 @@
       let wingGifOpen = false;
       let wingGifLoaded = false;
       let wingGifSearchTimer = null;
+      let lastWingGifSentAt = 0;
 
-      function isWingBoxPlayer(p) {
+      function canPlayWingGif(p) {
         if (!state || !p || (p.team !== 0 && p.team !== 1)) return false;
-        const ph = state.phase;
-        const active = playerById(state.activePlayerId);
-        const pairId = state.faceoff?.pair?.[p.team] || null;
-        const firstOnTeam = (state.players || []).find(pl => pl.team === p.team)?.id || null;
-        let wingPid = null;
-        if (ph === 'FACEOFF' || ph === 'ROUND_INTRO') wingPid = pairId;
-        else if (ph === 'PLAY_OR_PASS' || ph === 'MAIN_ROUND') wingPid = (active && active.team === p.team) ? active.id : (pairId || firstOnTeam);
-        else if (ph === 'STEAL') wingPid = (active && active.team === p.team) ? active.id : firstOnTeam;
-        else if (ph === 'ROUND_END') wingPid = firstOnTeam;
-        return wingPid === p.id;
+        return ['FACEOFF', 'ROUND_INTRO', 'PLAY_OR_PASS', 'MAIN_ROUND', 'STEAL', 'ROUND_END'].includes(state.phase);
+      }
+
+      function wingGifCooldownLeft() {
+        const elapsed = Date.now() - lastWingGifSentAt;
+        return elapsed < 60000 ? Math.max(1, Math.ceil((60000 - elapsed) / 1000)) : 0;
       }
 
       function updateWingGifControls(p) {
-        const eligible = isWingBoxPlayer(p);
+        const eligible = canPlayWingGif(p);
         const btn = $('wingGifToggleBtn');
         const drawer = $('wingGifDrawer');
         if (btn) btn.classList.toggle('hidden', !eligible);
@@ -3440,6 +3437,12 @@
             tile.title = g.title || 'Play GIF on TV';
             tile.innerHTML = `<img src="${esc(g.preview || g.url)}" alt="${esc(g.title || 'GIF')}" loading="lazy" />`;
             tile.onclick = () => {
+              const left = wingGifCooldownLeft();
+              if (left > 0) {
+                showToast(`⏳ GIF cooldown! You can play another TV GIF in ${left}s.`, 'warn');
+                return;
+              }
+              lastWingGifSentAt = Date.now();
               send({ type: 'react_gif', gifUrl: g.url });
               wingGifOpen = false;
               $('wingGifDrawer')?.classList.add('hidden');
@@ -3454,6 +3457,13 @@
 
       if ($('wingGifToggleBtn')) {
         $('wingGifToggleBtn').addEventListener('click', () => {
+          if (!wingGifOpen) {
+            const left = wingGifCooldownLeft();
+            if (left > 0) {
+              showToast(`⏳ GIF cooldown! You can play another TV GIF in ${left}s.`, 'warn');
+              return;
+            }
+          }
           wingGifOpen = !wingGifOpen;
           $('wingGifDrawer')?.classList.toggle('hidden', !wingGifOpen);
           if (wingGifOpen) {

@@ -2476,17 +2476,9 @@ export class GameRoom extends DurableObject {
 
     if (msg.type === 'react_gif') {
       if (player.team !== 0 && player.team !== 1) return;
-      const ph = this.room.phase;
-      const active = this.findPlayer(this.room.activePlayerId);
-      const pairId = this.room.faceoff?.pair?.[player.team] || null;
-      const firstOnTeam = this.room.players.find(p => p.team === player.team)?.id || null;
-      let wingPid = null;
-      if (ph === 'FACEOFF' || ph === 'ROUND_INTRO') wingPid = pairId;
-      else if (ph === 'PLAY_OR_PASS' || ph === 'MAIN_ROUND') wingPid = (active && active.team === player.team) ? active.id : (pairId || firstOnTeam);
-      else if (ph === 'STEAL') wingPid = (active && active.team === player.team) ? active.id : firstOnTeam;
-      else if (ph === 'ROUND_END') wingPid = firstOnTeam;
-      if (wingPid !== player.id) {
-        try { ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: 'Only the active or waiting player on screen can play a TV GIF!' })); } catch { }
+      const boardPhases = ['FACEOFF', 'ROUND_INTRO', 'PLAY_OR_PASS', 'MAIN_ROUND', 'STEAL', 'ROUND_END'];
+      if (!boardPhases.includes(this.room.phase)) {
+        try { ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: 'TV GIFs can be played during active rounds!' })); } catch { }
         return;
       }
       let safeGif = '';
@@ -2495,13 +2487,15 @@ export class GameRoom extends DurableObject {
         if (u.protocol === 'https:' && /(^|\.)giphy\.com$|(^|\.)giphycdn\.com$/i.test(u.hostname)) safeGif = u.toString();
       } catch { }
       if (!safeGif) return;
-      this._wingGifAt = this._wingGifAt || [0, 0];
+      this._wingGifByPlayer = this._wingGifByPlayer || {};
       const now = Date.now();
-      if (now - (this._wingGifAt[player.team] || 0) < 5200) {
-        try { ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: 'Wait for your current TV GIF to finish!' })); } catch { }
+      const elapsed = now - (this._wingGifByPlayer[player.id] || 0);
+      if (elapsed < 60000) {
+        const leftSec = Math.max(1, Math.ceil((60000 - elapsed) / 1000));
+        try { ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: `⏳ GIF cooldown! You can play another TV GIF in ${leftSec}s.` })); } catch { }
         return;
       }
-      this._wingGifAt[player.team] = now;
+      this._wingGifByPlayer[player.id] = now;
       this.broadcastFX('wing_gif', { team: player.team, playerId: player.id, playerName: player.name, gifUrl: safeGif, durationMs: 5000 });
     }
   }
