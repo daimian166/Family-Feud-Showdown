@@ -2493,6 +2493,90 @@
     .lineup-who { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lineup-hint { font-size: 11px; color: #9fbce4; white-space: nowrap; }
 
+    /* Full-Screen Face-Off Buzzer Takeover (active only for eligible Face-Off contestants until buzzed) */
+    body.buzzer-takeover-active {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    body.buzzer-takeover-active .shell {
+      z-index: 95;
+    }
+    body.buzzer-takeover-active #playerBottomNav {
+      display: none !important;
+    }
+    .v8-game-card.v8-buzzer-takeover {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 100dvh;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: radial-gradient(ellipse 95% 58% at 50% -8%, #204793 0%, #102858 39%, #070f2d 74%, #050a1e 100%);
+      padding: max(env(safe-area-inset-top), 20px) 18px max(env(safe-area-inset-bottom), 24px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      overflow-y: auto;
+      animation: v8-takeover-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    @keyframes v8-takeover-in {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .v8-buzzer-takeover .v8-takeover-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 2px;
+    }
+    .v8-buzzer-takeover .v8-takeover-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffde9c;
+      background: rgba(240, 186, 77, 0.14);
+      border: 1px solid rgba(255, 212, 113, 0.48);
+    }
+    .v8-buzzer-takeover .v8-takeover-pill.vs {
+      color: #c4d8ff;
+      background: rgba(77, 125, 218, 0.18);
+      border-color: rgba(138, 178, 255, 0.42);
+    }
+    .v8-buzzer-takeover .v8-q-panel {
+      max-width: 410px;
+    }
+    .v8-buzzer-takeover .buzzer-ring {
+      width: 224px;
+      height: 224px;
+      margin: 10px auto;
+      flex-shrink: 0;
+    }
+    .v8-buzzer-takeover .buzzer-btn {
+      font-size: 38px;
+    }
+    @media (max-height: 700px) {
+      .v8-buzzer-takeover .buzzer-ring { width: 186px; height: 186px; margin: 4px auto; }
+      .v8-buzzer-takeover .buzzer-btn { font-size: 32px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .v8-game-card.v8-buzzer-takeover { animation: none !important; }
+    }
+
     /* Animated Center Gameplay Card */
     .v8-game-card {
       border: 1.5px solid #dcae53;
@@ -5320,6 +5404,20 @@
       function render() {
         const p = me();
         if (!state || !p) return;
+        const isFaceoffTakeover = !!(
+          state.phase === 'FACEOFF'
+          && !state.pendingGuess
+          && state.faceoff?.pair?.includes(p.id)
+          && !state.faceoff.buzzedPlayerId
+          && !state.faceoff.secondChancePlayerId
+          && !buzzPending
+        );
+        const wasTakeover = document.body.classList.contains('buzzer-takeover-active');
+        document.body.classList.toggle('buzzer-takeover-active', isFaceoffTakeover);
+        if (wasTakeover && !isFaceoffTakeover) {
+          setTimeout(() => $('mainContent')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
+        }
+
         if (state.phase !== 'FACEOFF' || state.faceoff?.buzzedPlayerId || state.activePlayerId) {
           buzzPending = false;
           if (buzzPendingTid) { clearTimeout(buzzPendingTid); buzzPendingTid = null; }
@@ -5581,13 +5679,20 @@
                 ${v8QuestionPanelHtml()}`;
               root.appendChild(card);
             } else {
+              card.classList.add('v8-buzzer-takeover');
+              const rivalId = state.faceoff.pair.find(id => id !== p.id);
+              const rival = rivalId ? playerById(rivalId) : null;
               card.innerHTML = `
+                <div class="v8-takeover-meta">
+                  <span class="v8-takeover-pill">ROUND ${state.roundIndex + 1}/${state.totalRounds}</span>
+                  ${rival ? `<span class="v8-takeover-pill vs">VS ${esc(rival.name)}</span>` : ''}
+                </div>
                 <div class="v8-eyebrow">⚡ FACE-OFF · BUZZERS OPEN</div>
                 <h1>It’s buzzer time.</h1>
                 <p>Quick thumbs, questionable answers. Let’s go.</p>
                 ${v8QuestionPanelHtml()}
-                <div class="buzzer-ring" style="margin:6px auto"><button type="button" class="buzzer-btn" id="buzzBtn" aria-label="Buzz in">BUZZ IN</button></div>
-                <p style="font-size:12px">Tap once. The server decides who buzzed first.</p>`;
+                <div class="buzzer-ring"><button type="button" class="buzzer-btn" id="buzzBtn" aria-label="Buzz in">BUZZ IN</button></div>
+                <p style="font-size:12px;opacity:0.85">Tap once. The server decides who buzzed first.</p>`;
               root.appendChild(card);
               const bBtn = card.querySelector('#buzzBtn');
               bBtn.onclick = () => {
