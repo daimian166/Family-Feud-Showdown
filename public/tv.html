@@ -2777,16 +2777,21 @@
     .v8-qr-box .qr-hidden-shield {
       position: absolute;
       inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      border: 0;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      background: #111e42;
+      background: #0d1b3e;
       color: #f3e2b5;
-      border-radius: 8px;
+      border-radius: 10px;
       z-index: 2;
-      padding: 10px;
+      padding: 12px;
+      cursor: pointer;
     }
     .v8-qr-box .qr-hidden-shield.visible { display: flex; }
     .v8-room-code-label {
@@ -3109,8 +3114,6 @@
       <div class="hud-group">
         <button class="hud-btn" id="muteBtn">🔊 Sound On</button>
         <button class="hud-btn" id="fullscreenBtn">⛶ Fullscreen</button>
-        <button class="hud-btn highlight" id="copyJoinLinkBtn" title="Copy player join URL">⧉ Copy Join Link</button>
-        <button class="hud-btn" id="toggleJoinPrivacyBtn" title="Hide or show QR &amp; Room Code" aria-pressed="false">◉ Hide Code</button>
         <button class="hud-btn" id="joinRoomBtn" title="Join or watch an existing game room by 4-letter code">🔑 Join Room</button>
         <button class="hud-btn" id="remakeLobbyBtn" title="Create a fresh Lobby with a new Room Code &amp; Host PIN">↻
           Remake Lobby</button>
@@ -3146,10 +3149,10 @@
             <div class="v8-join-title">Scan to join</div>
             <div class="v8-qr-box" id="qrBox">
               <div class="qr-card" id="qrContainer">Loading QR...</div>
-              <div class="qr-hidden-shield" id="qrHiddenShield">
+              <div class="qr-hidden-shield" id="qrHiddenShield" title="Click to reveal QR &amp; Room Code">
                 <div style="font-size:32px;line-height:1">🔒</div>
                 <div style="font-size:12px;font-weight:800;letter-spacing:0.06em">Join code hidden</div>
-                <div style="font-size:10px;color:#abc0dc;line-height:1.35">Use <strong>Show Code</strong> to reveal</div>
+                <div style="font-size:10px;color:#abc0dc;line-height:1.35">Click here or <strong>ROOM</strong> to reveal</div>
               </div>
             </div>
             <div>
@@ -3683,6 +3686,7 @@
       }
       if ($('toggleJoinPrivacyBtn')) $('toggleJoinPrivacyBtn').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
       if ($('topRoomBadge')) $('topRoomBadge').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
+      if ($('qrHiddenShield')) $('qrHiddenShield').onclick = () => { hideJoinCode = false; applyJoinPrivacy(); };
 
       function copyToClipboard(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
