@@ -849,6 +849,9 @@
       border: 1px solid rgba(147, 197, 253, 0.25);
       border-radius: 14px;
       padding: 8px;
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .gif-search-row {
@@ -1893,8 +1896,10 @@
           <button type="button" class="react-btn" data-emoji="💯">💯</button>
           <button type="button" class="react-btn" data-emoji="🍆">🍆</button>
         </div>
-        <div class="gif-drawer hidden" id="wingGifDrawer" style="margin-top:10px">
-          <input type="text" class="gif-search" id="wingGifSearchInput" placeholder="Search GIPHY for your TV box (5s)..." autocomplete="off" />
+        <div class="gif-drawer hidden" id="wingGifDrawer" style="margin-top:10px;margin-bottom:0">
+          <div class="gif-search-row">
+            <input type="text" id="wingGifSearchInput" placeholder="Search GIPHY..." autocomplete="off" />
+          </div>
           <div class="gif-chips" id="wingGifChips">
             <button type="button" class="gif-chip" data-q="">🔥 Trending</button>
             <button type="button" class="gif-chip" data-q="hype">🎉 Hype</button>
@@ -1904,7 +1909,7 @@
             <button type="button" class="gif-chip" data-q="dance">💃 Dance</button>
           </div>
           <div class="gif-grid" id="wingGifGrid"></div>
-          <div class="gif-attr">Powered by GIPHY • Plays 5s in your TV box</div>
+          <div class="gif-attr" style="font-size:10px;color:var(--muted);text-align:right;margin-top:5px">Powered by GIPHY</div>
         </div>
       </div>
     </section>
@@ -3431,14 +3436,14 @@
           gifs.forEach(g => {
             const tile = document.createElement('button');
             tile.type = 'button';
-            tile.className = 'gif-tile';
+            tile.className = 'gif-item';
             tile.title = g.title || 'Play GIF on TV';
             tile.innerHTML = `<img src="${esc(g.preview || g.url)}" alt="${esc(g.title || 'GIF')}" loading="lazy" />`;
             tile.onclick = () => {
               send({ type: 'react_gif', gifUrl: g.url });
               wingGifOpen = false;
               $('wingGifDrawer')?.classList.add('hidden');
-              showToast('🎬 Playing GIF on TV (5s)!');
+              showToast('🎬 Playing GIF on TV!');
             };
             grid.appendChild(tile);
           });
@@ -3456,6 +3461,7 @@
               wingGifLoaded = true;
               loadWingGifs($('wingGifSearchInput')?.value || '');
             }
+            requestAnimationFrame(() => $('wingGifDrawer')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
             if (!window.matchMedia('(pointer: coarse)').matches) $('wingGifSearchInput')?.focus();
           }
         });
