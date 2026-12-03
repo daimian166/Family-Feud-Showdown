@@ -4287,10 +4287,27 @@
       let playOrPassTid = null;
       const v8QuipIdx = {};
 
-      function v8Quip(key, pool) {
-        if (!pool || !pool.length) return ['Let\'s go!', 'You\'ve got this.'];
-        const seed = (state?.roundIndex || 0) + (state?.strikes || 0) + (v8QuipIdx[key] || 0);
-        return pool[Math.abs(seed) % pool.length];
+      function v8Hash(str) {
+        let h = 2166136261;
+        const s = String(str || '');
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function v8Pick(key, pool, viewerId) {
+        if (!pool || !pool.length) return ['eyes', '👀', ['✨', '⚡', '💫'], 'Let’s go!', 'You’ve got this.'];
+        const salt = [
+          key,
+          viewerId || myId || '',
+          state?.roundIndex || 0,
+          state?.strikes || 0,
+          state?.activePlayerId || '',
+          state?.pendingGuess?.timestamp || state?.lastGuess?.timestamp || 0
+        ].join('|');
+        return pool[v8Hash(salt) % pool.length];
       }
 
       function v8EmojiStage(type, emoji, sparks = ['✨', '⚡', '💫']) {
@@ -4869,15 +4886,28 @@
         if (state.pendingGuess && (state.phase === 'FACEOFF' || state.phase === 'MAIN_ROUND' || state.phase === 'STEAL')) {
           const pg = state.pendingGuess;
           const hideGuessText = p.team !== pg.playerTeam;
-          const [qHead, qSub] = v8Quip('judging', [
-            ['The jury is still out.', 'The host is judging your life choices.'],
-            ['This is getting awkward...', 'The host is weighing that questionable genius.']
-          ]);
+          const isSubmitter = pg.playerId === p.id;
+          const judgingPool = isSubmitter
+            ? [
+              ['eyes', '👀', ['✨', '❓', '💫'], 'The jury is still out.', 'The host is judging your life choices.'],
+              ['turtle', '😬', ['💦', '⏳', '❓'], 'Holding your breath...', 'Did you cook or did you crash?'],
+              ['eyes', '⚖️', ['✨', '⚡', '💫'], 'Case under review.', 'The host is weighing that questionable genius.'],
+              ['speed', '🤞', ['✨', '🍀', '💫'], 'Fingers crossed!', 'Manifesting that sweet green ding right now.'],
+              ['turtle', '🥶', ['❄️', '💦', '⏳'], 'Sweating bullets...', 'Hope the survey agrees with you!']
+            ]
+            : [
+              ['eyes', '👀', ['✨', '❓', '💫'], 'The jury is still out.', `${pg.playerName} locked it in — waiting on the host.`],
+              ['celebrate', '🍿', ['✨', '🎬', '💫'], 'Grab the popcorn...', `Let’s see if ${pg.playerName} actually cooked.`],
+              ['eyes', '🕵️', ['🔍', '❓', '✨'], 'Fact-checking...', `The host is reviewing ${pg.playerName}’s bold claim.`],
+              ['turtle', '😬', ['💦', '⏳', '❓'], 'Moment of truth...', `${pg.playerName}’s fate is in the host’s hands.`],
+              ['steal', '🎭', ['✨', '⚡', '💫'], 'Drama incoming...', `Will ${pg.playerName} get the ding or the buzzer?`]
+            ];
+          const [jAnim, jEmoji, jSparks, qHead, qSub] = v8Pick('judging', judgingPool, p.id);
           const card = document.createElement('div');
           card.className = 'v8-game-card';
           card.innerHTML = `
-            <div class="v8-eyebrow">${pg.playerId === p.id ? 'ANSWER SENT TO HOST' : 'SURVEY SAYS...'}</div>
-            ${v8EmojiStage('eyes', '👀')}
+            <div class="v8-eyebrow">${isSubmitter ? 'ANSWER SENT TO HOST' : 'SURVEY SAYS...'}</div>
+            ${v8EmojiStage(jAnim, jEmoji, jSparks)}
             <h1>${esc(qHead)}</h1>
             ${hideGuessText
               ? `<p><strong>${esc(pg.playerName)}</strong> locked in an answer!</p>`
@@ -4885,7 +4915,7 @@
             ${v8QuestionPanelHtml()}
             <div class="v8-waiting-box">
               <strong>Waiting for Host Approval<span class="animated-dots"></span></strong>
-              <span>${esc(pg.playerId === p.id ? qSub : `${pg.playerName} answered — waiting for the Host!`)}</span>
+              <span>${esc(qSub)}</span>
             </div>`;
           root.appendChild(card);
           return;
@@ -4930,18 +4960,22 @@
             }
           } else if (isMyTurnToType) {
             const isRebound = state.faceoff?.secondChancePlayerId === p.id;
-            const [qHead, qSub] = isRebound
-              ? v8Quip('rebound', [
-                ['PLOT TWIST: YOU’RE UP!', 'They gave you a second chance. Make it count.'],
-                ['Rebound time!', 'Steal the Face-Off right here.']
-              ])
-              : v8Quip('won', [
-                ['Okay, speed demon!', 'You won the buzzer. Now don’t embarrass yourself.'],
-                ['Those thumbs have TURBO.', 'Now prove that answer was worth the speed.']
-              ]);
+            const [wAnim, wEmoji, wSparks, qHead, qSub] = isRebound
+              ? v8Pick('rebound', [
+                ['speed', '😈', ['🔥', '⚡', '✨'], 'PLOT TWIST: YOU’RE UP!', 'They gave you a second chance. Make it count.'],
+                ['steal', '🦊', ['✨', '🎯', '💫'], 'Rebound served fresh!', 'They fumbled — steal the Face-Off right here.'],
+                ['celebrate', '🎯', ['⚡', '✨', '🔥'], 'Comeback arc: ACTIVATED.', 'One solid answer and the round is yours.'],
+                ['speed', '👑', ['✨', '👑', '⭐'], 'Second chance magic!', 'Show ’em how it’s actually done.']
+              ], p.id)
+              : v8Pick('won', [
+                ['speed', '⚡', ['✨', '⚡', '💫'], 'Okay, speed demon!', 'You won the buzzer. Now don’t embarrass yourself.'],
+                ['speed', '🏎️', ['💨', '⚡', '🔥'], 'Those thumbs have TURBO.', 'Now prove that answer was worth the speed.'],
+                ['speed', '🥷', ['⚡', '✨', '💨'], 'Ninja reflexes!', 'Fastest finger in the room — now cook.'],
+                ['celebrate', '🚀', ['🔥', '✨', '⚡'], 'First to the mic!', 'Drop a #1 survey answer right here.']
+              ], p.id);
             card.innerHTML = `
               <div class="v8-eyebrow" style="color:#73f4b6">${isRebound ? 'REBOUND · YOUR CHANCE' : 'YOU BUZZED FIRST!'}</div>
-              ${v8EmojiStage('speed', isRebound ? '😈' : '⚡')}
+              ${v8EmojiStage(wAnim, wEmoji, wSparks)}
               <h1>${esc(qHead)}</h1>
               <p>${esc(qSub)}</p>
               ${v8QuestionPanelHtml()}`;
@@ -4957,14 +4991,15 @@
             if (active) {
               const isRivalInFaceoff = inFaceoff && p.team !== active.team;
               if (isRivalInFaceoff) {
-                const [qHead, qSub] = v8Quip('wait', [
-                  [`${active.name} was quicker. Ouch.`, `${active.name}'s brain apparently loaded faster than yours.`],
-                  ['Too slow, bestie.', `${active.name} got there first. The audacity.`],
-                  ['Your reflexes are buffering...', `${active.name} beat you to it. Plot your comeback.`]
-                ]);
+                const [lAnim, lEmoji, lSparks, qHead, qSub] = v8Pick('wait', [
+                  ['turtle', '🐢', ['💨', '⌛', '💤'], `${active.name} was quicker. Ouch.`, `${active.name}’s brain apparently loaded faster than yours.`],
+                  ['turtle', '🐌', ['💤', '⏳', '💨'], 'Too slow, bestie.', `${active.name} got there first. The audacity.`],
+                  ['turtle', '🦥', ['💤', '⌛', '💫'], 'Your reflexes are buffering...', `${active.name} beat you to it. Plot your comeback.`],
+                  ['eyes', '🧊', ['❄️', '⌛', '💨'], 'Thumb froze up!', `Send bad vibes — if ${active.name} whiffs, you’re up.`]
+                ], p.id);
                 card.innerHTML = `
                   <div class="v8-eyebrow">⚡ FACE-OFF · ${esc(active.name.toUpperCase())} BUZZED FIRST</div>
-                  ${v8EmojiStage('turtle', '🐢', ['💨', '⌛', '💤'])}
+                  ${v8EmojiStage(lAnim, lEmoji, lSparks)}
                   <h1>${esc(qHead)}</h1>
                   <p>${esc(qSub)}</p>
                   ${v8QuestionPanelHtml()}
@@ -4973,22 +5008,36 @@
                     <span>If ${esc(active.name)} fumbles, you’re up next.</span>
                   </div>`;
               } else {
-                const actAv = active.photo
-                  ? `<span class="av-fire-wrap ${fireClass(active)}"><img src="${active.photo}" alt="" /></span>`
-                  : `<span class="av-fire-wrap ${fireClass(active)}" style="font-size:34px;border-color:transparent">${esc(active.avatar)}</span>`;
+                const isMate = p.team === active.team;
+                const [sAnim, sEmoji, sSparks, sHead, sSub] = isMate
+                  ? v8Pick('fo_mate', [
+                    ['celebrate', '🙌', ['✨', '⚡', '💫'], `${active.name} smoked ’em!`, 'Quickest thumb in the room — manifest #1 on the board!'],
+                    ['speed', '🔥', ['🔥', '✨', '⚡'], `${active.name}’s Turn`, 'Buzzer secured! Now nobody jinx it...'],
+                    ['celebrate', '📣', ['✨', '🎉', '💫'], `Let ${active.name} cook!`, 'Your teammate beat them to the button.']
+                  ], p.id)
+                  : v8Pick('fo_opp', [
+                    ['eyes', '👀', ['✨', '❓', '💫'], `${active.name}’s Turn`, 'Manifesting a giant red [X] from the sidelines...'],
+                    ['steal', '😈', ['⚡', '🔥', '💫'], `${active.name} buzzed in`, 'Praying for an absolute airball right now...'],
+                    ['turtle', '🍿', ['✨', '🎬', '💫'], `Watch closely...`, `Let’s see if ${active.name}’s fast thumb came with a good answer.`]
+                  ], p.id);
                 card.innerHTML = `
                   <div class="v8-eyebrow">⚡ FACE-OFF · BUZZED IN</div>
-                  <div style="margin:4px 0">${actAv}</div>
-                  <h1>${esc(active.name)}'s Turn</h1>
-                  <p>${p.team === active.team ? 'Your teammate smoked ’em on the buzzer — manifest #1 on the board!' : 'Manifesting a giant red [X] from the sidelines...'}</p>
+                  ${v8EmojiStage(sAnim, sEmoji, sSparks)}
+                  <h1>${esc(sHead)}</h1>
+                  <p>${esc(sSub)}</p>
                   ${v8QuestionPanelHtml()}`;
               }
             } else {
+              const [fAnim, fEmoji, fSparks, fHead, fSub] = v8Pick('fo_wait', [
+                ['eyes', '👀', ['✨', '⚡', '💫'], 'Hands on buzzers...', 'Waiting to see who smashes the buzzer first!'],
+                ['speed', '🔔', ['⚡', '✨', '💫'], 'Face-Off Showdown!', 'Who’s got the fastest thumb in the room?'],
+                ['celebrate', '🍿', ['✨', '🎬', '💫'], 'Duel about to drop!', 'Eyes on the stage — buzzers are live!']
+              ], p.id);
               card.innerHTML = `
                 <div class="v8-eyebrow">⚡ FACE-OFF SHOWDOWN</div>
-                ${v8EmojiStage('eyes', '👀')}
-                <h1>Hands on buzzers...</h1>
-                <p>Waiting to see who smashes the buzzer first!</p>
+                ${v8EmojiStage(fAnim, fEmoji, fSparks)}
+                <h1>${esc(fHead)}</h1>
+                <p>${esc(fSub)}</p>
                 ${v8QuestionPanelHtml()}`;
             }
             root.appendChild(card);
@@ -5008,10 +5057,15 @@
             : (teamActivePlayers(wTeam)[0] || wPlayer);
 
           if (decider && p.id === decider.id) {
+            const [dAnim, dEmoji, dSparks, dHead] = v8Pick('decide', [
+              ['celebrate', '🏆', ['✨', '👑', '⭐'], 'Nice buzz. Big decision.'],
+              ['celebrate', '🥳', ['🎉', '✨', '🎊'], 'BIG BRAIN ENERGY!'],
+              ['celebrate', '👑', ['✨', '⭐', '💫'], 'Survey says: ICONIC.']
+            ], p.id);
             card.innerHTML = `
               <div class="v8-eyebrow" style="color:#f5ce6b">FACE-OFF WINNER · YOUR CALL</div>
-              ${v8EmojiStage('celebrate', '🏆', ['✨', '👑', '⭐'])}
-              <h1>Nice buzz. Big decision.</h1>
+              ${v8EmojiStage(dAnim, dEmoji, dSparks)}
+              <h1>${esc(dHead)}</h1>
               <p>You won the Face-Off for <b>${esc(state.teamNames[wTeam])}</b>. Keep the question or hand it over?</p>
               ${v8QuestionPanelHtml()}
               <div class="choice-grid" role="group" aria-label="Choose Play or Pass">
@@ -5039,9 +5093,19 @@
             card.querySelector('#playBtn').onclick = () => sendChoice('play');
             card.querySelector('#passBtn').onclick = () => sendChoice('pass');
           } else {
+            const isWinTeam = p.team === wTeam;
+            const [pAnim, pEmoji, pSparks] = isWinTeam
+              ? v8Pick('pp_win', [
+                ['celebrate', '🥳', ['🎉', '✨', '🎊']],
+                ['celebrate', '🏆', ['✨', '👑', '⭐']]
+              ], p.id)
+              : v8Pick('pp_opp', [
+                ['eyes', '👀', ['✨', '❓', '💫']],
+                ['turtle', '😬', ['💦', '⏳', '💫']]
+              ], p.id);
             card.innerHTML = `
               <div class="v8-eyebrow" style="color:#f5ce6b">PLAY OR PASS</div>
-              ${v8EmojiStage(p.team === wTeam ? 'celebrate' : 'eyes', p.team === wTeam ? '🏆' : '👀')}
+              ${v8EmojiStage(pAnim, pEmoji, pSparks)}
               <h1>${decider ? `${esc(decider.name)} won the Face-Off!` : `${esc(state.teamNames[wTeam])} won!`}</h1>
               ${v8QuestionPanelHtml()}
               <div class="v8-waiting-box">
@@ -5059,11 +5123,17 @@
           const active = playerById(state.activePlayerId);
 
           if (state.activePlayerId === p.id) {
+            const [tAnim, tEmoji, tSparks, tHead, tSub] = v8Pick('your_turn', [
+              ['speed', '🔥', ['✨', '⚡', '💫'], `${p.name}, you’re up!`, `Think fast. Your team is counting on you. (${state.strikes}/3 strikes)`],
+              ['celebrate', '🧠', ['✨', '💡', '⚡'], `Big brain time, ${p.name}!`, `Give us something on the board. (${state.strikes}/3 strikes)`],
+              ['speed', '🎤', ['✨', '🎶', '💫'], `The mic is yours, ${p.name}!`, `Survey says... don’t whiff! (${state.strikes}/3 strikes)`],
+              ['celebrate', '🎯', ['🔥', '✨', '⚡'], `Lock it in, ${p.name}!`, `Keep the streak alive! (${state.strikes}/3 strikes)`]
+            ], p.id);
             card.innerHTML = `
               <div class="v8-eyebrow" style="color:#73f4b6">${esc(state.teamNames[state.controlTeam].toUpperCase())} · YOUR TURN!</div>
-              ${v8EmojiStage('speed', '🔥', ['✨', '⚡', '💫'])}
-              <h1>${esc(p.name)}, you’re up!</h1>
-              <p>Think fast. Your team is counting on you. (${state.strikes}/3 strikes)</p>
+              ${v8EmojiStage(tAnim, tEmoji, tSparks)}
+              <h1>${esc(tHead)}</h1>
+              <p>${esc(tSub)}</p>
               ${v8QuestionPanelHtml()}`;
             renderV8AnswerForm(card, {
               label: 'YOUR ANSWER',
@@ -5076,17 +5146,29 @@
             const onDeckHtml = isOnDeck
               ? `<div class="ondeck-banner" style="width:100%">🎯 YOU’RE ON DECK! Up right after ${active ? esc(active.name) : 'this turn'} — get your answer ready!</div>`
               : '';
-            const actAv = active ? (active.photo ? `<span class="av-fire-wrap ${fireClass(active)}"><img src="${active.photo}" alt="" /></span>` : `<span class="av-fire-wrap ${fireClass(active)}" style="font-size:34px;border-color:transparent">${esc(active.avatar)}</span>`) : '<span style="font-size:38px">🎤</span>';
+            const isSameTeam = p.team === state.controlTeam;
+            const [oAnim, oEmoji, oSparks, oSub] = isSameTeam
+              ? v8Pick('main_mate', [
+                ['celebrate', '🤞', ['✨', '🍀', '💫'], isOnDeck ? 'Think fast — the spotlight hits you next!' : 'No pressure, just everyone watching.'],
+                ['celebrate', '📣', ['✨', '🎉', '💫'], isOnDeck ? 'Warm up those thumbs — you’re next!' : `Let ${active ? active.name : 'them'} cook!`],
+                ['eyes', '🍿', ['✨', '🎬', '💫'], isOnDeck ? 'Have a backup answer ready just in case!' : 'Manifesting #1 on the board!']
+              ], p.id)
+              : v8Pick('main_opp', [
+                ['eyes', '👀', ['✨', '❓', '💫'], 'Root for strikes. Your comeback arc might be loading...'],
+                ['steal', '😈', ['🔥', '⚡', '💫'], 'Manifesting a giant red [X] right about now...'],
+                ['steal', '🦈', ['💦', '⚡', '💫'], 'Circling the water for a steal opportunity...'],
+                ['eyes', '🕵️', ['🔍', '✨', '💫'], 'Start plotting your steal in Team Huddle below!']
+              ], p.id);
             card.innerHTML = `
               ${onDeckHtml}
               <div class="v8-eyebrow">${esc(state.teamNames[state.controlTeam].toUpperCase())} · MAIN ROUND · ${state.strikes}/3 STRIKES</div>
-              <div style="margin:2px 0">${actAv}</div>
+              ${v8EmojiStage(oAnim, oEmoji, oSparks)}
               <h1>${active ? `${esc(active.name)}’s Turn` : 'Next up...'}</h1>
-              <p>${isOnDeck ? 'Think fast — the spotlight hits you next!' : (p.team === state.controlTeam ? 'No pressure, just everyone watching.' : 'Root for strikes. Your comeback arc might be loading...')}</p>
+              <p>${esc(oSub)}</p>
               ${v8QuestionPanelHtml()}
               <div class="v8-waiting-box">
                 <strong>${active ? `Waiting for ${esc(active.name)}` : 'Waiting for answer'}<span class="animated-dots"></span></strong>
-                <span>${p.team === state.controlTeam ? 'Get your next answer ready!' : 'Team Huddle is open below to plan a steal.'}</span>
+                <span>${isSameTeam ? 'Get your next answer ready!' : 'Team Huddle is open below to plan a steal.'}</span>
               </div>`;
           }
           root.appendChild(card);
@@ -5102,16 +5184,18 @@
 
           if (p.team === stealTeam) {
             const isDecider = state.activePlayerId === p.id;
-            const [qHead, qSub] = v8Quip('steal', [
-              ['Time to steal the spotlight.', `${state.teamNames[stealTeam]}, put those brain cells together.`],
-              ['Mission: steal those points.', 'Huddle up. One good answer could do it.']
-            ]);
+            const [stAnim, stEmoji, stSparks, qHead, qSub] = v8Pick('steal', [
+              ['steal', '🦹', ['✨', '⚡', '🔥'], 'Time to steal the spotlight.', `${state.teamNames[stealTeam]}, put those brain cells together.`],
+              ['steal', '🕵️', ['🔍', '⚡', '✨'], 'Mission: steal those points.', 'Huddle up. One good answer could do it.'],
+              ['celebrate', '🏴‍☠️', ['✨', '💰', '⚡'], 'Heist mode: ACTIVATED.', 'One solid answer and the bank is yours.'],
+              ['speed', '🦝', ['✨', '🔥', '💫'], 'Take everything they worked for!', 'Drop your best ideas in Team Huddle below.']
+            ], p.id);
             const roleNote = (permCapt && cap && permCapt.id !== cap.id)
               ? `${esc(cap.name)} is the active steal decider. 👑 ${esc(permCapt.name)} remains ${esc(state.teamNames[stealTeam])} captain.`
               : `${cap ? esc(cap.name) : 'The selected teammate'} is the active steal decider${permCapt ? ' & 👑 team captain' : ''}.`;
             card.innerHTML = `
               <div class="v8-eyebrow" style="color:#f6cf74">${esc(state.teamNames[stealTeam].toUpperCase())} · STEAL OPPORTUNITY</div>
-              ${v8EmojiStage('steal', '🦹')}
+              ${v8EmojiStage(stAnim, stEmoji, stSparks)}
               <h1>${esc(qHead)}</h1>
               <p>${esc(qSub)} Huddle chat is open below.</p>
               ${v8QuestionPanelHtml()}
@@ -5172,15 +5256,21 @@
               });
             }
           } else {
+            const [dfAnim, dfEmoji, dfSparks, dfHead, dfSub] = v8Pick('steal_def', [
+              ['eyes', '👀', ['✨', '❓', '💫'], `${state.teamNames[stealTeam]} is plotting...`, 'Hoping for a whiff right about now...'],
+              ['turtle', '😬', ['💦', '⏳', '💫'], 'Hold onto your points!', 'Send chaotic energy across the room...'],
+              ['eyes', '🙈', ['✨', '💦', '💫'], 'Can’t even look...', 'Praying they miss the board!'],
+              ['steal', '🛡️', ['✨', '⚡', '💫'], 'Defend the bank!', 'Manifesting a giant red [X]!']
+            ], p.id);
             card.innerHTML = `
               <div class="v8-eyebrow" style="color:#f6cf74">${esc(state.teamNames[stealTeam].toUpperCase())} · STEAL OPPORTUNITY</div>
-              ${v8EmojiStage('eyes', '👀')}
-              <h1>${esc(state.teamNames[stealTeam])} is plotting...</h1>
+              ${v8EmojiStage(dfAnim, dfEmoji, dfSparks)}
+              <h1>${esc(dfHead)}</h1>
               <p>${cap ? `${esc(cap.name)} is the steal decider for ${esc(state.teamNames[stealTeam])}.` : ''} Your team lost control.</p>
               ${v8QuestionPanelHtml()}
               <div class="v8-waiting-box">
                 <strong>Hold onto your points.</strong>
-                <span>Hoping for a miss...</span>
+                <span>${esc(dfSub)}</span>
               </div>`;
           }
           root.appendChild(card);
