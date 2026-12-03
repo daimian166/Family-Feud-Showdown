@@ -2570,10 +2570,8 @@ wss.on('connection', ws => {
       const target = findPlayer(room, msg.targetPlayerId);
       if (!target || target.id === player.id || target.team !== stealTeam || !target.connected) return;
       room.activePlayerId = target.id;
-      room.players.forEach(p => { if (p.team === stealTeam) p.isVip = (p.id === target.id); });
-      ensureTeamVips(room);
-      sendToPlayer(room, target.id, { type: 'toast', kind: 'info', message: `🔥 ${player.name} passed Steal Captain to you — lock in the answer!` });
-      sendToPlayer(room, player.id, { type: 'toast', kind: 'info', message: `👑 Passed Steal Captain to ${target.name}!` });
+      sendToPlayer(room, target.id, { type: 'toast', kind: 'info', message: `🔥 ${player.name} passed Steal Decider to you — lock in the answer!` });
+      sendToPlayer(room, player.id, { type: 'toast', kind: 'info', message: `★ Passed Steal Decider to ${target.name}!` });
       broadcastState(room);
       return;
     }

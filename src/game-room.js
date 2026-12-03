@@ -2354,10 +2354,8 @@ export class GameRoom extends DurableObject {
       const target = this.findPlayer(msg.targetPlayerId);
       if (!target || target.id === player.id || target.team !== stealTeam || !target.connected) return;
       this.room.activePlayerId = target.id;
-      this.room.players.forEach(p => { if (p.team === stealTeam) p.isVip = (p.id === target.id); });
-      this.ensureTeamVips();
-      this.sendToPlayer(target.id, { type: 'toast', kind: 'info', message: `🔥 ${player.name} passed Steal Captain to you — lock in the answer!` });
-      this.sendToPlayer(player.id, { type: 'toast', kind: 'info', message: `👑 Passed Steal Captain to ${target.name}!` });
+      this.sendToPlayer(target.id, { type: 'toast', kind: 'info', message: `🔥 ${player.name} passed Steal Decider to you — lock in the answer!` });
+      this.sendToPlayer(player.id, { type: 'toast', kind: 'info', message: `★ Passed Steal Decider to ${target.name}!` });
       this.broadcastState();
       return;
     }
