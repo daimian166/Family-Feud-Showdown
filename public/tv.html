@@ -1028,6 +1028,62 @@
       pointer-events: none;
     }
 
+    .wing-gif-slot {
+      position: absolute;
+      top: 14px;
+      bottom: 14px;
+      border-radius: 9px;
+      overflow: hidden;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.94);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      background: #020822;
+      box-shadow: 0 0 22px rgba(0, 0, 0, 0.75);
+    }
+
+    .wing-ear.left .wing-gif-slot {
+      left: 14px;
+      right: 32px;
+    }
+
+    .wing-ear.right .wing-gif-slot {
+      left: 32px;
+      right: 14px;
+    }
+
+    .wing-gif-slot.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .wing-gif-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .wing-gif-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 16px 8px 6px;
+      background: linear-gradient(180deg, transparent, rgba(2, 8, 34, 0.92));
+      color: #fff;
+      font-family: 'Oswald', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-align: center;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .wing-player-av {
       position: relative;
       z-index: 1;
@@ -2640,6 +2696,7 @@
           <div class="board-wings-shell">
             <div class="wing-ear left" id="wingEarLeft">
               <div class="mini-wing-badge" id="wingBadgeLeft"></div>
+              <div class="wing-gif-slot" id="wingGifLeft" aria-hidden="true"></div>
             </div>
 
             <div class="board-stadium-ring">
@@ -2654,6 +2711,7 @@
 
             <div class="wing-ear right" id="wingEarRight">
               <div class="mini-wing-badge" id="wingBadgeRight"></div>
+              <div class="wing-gif-slot" id="wingGifRight" aria-hidden="true"></div>
             </div>
           </div>
         </div>
@@ -3264,6 +3322,25 @@
         else if (kind === 'music_win') { audio.unlock().then(() => audio.playVictory()); }
         else if (kind === 'music_stop') { audio.stopMusic(); }
         else if (kind === 'reaction') { spawnReaction(payload); }
+        else if (kind === 'wing_gif') { playWingGif(payload); }
+      }
+
+      const wingGifTimers = { 0: null, 1: null };
+      function playWingGif(p) {
+        if (!p || !p.gifUrl || (p.team !== 0 && p.team !== 1)) return;
+        const slot = p.team === 0 ? $('wingGifLeft') : $('wingGifRight');
+        if (!slot) return;
+        const dur = Math.max(1500, Math.min(8000, Number(p.durationMs) || 5000));
+        if (wingGifTimers[p.team]) {
+          clearTimeout(wingGifTimers[p.team].fade);
+          clearTimeout(wingGifTimers[p.team].clear);
+        }
+        slot.innerHTML = `<img src="${esc(p.gifUrl)}" alt="" /><div class="wing-gif-caption">${esc(p.playerName || '')}</div>`;
+        requestAnimationFrame(() => slot.classList.add('active'));
+        wingGifTimers[p.team] = {
+          fade: setTimeout(() => slot.classList.remove('active'), dur - 280),
+          clear: setTimeout(() => { slot.classList.remove('active'); slot.innerHTML = ''; wingGifTimers[p.team] = null; }, dur)
+        };
       }
 
       function redStrikeSvg(uid) {

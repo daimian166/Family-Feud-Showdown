@@ -2471,6 +2471,38 @@ export class GameRoom extends DurableObject {
       const emoji = allowed.includes(msg.emoji) ? msg.emoji : '👏';
       const photo = player.hasPhoto ? `/api/photo/${this.room.code}/${player.id}?v=${player.photoVer || 1}` : '';
       this.broadcastFX('reaction', { emoji, name: player.name, avatar: player.avatar, photo, team: player.team });
+      return;
+    }
+
+    if (msg.type === 'react_gif') {
+      if (player.team !== 0 && player.team !== 1) return;
+      const ph = this.room.phase;
+      const active = this.findPlayer(this.room.activePlayerId);
+      const pairId = this.room.faceoff?.pair?.[player.team] || null;
+      const firstOnTeam = this.room.players.find(p => p.team === player.team)?.id || null;
+      let wingPid = null;
+      if (ph === 'FACEOFF' || ph === 'ROUND_INTRO') wingPid = pairId;
+      else if (ph === 'PLAY_OR_PASS' || ph === 'MAIN_ROUND') wingPid = (active && active.team === player.team) ? active.id : (pairId || firstOnTeam);
+      else if (ph === 'STEAL') wingPid = (active && active.team === player.team) ? active.id : firstOnTeam;
+      else if (ph === 'ROUND_END') wingPid = firstOnTeam;
+      if (wingPid !== player.id) {
+        try { ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: 'Only the active or waiting player on screen can play a TV GIF!' })); } catch { }
+        return;
+      }
+      let safeGif = '';
+      try {
+        const u = new URL(String(msg.gifUrl || ''));
+        if (u.protocol === 'https:' && /(^|\.)giphy\.com$|(^|\.)giphycdn\.com$/i.test(u.hostname)) safeGif = u.toString();
+      } catch { }
+      if (!safeGif) return;
+      this._wingGifAt = this._wingGifAt || [0, 0];
+      const now = Date.now();
+      if (now - (this._wingGifAt[player.team] || 0) < 5200) {
+        try { ws.send(JSON.stringify({ type: 'toast', kind: 'warn', message: 'Wait for your current TV GIF to finish!' })); } catch { }
+        return;
+      }
+      this._wingGifAt[player.team] = now;
+      this.broadcastFX('wing_gif', { team: player.team, playerId: player.id, playerName: player.name, gifUrl: safeGif, durationMs: 5000 });
     }
   }
 

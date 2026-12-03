@@ -1879,8 +1879,11 @@
       </div>
 
       <div class="card" style="padding:12px 14px">
-        <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase">
-          Crowd Reactions</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase">
+            Crowd Reactions</div>
+          <button type="button" class="mini-btn subtle hidden" id="wingGifToggleBtn" style="padding:4px 10px;font-size:11px;font-weight:800;color:var(--neon-gold);border-color:rgba(255,212,92,0.5)">🎬 Play TV GIF</button>
+        </div>
         <div class="react-grid" id="reactRow">
           <button type="button" class="react-btn" data-emoji="👏">👏</button>
           <button type="button" class="react-btn" data-emoji="🔥">🔥</button>
@@ -1889,6 +1892,19 @@
           <button type="button" class="react-btn" data-emoji="💀">💀</button>
           <button type="button" class="react-btn" data-emoji="💯">💯</button>
           <button type="button" class="react-btn" data-emoji="🍆">🍆</button>
+        </div>
+        <div class="gif-drawer hidden" id="wingGifDrawer" style="margin-top:10px">
+          <input type="text" class="gif-search" id="wingGifSearchInput" placeholder="Search GIPHY for your TV box (5s)..." autocomplete="off" />
+          <div class="gif-chips" id="wingGifChips">
+            <button type="button" class="gif-chip" data-q="">🔥 Trending</button>
+            <button type="button" class="gif-chip" data-q="hype">🎉 Hype</button>
+            <button type="button" class="gif-chip" data-q="mic drop">🎤 Mic Drop</button>
+            <button type="button" class="gif-chip" data-q="smug">😏 Smug</button>
+            <button type="button" class="gif-chip" data-q="shook">😱 Shook</button>
+            <button type="button" class="gif-chip" data-q="dance">💃 Dance</button>
+          </div>
+          <div class="gif-grid" id="wingGifGrid"></div>
+          <div class="gif-attr">Powered by GIPHY • Plays 5s in your TV box</div>
         </div>
       </div>
     </section>
@@ -3370,10 +3386,103 @@
         });
       }
 
+      let wingGifOpen = false;
+      let wingGifLoaded = false;
+      let wingGifSearchTimer = null;
+
+      function isWingBoxPlayer(p) {
+        if (!state || !p || (p.team !== 0 && p.team !== 1)) return false;
+        const ph = state.phase;
+        const active = playerById(state.activePlayerId);
+        const pairId = state.faceoff?.pair?.[p.team] || null;
+        const firstOnTeam = (state.players || []).find(pl => pl.team === p.team)?.id || null;
+        let wingPid = null;
+        if (ph === 'FACEOFF' || ph === 'ROUND_INTRO') wingPid = pairId;
+        else if (ph === 'PLAY_OR_PASS' || ph === 'MAIN_ROUND') wingPid = (active && active.team === p.team) ? active.id : (pairId || firstOnTeam);
+        else if (ph === 'STEAL') wingPid = (active && active.team === p.team) ? active.id : firstOnTeam;
+        else if (ph === 'ROUND_END') wingPid = firstOnTeam;
+        return wingPid === p.id;
+      }
+
+      function updateWingGifControls(p) {
+        const eligible = isWingBoxPlayer(p);
+        const btn = $('wingGifToggleBtn');
+        const drawer = $('wingGifDrawer');
+        if (btn) btn.classList.toggle('hidden', !eligible);
+        if (!eligible && wingGifOpen) {
+          wingGifOpen = false;
+          drawer?.classList.add('hidden');
+        }
+      }
+
+      async function loadWingGifs(query) {
+        const grid = $('wingGifGrid');
+        if (!grid) return;
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:12px;color:#94a3b8;padding:18px 0">Loading GIFs...</div>';
+        try {
+          const res = await fetch(`/api/gifs?q=${encodeURIComponent(query || '')}`);
+          const data = await res.json();
+          const gifs = Array.isArray(data.gifs) ? data.gifs : [];
+          if (!gifs.length) {
+            grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;font-size:12px;color:#94a3b8;padding:18px 0">${esc(data.error || 'No GIFs found. Try another search!')}</div>`;
+            return;
+          }
+          grid.innerHTML = '';
+          gifs.forEach(g => {
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'gif-tile';
+            tile.title = g.title || 'Play GIF on TV';
+            tile.innerHTML = `<img src="${esc(g.preview || g.url)}" alt="${esc(g.title || 'GIF')}" loading="lazy" />`;
+            tile.onclick = () => {
+              send({ type: 'react_gif', gifUrl: g.url });
+              wingGifOpen = false;
+              $('wingGifDrawer')?.classList.add('hidden');
+              showToast('🎬 Playing GIF on TV (5s)!');
+            };
+            grid.appendChild(tile);
+          });
+        } catch {
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:12px;color:#fda4af;padding:18px 0">Could not load GIFs right now.</div>';
+        }
+      }
+
+      if ($('wingGifToggleBtn')) {
+        $('wingGifToggleBtn').addEventListener('click', () => {
+          wingGifOpen = !wingGifOpen;
+          $('wingGifDrawer')?.classList.toggle('hidden', !wingGifOpen);
+          if (wingGifOpen) {
+            if (!wingGifLoaded) {
+              wingGifLoaded = true;
+              loadWingGifs($('wingGifSearchInput')?.value || '');
+            }
+            if (!window.matchMedia('(pointer: coarse)').matches) $('wingGifSearchInput')?.focus();
+          }
+        });
+      }
+
+      if ($('wingGifSearchInput')) {
+        $('wingGifSearchInput').addEventListener('input', () => {
+          clearTimeout(wingGifSearchTimer);
+          wingGifSearchTimer = setTimeout(() => loadWingGifs($('wingGifSearchInput').value), 250);
+        });
+      }
+
+      if ($('wingGifChips')) {
+        $('wingGifChips').addEventListener('click', ev => {
+          const btn = ev.target.closest('.gif-chip');
+          if (!btn) return;
+          const q = btn.dataset.q || '';
+          if ($('wingGifSearchInput')) $('wingGifSearchInput').value = q;
+          loadWingGifs(q);
+        });
+      }
+
       function render() {
         const p = me();
         if (!state || !p) return;
         updateTeamChatCard(p);
+        updateWingGifControls(p);
 
         const isAfterDark = (state.settings?.nsfwMode && state.settings.nsfwMode !== 'off') || !!state.settings?.enableNsfw;
         document.body.classList.toggle('after-dark', isAfterDark);
