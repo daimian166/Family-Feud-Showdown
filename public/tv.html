@@ -3700,11 +3700,7 @@
         const rep1 = pickTeamRep(1);
         const setTeamPortrait = (el, team, rep, fallback) => {
           const customTeamPhoto = state.teamPhotos?.[team] || '';
-          const ft = fireTier(rep);
-          el.classList.toggle('on-fire', ft === 1);
-          el.classList.toggle('on-blue-fire', ft === 2);
-          el.classList.toggle('on-gold-fire', ft === 3);
-          const key = (customTeamPhoto ? `team:${customTeamPhoto}` : (rep ? `${rep.id}:${rep.photo || rep.avatar}` : fallback)) + `:f${ft}`;
+          const key = customTeamPhoto ? `team:${customTeamPhoto}` : (rep ? `${rep.id}:${rep.photo || rep.avatar}` : fallback);
           if (el.dataset.pkey === key) return;
           el.dataset.pkey = key;
           if (customTeamPhoto) {
@@ -3840,7 +3836,8 @@
 
           earEl.classList.toggle('highlighted', isHot);
           const nameTxt = pl ? pl.name : state.teamNames[team];
-          const avKey = pl ? `${pl.id}:${pl.photo || pl.avatar}` : `team:${team}`;
+          const ft = fireTier(pl);
+          const avKey = pl ? `${pl.id}:${pl.photo || pl.avatar}:f${ft}` : `team:${team}`;
           const wKey = `${avKey}|${nameTxt}|${action}|${isHot}`;
           if (badgeEl.dataset.wkey !== wKey) {
             badgeEl.dataset.wkey = wKey;
@@ -3848,7 +3845,7 @@
               ? (pl.photo ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />` : esc(pl.avatar))
               : (team === 0 ? '🔵' : '🟡');
             badgeEl.innerHTML = `
-              <div class="wing-player-av">${avInner}</div>
+              <div class="wing-player-av ${fireClass(pl)}">${avInner}</div>
               <div class="wing-player-name">${esc(nameTxt)}</div>
               <div class="wing-player-action${isHot ? ' hot' : ''}">${esc(action)}</div>
             `;
@@ -3856,6 +3853,11 @@
         };
         renderWingSide(0);
         renderWingSide(1);
+
+        const activeFt = active ? fireTier(active) : 0;
+        turnAvEl.classList.toggle('on-fire', activeFt === 1);
+        turnAvEl.classList.toggle('on-blue-fire', activeFt === 2);
+        turnAvEl.classList.toggle('on-gold-fire', activeFt === 3);
 
         if (state.phase === 'FACEOFF' && !active) {
           if (turnAvEl.dataset.pkey !== 'bell') { turnAvEl.dataset.pkey = 'bell'; turnAvEl.textContent = '🔔'; }
