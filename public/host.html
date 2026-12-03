@@ -611,70 +611,138 @@
       display: none !important;
     }
 
-    /* Streak Profile Effects: 3-4 = Orange Fire, 5+ = Blue Fire */
-    @keyframes fireFlicker {
+    /* Streak Profile Effects: 3-4 = Red Fire, 5-9 = Blue Fire, 10+ = Golden Fire (SVG Wavy Ring) */
+    @keyframes firePulseRed {
       0%, 100% {
-        border-color: #ff9f1c;
-        box-shadow:
-          0 0 7px 2px rgba(255, 210, 60, 0.95),
-          0 0 15px 4px rgba(255, 107, 0, 0.88),
-          0 -5px 20px 5px rgba(255, 45, 0, 0.72);
+        box-shadow: 0 0 8px #ff2200, 0 0 18px #ff3b00, inset 0 0 8px #ff2200;
       }
       35% {
-        border-color: #ffe066;
-        box-shadow:
-          0 0 10px 3px rgba(255, 232, 102, 1),
-          0 -3px 18px 5px rgba(255, 128, 0, 0.95),
-          0 -8px 25px 6px rgba(239, 68, 68, 0.82);
+        box-shadow: 0 0 13px #ff1a00, 0 0 26px #ff4d00, inset 0 0 12px #ff3300;
       }
       70% {
-        border-color: #ff6b00;
-        box-shadow:
-          0 0 8px 2px rgba(255, 174, 0, 0.92),
-          0 -2px 13px 4px rgba(255, 85, 0, 0.86),
-          0 -6px 22px 5px rgba(220, 38, 38, 0.76);
+        box-shadow: 0 0 10px #dc2626, 0 0 20px #ef4444, inset 0 0 10px #ff1a00;
       }
     }
 
-    @keyframes blueFireFlicker {
+    @keyframes firePulseBlue {
       0%, 100% {
-        border-color: #38bdf8;
-        box-shadow:
-          0 0 8px 2px rgba(224, 242, 254, 0.98),
-          0 0 17px 5px rgba(56, 189, 248, 0.95),
-          0 -6px 24px 6px rgba(37, 99, 235, 0.85);
+        box-shadow: 0 0 8px #00b4ff, 0 0 18px #0066ff, inset 0 0 8px #00b4ff;
       }
       35% {
-        border-color: #bae6fd;
-        box-shadow:
-          0 0 12px 3px rgba(240, 249, 255, 1),
-          0 -4px 22px 6px rgba(14, 165, 233, 1),
-          0 -9px 28px 7px rgba(59, 130, 246, 0.92);
+        box-shadow: 0 0 14px #38bdf8, 0 0 28px #2563eb, inset 0 0 12px #0ea5e9;
       }
       70% {
-        border-color: #0284c7;
-        box-shadow:
-          0 0 9px 2px rgba(125, 211, 252, 0.95),
-          0 -2px 16px 4px rgba(2, 132, 199, 0.92),
-          0 -7px 24px 6px rgba(29, 78, 216, 0.82);
+        box-shadow: 0 0 10px #0284c7, 0 0 22px #1d4ed8, inset 0 0 10px #38bdf8;
       }
+    }
+
+    @keyframes firePulseGold {
+      0%, 100% {
+        box-shadow: 0 0 10px #ffd700, 0 0 22px #ff9900, inset 0 0 10px #ffd700;
+      }
+      35% {
+        box-shadow: 0 0 16px #fff08a, 0 0 32px #f59e0b, inset 0 0 14px #fde047;
+      }
+      70% {
+        box-shadow: 0 0 12px #fbbf24, 0 0 26px #d97706, inset 0 0 12px #ffd700;
+      }
+    }
+
+    .on-fire,
+    .on-blue-fire,
+    .on-gold-fire {
+      position: relative !important;
+      overflow: visible !important;
+      isolation: isolate;
+      z-index: 3;
+    }
+
+    .on-fire > img,
+    .on-blue-fire > img,
+    .on-gold-fire > img {
+      border-radius: 50%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .on-fire::before,
+    .on-fire::after,
+    .on-blue-fire::before,
+    .on-blue-fire::after,
+    .on-gold-fire::before,
+    .on-gold-fire::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: url(#fireWavy) blur(0.5px);
+    }
+
+    .on-fire::before {
+      z-index: 1;
+      border: 3.5px solid #ff3300;
+      animation: firePulseRed 2.4s ease-in-out infinite;
+    }
+
+    .on-fire::after {
+      z-index: 3;
+      inset: -2.5px;
+      border: 1.5px solid #ffd6cc;
+      box-shadow: 0 0 6px #ff5500, inset 0 0 6px #ff2200;
     }
 
     .on-fire {
-      border-color: #ff9f1c !important;
-      animation: fireFlicker 0.85s ease-in-out infinite !important;
-      z-index: 2;
+      border-color: #ff3b00 !important;
+    }
+
+    .on-blue-fire::before {
+      z-index: 1;
+      border: 3.5px solid #00b4ff;
+      animation: firePulseBlue 2.1s ease-in-out infinite;
+    }
+
+    .on-blue-fire::after {
+      z-index: 3;
+      inset: -2.5px;
+      border: 1.5px solid #e0f7ff;
+      box-shadow: 0 0 8px #38bdf8, inset 0 0 6px #0077ff;
     }
 
     .on-blue-fire {
       border-color: #38bdf8 !important;
-      animation: blueFireFlicker 0.72s ease-in-out infinite !important;
-      z-index: 2;
+    }
+
+    .on-gold-fire::before {
+      z-index: 1;
+      border: 4px solid #ffd700;
+      animation: firePulseGold 1.85s ease-in-out infinite;
+    }
+
+    .on-gold-fire::after {
+      z-index: 3;
+      inset: -2.5px;
+      border: 2px solid #fffbe6;
+      box-shadow: 0 0 10px #fde047, inset 0 0 8px #f59e0b;
+    }
+
+    .on-gold-fire {
+      border-color: #ffd700 !important;
     }
   </style>
 </head>
 
 <body>
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
+    <defs>
+      <filter id="fireWavy" x="-50%" y="-50%" width="200%" height="200%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04 0.055" numOctaves="4" seed="2">
+          <animate attributeName="baseFrequency" dur="14s" values="0.032 0.045; 0.06 0.075; 0.032 0.045" repeatCount="indefinite" />
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" scale="9" />
+      </filter>
+    </defs>
+  </svg>
   <div class="shell">
     <div class="topbar">
       <div class="brand" id="hostBrand">🎤 GAME HOST CONSOLE</div>
@@ -1053,7 +1121,7 @@
           const activeTeamList = t => (state.players || []).filter(p => p.team === t && p.connected);
           const fireClass = pl => {
             const s = pl?.stats?.streak || 0;
-            return s >= 5 ? 'on-blue-fire' : s >= 3 ? 'on-fire' : '';
+            return s >= 10 ? 'on-gold-fire' : s >= 5 ? 'on-blue-fire' : s >= 3 ? 'on-fire' : '';
           };
           const slotHtml = (cls, lbl, pl, fallbackName, subTxt) => {
             const av = pl ? (pl.photo ? `<img src="${pl.photo}" alt="" />` : esc(pl.avatar || '🎤')) : '🎤';
@@ -1581,8 +1649,8 @@
                 ? (p.ready ? ' • <span style="color:var(--green);font-weight:800">✓ READY</span>' : ' • <span style="color:#fda4af">not ready</span>')
                 : '';
               const teamLabel = isSpec ? '👁️ Spectator' : `${esc(state.teamNames[p.team])} • ${p.stats.points} pts`;
-              const rFireCls = (p.stats?.streak || 0) >= 5 ? 'on-blue-fire' : (p.stats?.streak || 0) >= 3 ? 'on-fire' : '';
-              const rFireTag = (p.stats?.streak || 0) >= 5 ? ' 💙🔥' : (p.stats?.streak || 0) >= 3 ? ' 🔥' : '';
+              const rFireCls = (p.stats?.streak || 0) >= 10 ? 'on-gold-fire' : (p.stats?.streak || 0) >= 5 ? 'on-blue-fire' : (p.stats?.streak || 0) >= 3 ? 'on-fire' : '';
+              const rFireTag = (p.stats?.streak || 0) >= 10 ? ' 👑🔥' : (p.stats?.streak || 0) >= 5 ? ' 💙🔥' : (p.stats?.streak || 0) >= 3 ? ' 🔥' : '';
               const top = document.createElement('div');
               top.className = 'r-top';
               top.innerHTML = `
