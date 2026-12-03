@@ -874,7 +874,8 @@
     .pending-answer-eyebrow { font-size:11px; letter-spacing:.1em; font-weight:900; color:#a7bee7; }
     #pendingGuessQuote { margin-top:4px; color:#fff; font-family:'Oswald',sans-serif; font-size:clamp(26px,6vw,36px); font-weight:700; line-height:1.16; overflow-wrap:anywhere; }
     .pending-match-heading { color:#b6c9eb; font-size:11px; font-weight:900; letter-spacing:.085em; margin:11px 0 8px; }
-    #pendingTilesGrid .btn { background:linear-gradient(180deg,#2260ce,#0c337d); border-color:#7cb9ff; text-align:center; letter-spacing:0; }
+    #pendingTilesGrid .btn { background:linear-gradient(180deg,#2260ce,#0c337d); border-color:#7cb9ff; color:var(--gold); text-shadow:0 1px 2px rgba(0,0,0,.45); text-align:center; letter-spacing:0; }
+    #pendingTilesGrid .btn .tile-pts { color:#ffffff; }
     .pending-decision-actions .btn { white-space:normal; line-height:1.25; }
     #pendingPrimaryAction .btn.green { border-color:#92f7c1; }
     .live-more-summary { cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px; color:#9dc7ff; font-weight:900; font-size:15px; min-height:44px; list-style:none; }
@@ -1897,7 +1898,7 @@
               b.type = 'button';
               b.className = 'btn sm';
               b.disabled = decisionLocked;
-              b.textContent = `#${idx + 1} ${a.text} (${a.points})`;
+              b.innerHTML = `#${idx + 1} ${esc(a.text)} <span class="tile-pts">(${a.points})</span>`;
               b.onclick = () => {
                 if (decisionLocked) return;
                 setDecisionBusy(true);
