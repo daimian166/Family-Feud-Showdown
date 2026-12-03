@@ -811,12 +811,13 @@
       #pendingJudgeCard { order:1; scroll-margin-top:85px; }
       #judgeCard { order:2; }
       #fastMoneyHostCard { order:3; }
-      #liveHudCard { order:4; }
-      #cueCard { order:5; }
-      #liveControlsCard { order:6; }
-      #soundCard { order:7; }
-      #rosterCard { order:8; }
-      #settingsCard { order:9; }
+      #hostQuestionCard { order:4; }
+      #liveHudCard { order:5; }
+      #cueCard { order:6; }
+      #liveControlsCard { order:7; }
+      #soundCard { order:8; }
+      #rosterCard { order:9; }
+      #settingsCard { order:10; }
       .btn.sm { min-height:44px; font-size:14px; padding:9px 7px; letter-spacing:0; }
       .chip-btn { min-height:44px; font-size:13px; }
       .roster-tab { min-height:44px; font-size:13px; }
@@ -1090,6 +1091,20 @@
         <div id="fmHostBody"></div>
       </div>
 
+      <!-- Top Host Read-Aloud Question Card -->
+      <div class="card highlight host-full-span hidden" id="hostQuestionCard" data-mobile-pane="live">
+        <div class="sec-title">
+          <span>🎤 QUESTION TO READ ALOUD</span>
+          <span id="roundCountTag">R1</span>
+        </div>
+        <div id="hostQuestion" style="font-size:19px;font-weight:800;color:#fff;line-height:1.3">Loading question...</div>
+        <div id="hostReadPrompt"
+          style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:10px;border-radius:10px;background:rgba(99,226,255,0.14);border:1.5px solid var(--cyan)">
+          <span style="font-size:12px;font-weight:800;color:#e0f9ff">Hidden on TV until first answer is submitted</span>
+          <button type="button" class="chip-btn" id="revealQuestionBtn" style="white-space:nowrap">👁 Show on TV</button>
+        </div>
+      </div>
+
       <!-- LEFT COLUMN (Phone: stacked top; Tablet/PC: Primary Stage & Answer Key) -->
       <div class="host-col">
         <!-- Status & Score HUD -->
@@ -1117,15 +1132,7 @@
         <div class="card" id="cueCard" data-mobile-pane="live">
           <div class="sec-title">
             <span>🔒 SECRET HOST ANSWER KEY</span>
-            <span id="roundCountTag">R1</span>
-          </div>
-          <div id="hostReadPrompt"
-            style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:rgba(99,226,255,0.14);border:1.5px solid var(--cyan)">
-            <span style="font-size:12px;font-weight:800;color:#e0f9ff">🎤 READ ALOUD — Hidden on TV until first answer
-              is submitted!</span>
-            <button type="button" class="chip-btn" id="revealQuestionBtn" style="white-space:nowrap">👁 Show on TV</button>
-          </div>
-          <div id="hostQuestion" style="font-size:16px;font-weight:800;color:#fff;margin-bottom:8px">Loading question...
+            <span id="cueRoundTag">R1</span>
           </div>
           <div id="answerKeyRows"></div>
           <div style="margin-top:10px" id="cueRevealRow">
@@ -2112,11 +2119,15 @@
           }
         }
 
-        // Secret Host Answer Key (single Reveal Next action; no Reveal All in normal UI)
+        // Top Host Question & Secret Host Answer Key
         const r = state.round;
-        $('cueCard').classList.toggle('hidden', !r || state.phase === 'LOBBY' || state.phase === 'SHOW_INTRO' || state.phase.startsWith('FAST_MONEY') || state.phase === 'GAME_OVER');
+        const hideRoundCards = !r || state.phase === 'LOBBY' || state.phase === 'SHOW_INTRO' || state.phase.startsWith('FAST_MONEY') || state.phase === 'GAME_OVER';
+        if ($('hostQuestionCard')) $('hostQuestionCard').classList.toggle('hidden', hideRoundCards);
+        $('cueCard').classList.toggle('hidden', hideRoundCards);
         if (r) {
-          $('roundCountTag').textContent = `R${state.roundIndex + 1}/${state.totalRounds}` + (r.multiplier > 1 ? ` • ${r.multiplier}×` : '');
+          const rTag = `R${state.roundIndex + 1}/${state.totalRounds}` + (r.multiplier > 1 ? ` • ${r.multiplier}×` : '');
+          $('roundCountTag').textContent = rTag;
+          if ($('cueRoundTag')) $('cueRoundTag').textContent = rTag;
           const rp = $('hostReadPrompt');
           if (rp) rp.style.display = r.questionRevealed ? 'none' : 'flex';
           $('hostQuestion').textContent = r.question;
