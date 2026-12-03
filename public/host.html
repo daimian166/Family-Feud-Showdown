@@ -939,6 +939,7 @@
     .login-code { text-transform:uppercase; text-align:center; font-size:25px; letter-spacing:.36em; padding-left:calc(15px + .36em); font-weight:800; }
     .login-pin-wrap { display:flex;position:relative; }
     .login-pin { letter-spacing:.3em; font-size:23px; text-align:center; padding-right:70px; padding-left:70px; }
+    .login-pin.pin-masked { -webkit-text-security: disc; }
     .login-eye { position:absolute;right:7px;top:6px;bottom:6px; min-width:55px;border-radius:9px;border:1px solid #355b90;background:#183365;color:#c8e0ff;font-size:12px;font-weight:800;cursor:pointer; }
     .login-hint { color:#a0b7d9; font-size:11px; line-height:1.5; margin-top:6px; }
     .login-name { font-size:16px; }
@@ -1024,18 +1025,18 @@
       </div>
       <div class="login-panel">
         <div class="login-panel-head"><span>GAME ACCESS</span></div>
-        <form id="hostLoginForm">
+        <form id="hostLoginForm" autocomplete="off">
           <label class="login-label" for="roomInput">ROOM CODE</label>
-          <input class="login-input login-code" id="roomInput" maxlength="4" minlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" required aria-describedby="roomHint" />
+          <input class="login-input login-code" id="roomInput" maxlength="4" minlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore data-bwignore="true" required aria-describedby="roomHint" />
           <div class="login-hint" id="roomHint">Enter the 4-letter code shown on the TV</div>
           <label class="login-label" for="pinInput">HOST PIN</label>
           <div class="login-pin-wrap">
-            <input class="login-input login-pin" id="pinInput" type="password" maxlength="4" minlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="••••" autocomplete="off" enterkeyhint="next" required aria-describedby="pinHint" />
+            <input class="login-input login-pin pin-masked" id="pinInput" type="text" maxlength="4" minlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="••••" autocomplete="one-time-code" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" required aria-describedby="pinHint" />
             <button type="button" class="login-eye" id="toggleHostPin" aria-controls="pinInput" aria-label="Show host PIN" aria-pressed="false">Show</button>
           </div>
           <div class="login-hint" id="pinHint">Your private 4-digit host PIN from the TV</div>
           <label class="login-label" for="hostNameInput">HOST DISPLAY NAME</label>
-          <input class="login-input login-name" id="hostNameInput" maxlength="20" placeholder="Game Host" value="Game Host" autocomplete="nickname" enterkeyhint="go" />
+          <input class="login-input login-name" id="hostNameInput" maxlength="20" placeholder="Game Host" value="Game Host" autocomplete="off" enterkeyhint="go" data-lpignore="true" data-1p-ignore data-bwignore="true" />
           <div class="err login-error" id="loginErr" role="alert" aria-live="assertive"></div>
           <button class="login-submit" type="submit" id="loginSubmitBtn"><span>Enter game</span><span aria-hidden="true">→</span></button>
         </form>
@@ -1627,8 +1628,8 @@
       });
       $('toggleHostPin').addEventListener('click', () => {
         const input = $('pinInput');
-        const visible = input.type === 'password';
-        input.type = visible ? 'text' : 'password';
+        const visible = input.classList.contains('pin-masked');
+        input.classList.toggle('pin-masked', !visible);
         $('toggleHostPin').textContent = visible ? 'Hide' : 'Show';
         $('toggleHostPin').setAttribute('aria-label', visible ? 'Hide host PIN' : 'Show host PIN');
         $('toggleHostPin').setAttribute('aria-pressed', String(visible));
