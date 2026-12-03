@@ -2227,6 +2227,29 @@
     }
     .v8-role-note b { color: #fff; }
 
+    /* Red Strike Pill inside Main Round Card */
+    .v8-strike-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 43, 74, 0.22);
+      border: 1.5px solid rgba(255, 71, 99, 0.78);
+      color: #ffd1d9;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+    .v8-strike-pill.zero {
+      background: rgba(255, 43, 74, 0.1);
+      border-color: rgba(255, 71, 99, 0.42);
+      color: #fda4af;
+    }
+
     /* Embedded Survey Question Panel inside Main Gameplay Card */
     .v8-q-panel {
       width: 100%;
@@ -5113,19 +5136,21 @@
           const card = document.createElement('div');
           card.className = 'v8-game-card';
           const active = playerById(state.activePlayerId);
+          const strikePillHtml = `<div class="v8-strike-pill ${state.strikes === 0 ? 'zero' : ''}">✕ ${state.strikes}/3 STRIKES</div>`;
 
           if (state.activePlayerId === p.id) {
             const [tAnim, tEmoji, tSparks, tHead, tSub] = v8Pick('your_turn', [
-              ['speed', '🔥', ['✨', '⚡', '💫'], `${p.name}, you’re up!`, `Think fast. Your team is counting on you. (${state.strikes}/3 strikes)`],
-              ['celebrate', '🧠', ['✨', '💡', '⚡'], `Big brain time, ${p.name}!`, `Give us something on the board. (${state.strikes}/3 strikes)`],
-              ['speed', '🎤', ['✨', '🎶', '💫'], `The mic is yours, ${p.name}!`, `Survey says... don’t whiff! (${state.strikes}/3 strikes)`],
-              ['celebrate', '🎯', ['🔥', '✨', '⚡'], `Lock it in, ${p.name}!`, `Keep the streak alive! (${state.strikes}/3 strikes)`]
+              ['speed', '🔥', ['✨', '⚡', '💫'], `${p.name}, you’re up!`, 'Think fast. Your team is counting on you.'],
+              ['celebrate', '🧠', ['✨', '💡', '⚡'], `Big brain time, ${p.name}!`, 'Give us something on the board.'],
+              ['speed', '🎤', ['✨', '🎶', '💫'], `The mic is yours, ${p.name}!`, 'Survey says... don’t whiff!'],
+              ['celebrate', '🎯', ['🔥', '✨', '⚡'], `Lock it in, ${p.name}!`, 'Keep the streak alive!']
             ], p.id);
             card.innerHTML = `
               <div class="v8-eyebrow" style="color:#73f4b6">${esc(state.teamNames[state.controlTeam].toUpperCase())} · YOUR TURN!</div>
               ${v8EmojiStage(tAnim, tEmoji, tSparks)}
               <h1>${esc(tHead)}</h1>
               <p>${esc(tSub)}</p>
+              ${strikePillHtml}
               ${v8QuestionPanelHtml()}`;
             renderV8AnswerForm(card, {
               label: 'YOUR ANSWER',
@@ -5153,10 +5178,11 @@
               ], p.id);
             card.innerHTML = `
               ${onDeckHtml}
-              <div class="v8-eyebrow">${esc(state.teamNames[state.controlTeam].toUpperCase())} · MAIN ROUND · ${state.strikes}/3 STRIKES</div>
+              <div class="v8-eyebrow">${esc(state.teamNames[state.controlTeam].toUpperCase())} · MAIN ROUND</div>
               ${v8EmojiStage(oAnim, oEmoji, oSparks)}
               <h1>${active ? `${esc(active.name)}’s Turn` : 'Next up...'}</h1>
               <p>${esc(oSub)}</p>
+              ${strikePillHtml}
               ${v8QuestionPanelHtml()}
               <div class="v8-waiting-box">
                 <strong>${active ? `Waiting for ${esc(active.name)}` : 'Waiting for answer'}<span class="animated-dots"></span></strong>
