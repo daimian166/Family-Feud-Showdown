@@ -3227,34 +3227,39 @@
       <div class="card" id="teamRosterCard" style="padding:12px 14px"></div>
 
       <!-- Team VIP Controls (Rename Own Team & Pass VIP to a Teammate) -->
-      <div class="card accent-gold hidden" id="teamVipDock" style="padding:12px 14px">
+      <div class="card accent-gold hidden" id="teamVipDock" style="padding:14px 16px;border-radius:20px;border-color:rgba(255,199,96,0.4);background:rgba(8,20,50,0.92)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer"
           id="teamVipToggle">
-          <span
-            style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--neon-gold);text-transform:uppercase">👑
-            Team Captain Controls</span>
-          <span id="teamVipArrow" style="font-size:11px;font-weight:800;color:var(--cyan)">▾</span>
-        </div>
-        <div id="teamVipBody" style="margin-top:10px">
-          <form id="vipTeamNameForm" style="display:flex;gap:8px;align-items:center">
-            <input class="input" id="vipTeamNameInput" maxlength="24" placeholder="Set your team name..."
-              style="padding:9px 12px;font-size:14px" />
-            <button class="btn gold" type="submit"
-              style="width:auto;padding:9px 14px;font-size:14px;white-space:nowrap">Save</button>
-          </form>
-          <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">
-            <div style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px">Team Photo (TV Badge)</div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <div id="vipTeamPhotoThumb" style="width:44px;height:44px;border-radius:10px;overflow:hidden;border:2px solid var(--neon-orange);background:rgba(3,11,44,0.85);display:grid;place-items:center;font-size:20px;flex-shrink:0">🎭</div>
-              <button type="button" class="mini-btn" id="vipSetTeamPhotoBtn">📷 Set Team Photo</button>
-              <button type="button" class="mini-btn subtle hidden" id="vipClearTeamPhotoBtn">✕ Use Default</button>
-            </div>
-            <div id="vipTeamPhotoHint" style="font-size:11px;color:var(--muted);margin-top:4px">Defaults to active player’s look unless set.</div>
+          <div>
+            <div style="font-size:13px;font-weight:850;letter-spacing:0.04em;color:#f5cf81;text-transform:uppercase">👑 Team Captain Controls</div>
+            <div style="font-size:11px;color:#b9c5dd;margin-top:3px">Team name · TV badge · Pass captain</div>
           </div>
-          <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">
-            <div
-              style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px">
-              Pass Team Captain 👑</div>
+          <span id="teamVipArrow" style="font-size:14px;font-weight:800;color:#f9ce77">▾</span>
+        </div>
+        <div id="teamVipBody" style="margin-top:14px">
+          <div style="font-size:10px;font-weight:800;letter-spacing:0.09em;color:#96d0ed;text-transform:uppercase;margin-bottom:6px">Team Name</div>
+          <form id="vipTeamNameForm" style="display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:8px;align-items:center">
+            <input class="input" id="vipTeamNameInput" maxlength="24" placeholder="Set your team name..."
+              style="padding:10px 12px;font-size:15px;background:#091532;color:#fff;-webkit-text-fill-color:#fff;border:1px solid #648cd0;border-radius:10px" />
+            <button type="submit"
+              style="min-height:44px;border:1px solid rgba(255,222,150,0.65);border-radius:10px;background:#f2c365;color:#1f190b;font-weight:850;font-size:14px;cursor:pointer">Save</button>
+          </form>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(136,175,242,0.18)">
+            <div style="font-size:10px;font-weight:800;letter-spacing:0.09em;color:#96d0ed;text-transform:uppercase;margin-bottom:8px">Team Photo (TV Badge)</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div id="vipTeamPhotoThumb" style="width:42px;height:42px;border-radius:10px;overflow:hidden;border:1.5px solid rgba(246,203,103,0.75);background:#091532;display:grid;place-items:center;font-size:20px;flex-shrink:0">🎭</div>
+                <span style="font-size:12px;color:#b0c5e6;font-weight:600">Team badge</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="mini-btn" id="vipSetTeamPhotoBtn" style="background:#233e77;border:1px solid #688fcb;color:#eff6ff;border-radius:10px;padding:8px 11px;font-size:11.5px;font-weight:800">Set team photo</button>
+                <button type="button" class="mini-btn subtle hidden" id="vipClearTeamPhotoBtn">✕ Use Default</button>
+              </div>
+            </div>
+            <div id="vipTeamPhotoHint" style="font-size:11px;color:#9aaac8;margin-top:6px">The TV uses the team’s badge. Defaults to active player’s look unless set.</div>
+          </div>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(136,175,242,0.18)">
+            <div style="font-size:10px;font-weight:800;letter-spacing:0.09em;color:#96d0ed;text-transform:uppercase;margin-bottom:8px">Pass Team Captain</div>
             <div id="passVipList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
           </div>
         </div>
@@ -4487,7 +4492,7 @@
                 <div style="font-size:10.5px;font-weight:900;letter-spacing:0.12em;color:var(--cyan);text-transform:uppercase;margin-top:2px">Turn Order</div>
               </div>
             </div>
-            <button type="button" class="roster-scope-btn" id="toggleRosterScopeBtn">${showBothTeamsRoster ? 'MY TEAM' : 'BOTH TEAMS'}</button>
+            <button type="button" class="roster-scope-btn" id="toggleRosterScopeBtn" title="Tap to toggle between My Team and Both Teams">${showBothTeamsRoster ? 'BOTH TEAMS' : 'MY TEAM'}</button>
           </div>
           <div class="roster-list">
             ${myRows.length ? myRows.join('') : '<div style="font-size:12px;color:var(--muted);padding:4px 2px">Waiting for teammates...</div>'}
