@@ -3386,11 +3386,6 @@
           if (lg.playerId === p.id) {
             if (lg.outcome === 'match' || lg.outcome === 'steal_win') {
               triggerPhoneFlash('hit');
-              const st = p.stats?.streak || 0;
-              if (st >= 10) showToast(`👑🔥 GOLDEN FIRE! ${st} in a row!\n\n+${lg.points} pts!`);
-              else if (st >= 5) showToast(`💙🔥 BLUE FIRE! ${st} in a row!\n\n+${lg.points} pts!`);
-              else if (st >= 3) showToast(`🔥 ON FIRE! ${st} in a row!\n\n+${lg.points} pts!`);
-              else showToast(`✦ On the board! +${lg.points} pts!`);
             } else if (lg.outcome === 'miss' || lg.outcome === 'steal_fail') {
               triggerPhoneFlash('miss');
               if (state.settings?.sipOnStrike) {
