@@ -808,10 +808,10 @@
       body[data-mobile-view="setup"] [data-mobile-pane="setup"]:not(.hidden) { display:block; }
       #liveControlsCard.lobby-hide { display:none !important; }
       #connBanner { order:0; }
-      #pendingJudgeCard { order:1; scroll-margin-top:85px; }
-      #judgeCard { order:2; }
-      #fastMoneyHostCard { order:3; }
-      #hostQuestionCard { order:4; }
+      #hostQuestionCard { order:1; scroll-margin-top:85px; }
+      #pendingJudgeCard { order:2; scroll-margin-top:85px; }
+      #judgeCard { order:3; }
+      #fastMoneyHostCard { order:4; }
       #liveHudCard { order:5; }
       #cueCard { order:6; }
       #liveControlsCard { order:7; }
@@ -1038,6 +1038,20 @@
         <button type="button" class="chip-btn" id="connRetryBtn" style="min-height:36px">Retry</button>
       </div>
 
+      <!-- Top Host Read-Aloud Question Card (always stays at top even when an answer arrives) -->
+      <div class="card highlight host-full-span hidden" id="hostQuestionCard" data-mobile-pane="live">
+        <div class="sec-title">
+          <span>🎤 QUESTION TO READ ALOUD</span>
+          <span id="roundCountTag">Round: 1</span>
+        </div>
+        <div id="hostQuestion" style="font-size:19px;font-weight:800;color:#fff;line-height:1.3">Loading question...</div>
+        <div id="hostReadPrompt"
+          style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:10px;border-radius:10px;background:rgba(99,226,255,0.14);border:1.5px solid var(--cyan)">
+          <span style="font-size:12px;font-weight:800;color:#e0f9ff">Hidden on TV until first answer is submitted</span>
+          <button type="button" class="chip-btn" id="revealQuestionBtn" style="white-space:nowrap">👁 Show on TV</button>
+        </div>
+      </div>
+
       <!-- LIVE HOST APPROVAL CARD (appears whenever a player submits a guess!) -->
       <div class="card host-full-span hidden" id="pendingJudgeCard" data-mobile-pane="live" role="region" aria-label="Incoming player answer requiring host decision">
         <div class="approval-topline">
@@ -1089,20 +1103,6 @@
           <span id="fmHostTotalBadge" style="color:var(--cyan)">0 / 200</span>
         </div>
         <div id="fmHostBody"></div>
-      </div>
-
-      <!-- Top Host Read-Aloud Question Card -->
-      <div class="card highlight host-full-span hidden" id="hostQuestionCard" data-mobile-pane="live">
-        <div class="sec-title">
-          <span>🎤 QUESTION TO READ ALOUD</span>
-          <span id="roundCountTag">R1</span>
-        </div>
-        <div id="hostQuestion" style="font-size:19px;font-weight:800;color:#fff;line-height:1.3">Loading question...</div>
-        <div id="hostReadPrompt"
-          style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:10px;border-radius:10px;background:rgba(99,226,255,0.14);border:1.5px solid var(--cyan)">
-          <span style="font-size:12px;font-weight:800;color:#e0f9ff">Hidden on TV until first answer is submitted</span>
-          <button type="button" class="chip-btn" id="revealQuestionBtn" style="white-space:nowrap">👁 Show on TV</button>
-        </div>
       </div>
 
       <!-- LEFT COLUMN (Phone: stacked top; Tablet/PC: Primary Stage & Answer Key) -->
@@ -1924,7 +1924,7 @@
             $('pendingRecovery').open = false;
             if (document.body.dataset.mobileView !== 'live') setMobileView('live');
             if (window.matchMedia('(max-width:859px)').matches) {
-              requestAnimationFrame(() => pCard.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+              requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
             }
           }
         } else {
@@ -2125,7 +2125,7 @@
         if ($('hostQuestionCard')) $('hostQuestionCard').classList.toggle('hidden', hideRoundCards);
         $('cueCard').classList.toggle('hidden', hideRoundCards);
         if (r) {
-          const rTag = `R${state.roundIndex + 1}/${state.totalRounds}` + (r.multiplier > 1 ? ` • ${r.multiplier}×` : '');
+          const rTag = `Round: ${state.roundIndex + 1} of ${state.totalRounds}` + (r.multiplier > 1 ? ` • ${r.multiplier}×` : '');
           $('roundCountTag').textContent = rTag;
           if ($('cueRoundTag')) $('cueRoundTag').textContent = rTag;
           const rp = $('hostReadPrompt');
