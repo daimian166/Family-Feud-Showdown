@@ -3158,7 +3158,7 @@
         </div>
       </div>
 
-      <div class="score-pill">
+      <div class="score-pill" id="playerScorePill">
         <div><span id="pBlueName">BLUE</span><strong id="pBlueScore">0</strong></div>
         <div class="bank">BANK<strong id="pBank">0</strong></div>
         <div><span id="pGoldName">GOLD</span><strong id="pGoldScore">0</strong></div>
@@ -5364,6 +5364,7 @@
         }
 
         applyShowTitle(state.title, state.teamNames);
+        $('playerScorePill')?.classList.toggle('hidden', state.phase === 'LOBBY');
         $('pBlueName').textContent = state.teamNames[0];
         $('pGoldName').textContent = state.teamNames[1];
         $('pBlueScore').textContent = state.scores[0];
