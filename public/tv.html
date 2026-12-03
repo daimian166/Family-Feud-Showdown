@@ -3,8 +3,19 @@
 
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#020a26" />
   <title>Friends And Feud — TV Stage</title>
+  <script>
+    /* TV display guard: restrict phones & tablets only (never desktop window resizes). */
+    (function () {
+      var ua = navigator.userAgent || '';
+      var mobileOS = /iPhone|iPad|iPod|Android|Mobile|Tablet|Silk|Kindle|PlayBook|Windows Phone/i.test(ua);
+      var ipadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+      var tabletLike = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 1366px)').matches;
+      if (mobileOS || ipadOS || tabletLike) document.documentElement.classList.add('device-player-gate');
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -2508,6 +2519,483 @@
     .on-gold-fire {
       border-color: #ffd700 !important;
     }
+
+    /* ==================== TV LOBBY v8 + MOBILE/TABLET GATE ==================== */
+    #playerDeviceGate {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      padding: calc(26px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      background: radial-gradient(ellipse 105% 65% at 50% 3%, #163c9c 0%, #071a4c 53%, #030a27 100%);
+      color: #fff;
+      overflow-y: auto;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .device-player-gate .tv-shell,
+    .device-player-gate .studio-wall,
+    .device-player-gate #glitterCanvas,
+    .device-player-gate #confettiCanvas,
+    .device-player-gate #reactionsLayer { display: none !important; }
+    .device-player-gate #playerDeviceGate { display: flex; }
+    .device-gate-panel {
+      width: min(100%, 460px);
+      border: 1px solid rgba(119, 164, 246, 0.5);
+      border-radius: 24px;
+      padding: clamp(22px, 5vw, 34px);
+      background: linear-gradient(180deg, rgba(10, 27, 69, 0.97), rgba(6, 16, 44, 0.98));
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+    }
+    .device-gate-kicker { font-size: 12px; letter-spacing: 0.18em; color: #a7cafd; font-weight: 800; margin-bottom: 12px; text-transform: uppercase; }
+    .device-gate-brand { font-family: 'Cinzel', Georgia, serif; color: #ffdb82; font-weight: 900; letter-spacing: 0.03em; font-size: clamp(19px, 5vw, 27px); margin: 0 0 22px; }
+    .device-gate-icon { margin: 0 auto 18px; width: 72px; height: 72px; border: 1px solid #608ac6; border-radius: 20px; display: grid; place-items: center; background: #15366d; font-size: 32px; }
+    .device-gate-title { font-size: clamp(26px, 7vw, 36px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 12px; font-weight: 800; }
+    .device-gate-desc { font-size: 15px; color: #c0d2ef; line-height: 1.55; margin: 0 0 20px; }
+    .device-gate-room { font-size: 12px; letter-spacing: 0.14em; color: #a8c7f4; margin-bottom: 22px; }
+    .device-gate-room strong { color: #ffdb82; }
+    .device-play-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 56px;
+      padding: 13px 18px;
+      border-radius: 13px;
+      background: #f4c765;
+      color: #201502;
+      font-weight: 900;
+      font-size: 17px;
+      text-decoration: none;
+      box-shadow: 0 4px 0 #b77921;
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .device-play-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b77921; }
+    .device-play-btn:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+    .device-gate-footnote { font-size: 12px; color: #90a9d1; line-height: 1.4; margin: 18px 0 0; }
+
+    .hud-btn.highlight {
+      border-color: #76a9ff;
+      background: linear-gradient(180deg, #2253ab, #123779);
+      color: #eef5ff;
+    }
+    @media (max-width: 1720px) {
+      .hud-bar { gap: 6px; }
+      .hud-group { gap: 5px; flex-wrap: nowrap; }
+      .hud-bar .hud-btn,
+      .hud-bar .hud-badge {
+        font-size: clamp(10px, 0.78vw, 12px);
+        padding: 5px clamp(7px, 0.62vw, 11px);
+        white-space: nowrap;
+      }
+    }
+
+    #lobbyView.active {
+      display: flex !important;
+      flex-direction: column;
+      gap: clamp(10px, 1.35vh, 18px);
+      height: 100%;
+      min-height: 0;
+      padding: 0 clamp(8px, 1.4vw, 24px) clamp(8px, 1vh, 14px);
+      overflow: hidden;
+    }
+    .v8-logo-band {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2px 0 6px;
+      border-bottom: 1px solid rgba(84, 124, 176, 0.4);
+    }
+    .v8-lobby-title {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex: 0 0 auto;
+      padding: 0 4px;
+    }
+    .v8-eyebrow {
+      font-weight: 900;
+      font-size: clamp(10px, 0.95vw, 15px);
+      letter-spacing: 0.19em;
+      text-transform: uppercase;
+      color: #a9cffd;
+    }
+    .v8-stage-title {
+      font-family: Impact, 'Oswald', 'Arial Narrow', system-ui, sans-serif;
+      font-size: clamp(36px, 3.8vw, 68px);
+      letter-spacing: 0.045em;
+      line-height: 1.03;
+      text-transform: uppercase;
+      color: #f9fbff;
+    }
+    .v8-stage-title em { font-style: normal; color: #ffd26f; }
+    .v8-lobby-title p {
+      font-size: clamp(12px, 1.02vw, 17px);
+      margin: 5px 0 0;
+      color: #c5d5f0;
+    }
+    .v8-ready-counter { text-align: right; min-width: 170px; flex-shrink: 0; }
+    .v8-ready-counter strong {
+      font-family: Impact, 'Oswald', 'Arial Narrow', system-ui, sans-serif;
+      font-size: clamp(24px, 2.4vw, 44px);
+      color: #ffd26f;
+      display: block;
+      letter-spacing: 0.05em;
+      line-height: 1.05;
+    }
+    .v8-ready-counter small {
+      color: #aec2e2;
+      font-size: clamp(11px, 0.9vw, 15px);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 750;
+    }
+    .v8-lobby-layout {
+      display: grid;
+      grid-template-columns: minmax(210px, 0.92fr) minmax(260px, 1.14fr) minmax(260px, 1.14fr);
+      gap: clamp(12px, 1.3vw, 22px);
+      flex: 1;
+      min-height: 0;
+    }
+    .v8-panel {
+      background: linear-gradient(180deg, rgba(12, 30, 74, 0.97), rgba(5, 15, 42, 0.98));
+      border: 1px solid rgba(72, 103, 160, 0.66);
+      border-radius: clamp(14px, 1.1vw, 22px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      min-height: 0;
+    }
+    .v8-join-panel {
+      padding: clamp(12px, 1.25vw, 22px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: center;
+      min-height: 0;
+    }
+    .v8-join-title {
+      font-family: Impact, 'Oswald', 'Arial Narrow', system-ui, sans-serif;
+      font-size: clamp(22px, 2vw, 36px);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #f9fbff;
+      line-height: 1.05;
+    }
+    .v8-qr-box {
+      position: relative;
+      width: min(100%, clamp(132px, 17.5vh, 228px));
+      aspect-ratio: 1;
+      background: #fff;
+      border-radius: 12px;
+      padding: 9px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 0 0 4px #f8c963, 0 0 0 8px #172a49, 0 5px 28px rgba(0, 0, 0, 0.65);
+      flex-shrink: 0;
+    }
+    .v8-qr-box #qrContainer {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .v8-qr-box #qrContainer svg,
+    .v8-qr-box #qrContainer img {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+      object-fit: contain;
+    }
+    .v8-qr-box .qr-hidden-shield {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #111e42;
+      color: #f3e2b5;
+      border-radius: 8px;
+      z-index: 2;
+      padding: 10px;
+    }
+    .v8-qr-box .qr-hidden-shield.visible { display: flex; }
+    .v8-room-code-label {
+      font-size: clamp(9.5px, 0.8vw, 13px);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: #9baed1;
+      margin-bottom: 3px;
+    }
+    .v8-room-code {
+      font-family: Impact, 'Oswald', 'Arial Narrow', system-ui, sans-serif;
+      color: #ffd26f;
+      letter-spacing: 0.16em;
+      font-size: clamp(32px, 3vw, 56px);
+      line-height: 1;
+      cursor: pointer;
+    }
+    .v8-join-help {
+      font-size: clamp(11px, 0.92vw, 16px);
+      line-height: 1.38;
+      color: #c5d8f7;
+      max-width: 340px;
+    }
+    .v8-join-help strong { color: #fff; }
+    .v8-join-url-area { width: 100%; max-width: 350px; }
+    .v8-join-url-caption {
+      color: #9db9e8;
+      font-size: clamp(9px, 0.7vw, 12px);
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .v8-join-url {
+      width: 100%;
+      border: 1px solid #456ba3;
+      border-radius: 9px;
+      background: #091938;
+      color: #cee3ff;
+      font-size: clamp(9px, 0.72vw, 12px);
+      font-weight: 600;
+      padding: 7px 10px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      display: block;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .v8-join-url:hover { border-color: #f0c977; }
+
+    .v8-team-card {
+      padding: clamp(14px, 1.35vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.1vh, 15px);
+      min-height: 0;
+    }
+    .v8-team-card.blue { border-color: rgba(79, 157, 245, 0.55); }
+    .v8-team-card.gold { border-color: rgba(229, 174, 89, 0.55); }
+    .v8-team-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(120, 144, 191, 0.24);
+      padding-bottom: clamp(8px, 0.9vh, 14px);
+      flex-shrink: 0;
+    }
+    .v8-team-name {
+      font-family: Impact, 'Oswald', 'Arial Narrow', system-ui, sans-serif;
+      text-transform: uppercase;
+      font-size: clamp(22px, 2vw, 38px);
+      letter-spacing: 0.045em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .v8-team-card.blue .v8-team-name { color: #a8d5ff; }
+    .v8-team-card.gold .v8-team-name { color: #ffd886; }
+    .v8-team-count {
+      font-family: Impact, 'Oswald', 'Arial Narrow', system-ui, sans-serif;
+      font-size: clamp(15px, 1.2vw, 22px);
+      color: #c8d6ec;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .v8-roster {
+      display: grid;
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: clamp(6px, 0.72vh, 11px);
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .v8-roster .empty-slot {
+      grid-row: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #8ea9d4;
+      font-size: clamp(13px, 1.05vw, 17px);
+      font-weight: 600;
+      padding: 20px;
+      border: 1px dashed rgba(113, 154, 224, 0.28);
+      border-radius: 12px;
+      background: rgba(6, 16, 44, 0.4);
+    }
+    .v8-person {
+      min-height: 0;
+      border-radius: 11px;
+      background: linear-gradient(90deg, #132b5c, #0b1e49);
+      border: 1px solid #37598d;
+      display: flex;
+      align-items: center;
+      gap: clamp(9px, 0.95vw, 16px);
+      padding: clamp(5px, 0.55vw, 9px) clamp(8px, 0.9vw, 14px);
+    }
+    .v8-team-card.gold .v8-person {
+      background: linear-gradient(90deg, #302442, #181d3b);
+      border-color: #7e654c;
+    }
+    /* v8 Enhanced Larger Circular Player Avatars */
+    .v8-team-card .v8-person .v8-avatar {
+      width: clamp(46px, 6vh, 68px);
+      height: clamp(46px, 6vh, 68px);
+      flex: 0 0 clamp(46px, 6vh, 68px);
+      display: grid;
+      place-items: center;
+      font-size: clamp(25px, 2.5vw, 40px);
+      border-radius: 50%;
+      background: #132c5b;
+      border: 2px solid #719ee9;
+      overflow: hidden;
+      line-height: 1;
+    }
+    .v8-team-card.gold .v8-person .v8-avatar {
+      background: #302641;
+      border-color: #d3a965;
+    }
+    .v8-team-card .v8-person .v8-avatar img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      object-position: center;
+      border-radius: 50%;
+    }
+    .v8-p-info { flex: 1; min-width: 0; }
+    .v8-person-name {
+      font-weight: 900;
+      font-size: clamp(14px, 1.12vw, 20px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #f9fbff;
+    }
+    .v8-person-sub {
+      font-size: clamp(10px, 0.78vw, 13px);
+      color: #a4b8d9;
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .v8-crown { color: #ffd36f; font-size: clamp(12px, 0.87vw, 16px); margin-left: 4px; }
+    .v8-status-wrap { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .v8-ready {
+      background: #0b4739;
+      color: #79f0b9;
+      border: 1px solid #2c9c70;
+      border-radius: 50px;
+      padding: 5px 10px;
+      font-size: clamp(10px, 0.8vw, 13px);
+      white-space: nowrap;
+      font-weight: 850;
+    }
+    .v8-waiting {
+      color: #91a8c9;
+      letter-spacing: 0.04em;
+      font-size: clamp(10px, 0.8vw, 13px);
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .v8-offline {
+      color: #fda4af;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .v8-lobby-footer {
+      flex: 0 0 clamp(48px, 6.4vh, 72px);
+      border-radius: 16px;
+      border: 1px solid #3b65a2;
+      display: flex;
+      align-items: center;
+      gap: clamp(16px, 2vw, 36px);
+      padding: clamp(8px, 0.9vw, 16px) clamp(16px, 1.6vw, 28px);
+      background: #081d46;
+    }
+    /* Lighter, non-bold typography for ALMOST SHOWTIME per v8 spec */
+    .v8-lobby-footer .v8-foot-title {
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+      font-weight: 400;
+      font-size: clamp(18px, 1.65vw, 28px);
+      letter-spacing: 0.055em;
+      white-space: nowrap;
+      color: #f9fbff;
+    }
+    .v8-progress {
+      flex: 1;
+      height: 13px;
+      background: #08102d;
+      border-radius: 50px;
+      overflow: hidden;
+      border: 1px solid #4876af;
+    }
+    .v8-progress > div {
+      height: 100%;
+      width: 0%;
+      border-radius: 50px;
+      background: linear-gradient(90deg, #2d9e79, #77e8ae);
+      transition: width 0.35s ease;
+    }
+    .v8-foot-hint {
+      color: #aec8ee;
+      font-size: clamp(11px, 0.94vw, 16px);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .tv-copy-toast {
+      position: fixed;
+      z-index: 450;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 11px 18px;
+      border-radius: 10px;
+      border: 1px solid #ecce7e;
+      background: #0b2049;
+      color: #fff4cf;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+      font-size: 14px;
+      font-weight: 800;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .tv-copy-toast.show { opacity: 1; }
+    @media (max-height: 760px) {
+      #lobbyView.active { gap: 8px; }
+      .v8-logo-band .feud-oval-logo { padding: 10px 52px; }
+      .v8-stage-title { font-size: clamp(32px, 3vw, 52px); }
+      .v8-qr-box { width: min(100%, 140px); }
+      .v8-room-code { font-size: 36px; }
+      .v8-team-card .v8-person .v8-avatar {
+        width: clamp(42px, 6.1vh, 50px);
+        height: clamp(42px, 6.1vh, 50px);
+        flex-basis: clamp(42px, 6.1vh, 50px);
+        font-size: 24px;
+      }
+      .v8-lobby-footer { flex-basis: 50px; }
+    }
   </style>
 </head>
 
@@ -2533,6 +3021,19 @@
   <canvas id="confettiCanvas"></canvas>
   <div class="reactions-layer" id="reactionsLayer" aria-hidden="true"></div>
 
+  <section id="playerDeviceGate" aria-label="Join Friends And Feud on this device">
+    <div class="device-gate-panel">
+      <div class="device-gate-kicker">WELCOME TO THE SHOW</div>
+      <div class="device-gate-brand">FRIENDS AND FEUD</div>
+      <div class="device-gate-icon" aria-hidden="true">📺</div>
+      <h1 class="device-gate-title">This screen is for the TV.</h1>
+      <p class="device-gate-desc">You’re on a phone or tablet. The stage belongs on the big screen — you can join the game right here.</p>
+      <div class="device-gate-room" id="mobileRoomWrap">JOINING ROOM <strong id="mobileRoomCode">----</strong></div>
+      <a class="device-play-btn" id="playOnDevice" href="/play">PLAY THE GAME <span aria-hidden="true" style="margin-left:10px">→</span></a>
+      <p class="device-gate-footnote">To display the TV stage, open this page on a computer connected to your TV.</p>
+    </div>
+  </section>
+
   <div class="tv-shell">
     <!-- Top HUD -->
     <div class="hud-bar">
@@ -2541,110 +3042,94 @@
           style="cursor:pointer"><span class="live-dot"></span> ROOM <strong id="topRoomCode">----</strong></button>
         <div class="hud-badge" id="topPlayersCount">0 Players</div>
         <div class="hud-badge" id="topSpectatorsCount" title="Spectators watching">👁️ 0</div>
-        <button class="hud-btn" id="hostPinBadge" title="Click to show/hide 4-digit Owner/Host PIN">🎤 Host PIN:
+        <button class="hud-btn" id="hostPinBadge" title="Click to show/hide 4-digit Owner/Host PIN">🔒 Host PIN:
           ••••</button>
         <div class="hud-badge" id="nsfwHudBadge" style="display:none;background:rgba(225,29,72,0.28);border-color:#fb7185;color:#fecdd3;font-weight:900">🌶️ 18+ NSFW</div>
       </div>
       <div class="hud-group">
         <button class="hud-btn" id="muteBtn">🔊 Sound On</button>
         <button class="hud-btn" id="fullscreenBtn">⛶ Fullscreen</button>
+        <button class="hud-btn highlight" id="copyJoinLinkBtn" title="Copy player join URL">⧉ Copy Join Link</button>
+        <button class="hud-btn" id="toggleJoinPrivacyBtn" title="Hide or show QR &amp; Room Code" aria-pressed="false">◉ Hide Code</button>
         <button class="hud-btn" id="joinRoomBtn" title="Join or watch an existing game room by 4-letter code">🔑 Join Room</button>
-        <button class="hud-btn" id="remakeLobbyBtn" title="Create a fresh Lobby with a new Room Code &amp; Host PIN">🔄
+        <button class="hud-btn" id="remakeLobbyBtn" title="Create a fresh Lobby with a new Room Code &amp; Host PIN">↻
           Remake Lobby</button>
         <button class="hud-btn accent" id="openHostDrawerBtn">⚙️ Options</button>
       </div>
     </div>
 
     <div class="stage-body">
-      <!-- 1. LOBBY VIEW -->
+      <!-- 1. LOBBY VIEW (v8) -->
       <section class="view active" id="lobbyView">
-        <div class="lobby-hero">
+        <div class="v8-logo-band">
           <div class="feud-oval-logo">
             <span class="show-title-serif" id="lobbyTitleText">FRIENDS AND FEUD</span>
             <img class="show-logo-display" id="lobbyLogoImg" alt="Show Logo" hidden />
           </div>
-          <div class="lobby-sub">✦ Log In On Your Phone To Join The Show ✦</div>
         </div>
 
-        <div class="lobby-main">
-          <div class="studio-panel join-dock">
-            <div class="join-dock-head">
-              <span class="step-label">📱 Join On Phone</span>
-              <button type="button" class="privacy-btn" id="toggleJoinPrivacyBtn"
-                title="Hide QR & Room Code from stream">🙈 Hide Code</button>
-            </div>
-            <div class="join-dock-body">
+        <div class="v8-lobby-title">
+          <div>
+            <div class="v8-eyebrow">WELCOME TO THE SHOW</div>
+            <div class="v8-stage-title">The stage is <em>set.</em></div>
+            <p>Grab your phone, pick your side, and get ready to feud.</p>
+          </div>
+          <div class="v8-ready-counter">
+            <strong id="lobbyReadyNumber">0 / 0</strong>
+            <small>PLAYERS READY</small>
+          </div>
+        </div>
+
+        <div class="v8-lobby-layout">
+          <section class="v8-panel v8-join-panel" aria-label="Play Along">
+            <div class="v8-eyebrow">PLAY ALONG</div>
+            <div class="v8-join-title">Scan to join</div>
+            <div class="v8-qr-box" id="qrBox">
               <div class="qr-card" id="qrContainer">Loading QR...</div>
               <div class="qr-hidden-shield" id="qrHiddenShield">
-                <div style="font-size:38px;line-height:1">🛡️</div>
-                <div style="font-size:14px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase">Stream-Safe
-                  Mode</div>
-                <div style="font-size:12px;color:#fecdd3;line-height:1.35">QR &amp; Room Code hidden.<br>Click
-                  <strong>Show Code</strong> to reveal.
-                </div>
-              </div>
-              <div>
-                <div class="step-label" style="margin-bottom:5px">Room Code</div>
-                <div class="code-display" id="lobbyRoomCode" title="Click to copy Room Code" style="cursor:pointer">----</div>
-              </div>
-              <div class="url-pill" id="lobbyJoinUrl" title="Click to copy Join Link" style="cursor:pointer">Loading join URL...</div>
-              <div class="connect-steps">
-                <div class="connect-steps-title">How To Connect</div>
-                <div class="connect-step"><span class="connect-num">1</span><span>Join the same <strong>Wi-Fi</strong>
-                    or open the link on your phone.</span></div>
-                <div class="connect-step"><span class="connect-num">2</span><span><strong>Scan the QR code</strong> or
-                    enter the 4-letter Room Code.</span></div>
-                <div class="connect-step"><span class="connect-num">3</span><span>Type your name, <strong>snap a
-                      headshot</strong>, and pick a team!</span></div>
+                <div style="font-size:32px;line-height:1">🔒</div>
+                <div style="font-size:12px;font-weight:800;letter-spacing:0.06em">Join code hidden</div>
+                <div style="font-size:10px;color:#abc0dc;line-height:1.35">Use <strong>Show Code</strong> to reveal</div>
               </div>
             </div>
-          </div>
+            <div>
+              <div class="v8-room-code-label">ROOM CODE</div>
+              <div class="v8-room-code" id="lobbyRoomCode" title="Click to copy Room Code">----</div>
+            </div>
+            <div class="v8-join-help">Scan the code to join on your phone.<br><strong>Two teams. One ridiculous night.</strong></div>
+            <div class="v8-join-url-area">
+              <div class="v8-join-url-caption">PLAYER JOIN LINK</div>
+              <button type="button" class="v8-join-url" id="lobbyJoinUrl" title="Copy link to clipboard">Loading join URL...</button>
+            </div>
+          </section>
 
-          <div class="studio-panel team-panel blue">
-            <div class="team-panel-head">
+          <section class="v8-panel v8-team-card blue" aria-label="Team Blue roster">
+            <div class="v8-team-head">
               <div style="display:flex;align-items:center;gap:10px;min-width:0">
                 <div id="lobbyBlueTeamBadge" style="display:none;width:36px;height:36px;border-radius:9px;overflow:hidden;border:2px solid #93c5fd;flex-shrink:0"></div>
-                <div class="team-panel-title" id="lobbyBlueName">TEAM BLUE</div>
+                <div class="v8-team-name" id="lobbyBlueName">TEAM BLUE</div>
               </div>
-              <div class="count-chip" id="lobbyBlueCount">0 players</div>
+              <div class="v8-team-count" id="lobbyBlueCount">0 / 5</div>
             </div>
-            <div class="roster-list" id="lobbyBlueRoster"></div>
-          </div>
+            <div class="v8-roster" id="lobbyBlueRoster"></div>
+          </section>
 
-          <div class="studio-panel team-panel gold">
-            <div class="team-panel-head">
+          <section class="v8-panel v8-team-card gold" aria-label="Team Gold roster">
+            <div class="v8-team-head">
               <div style="display:flex;align-items:center;gap:10px;min-width:0">
                 <div id="lobbyGoldTeamBadge" style="display:none;width:36px;height:36px;border-radius:9px;overflow:hidden;border:2px solid #fcd34d;flex-shrink:0"></div>
-                <div class="team-panel-title" id="lobbyGoldName">TEAM GOLD</div>
+                <div class="v8-team-name" id="lobbyGoldName">TEAM GOLD</div>
               </div>
-              <div class="count-chip" id="lobbyGoldCount">0 players</div>
+              <div class="v8-team-count" id="lobbyGoldCount">0 / 5</div>
             </div>
-            <div class="roster-list" id="lobbyGoldRoster"></div>
-          </div>
+            <div class="v8-roster" id="lobbyGoldRoster"></div>
+          </section>
         </div>
 
-        <div class="lobby-bar">
-          <div class="lobby-controls">
-            <label>Rounds
-              <select id="lobbyRoundsSelect">
-                <option value="5">5 Rounds</option>
-                <option value="8" selected>8 Rounds</option>
-                <option value="12">12 Rounds</option>
-                <option value="24">24 Rounds</option>
-              </select>
-            </label>
-            <label style="color:#fda4af">Heat
-              <select id="lobbyNsfwSelect" style="border-color:rgba(251,113,133,0.55);color:#ffe4e6">
-                <option value="off">Clean (Standard)</option>
-                <option value="mix">🌶️ Spicy Mix (50/50)</option>
-                <option value="only">🔥🔥 18+ Unhinged Only</option>
-              </select>
-            </label>
-            <label id="lobbySipWrap" style="display:none;align-items:center;gap:7px;color:#fde68a">
-              <input type="checkbox" id="lobbySipCheck" /> 🍻 Sip on Strike
-            </label>
-          </div>
-          <button class="play-cta" id="lobbyStartBtn" disabled>Waiting for players...</button>
+        <div class="v8-lobby-footer">
+          <div class="v8-foot-title" id="lobbyFootTitle">ALMOST SHOWTIME</div>
+          <div class="v8-progress" aria-label="Players ready progress"><div id="lobbyProgressFill"></div></div>
+          <div class="v8-foot-hint" id="lobbyFootHint">Scan the QR code to join</div>
         </div>
       </section>
 
@@ -3099,23 +3584,45 @@
         })
         .catch(() => { });
 
+      const tvCopyToast = document.createElement('div');
+      tvCopyToast.className = 'tv-copy-toast';
+      tvCopyToast.setAttribute('role', 'status');
+      document.body.appendChild(tvCopyToast);
+      let tvToastTid = null;
+      function showTvToast(msg) {
+        tvCopyToast.textContent = msg;
+        tvCopyToast.classList.add('show');
+        clearTimeout(tvToastTid);
+        tvToastTid = setTimeout(() => tvCopyToast.classList.remove('show'), 2200);
+      }
+
+      // Populate mobile/tablet gate immediately if ?room= is in URL
+      (function syncInitialMobileGate() {
+        const q = new URLSearchParams(location.search);
+        const rc = (q.get('room') || q.get('code') || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+        if ($('mobileRoomCode')) $('mobileRoomCode').textContent = rc || '----';
+        if ($('mobileRoomWrap')) $('mobileRoomWrap').style.display = rc ? '' : 'none';
+        if ($('playOnDevice')) $('playOnDevice').href = rc ? `/play?room=${encodeURIComponent(rc)}` : '/play';
+      })();
+
       let hideJoinCode = false;
       function applyJoinPrivacy() {
         const btn = $('toggleJoinPrivacyBtn');
         if (btn) {
           btn.classList.toggle('active', hideJoinCode);
-          btn.textContent = hideJoinCode ? '👁 Show Code' : '🙈 Hide Code';
+          btn.textContent = hideJoinCode ? '◎ Show Code' : '◉ Hide Code';
+          btn.setAttribute('aria-pressed', String(hideJoinCode));
         }
-        $('qrContainer').style.display = hideJoinCode ? 'none' : 'block';
-        $('qrHiddenShield').classList.toggle('visible', hideJoinCode);
+        if ($('qrContainer')) $('qrContainer').style.display = hideJoinCode ? 'none' : 'flex';
+        if ($('qrHiddenShield')) $('qrHiddenShield').classList.toggle('visible', hideJoinCode);
         if (!state) return;
         const joinUrl = `${lanOrigin}/play?room=${state.code}`;
         $('lobbyRoomCode').textContent = hideJoinCode ? '••••' : state.code;
         $('topRoomCode').textContent = hideJoinCode ? '••••' : state.code;
-        $('lobbyJoinUrl').textContent = hideJoinCode ? `${lanOrigin}/play (code hidden)` : joinUrl;
+        $('lobbyJoinUrl').textContent = hideJoinCode ? 'Join link hidden for privacy' : joinUrl;
       }
-      $('toggleJoinPrivacyBtn').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
-      $('topRoomBadge').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
+      if ($('toggleJoinPrivacyBtn')) $('toggleJoinPrivacyBtn').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
+      if ($('topRoomBadge')) $('topRoomBadge').onclick = () => { hideJoinCode = !hideJoinCode; applyJoinPrivacy(); };
 
       function copyToClipboard(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3133,23 +3640,28 @@
         ta.remove();
       }
       let copyResetTid = null;
-      if ($('lobbyJoinUrl')) {
-        $('lobbyJoinUrl').onclick = () => {
-          if (!state || !state.code) return;
-          const joinUrl = `${lanOrigin}/play?room=${state.code}`;
-          copyToClipboard(joinUrl).then(() => {
-            const el = $('lobbyJoinUrl');
-            el.textContent = `✓ Copied Join Link!`;
+      function handleCopyJoinLink() {
+        if (!state || !state.code) return;
+        const joinUrl = `${lanOrigin}/play?room=${state.code}`;
+        copyToClipboard(joinUrl).then(() => {
+          showTvToast('✓ Player join link copied');
+          const el = $('lobbyJoinUrl');
+          if (el) {
+            el.textContent = '✓ Copied Join Link!';
             if (copyResetTid) clearTimeout(copyResetTid);
             copyResetTid = setTimeout(() => applyJoinPrivacy(), 1600);
-          });
-        };
+          }
+        });
       }
+      if ($('lobbyJoinUrl')) $('lobbyJoinUrl').onclick = handleCopyJoinLink;
+      if ($('copyJoinLinkBtn')) $('copyJoinLinkBtn').onclick = handleCopyJoinLink;
+
       let codeCopyTid = null;
       if ($('lobbyRoomCode')) {
         $('lobbyRoomCode').onclick = () => {
           if (!state || !state.code) return;
           copyToClipboard(state.code).then(() => {
+            showTvToast(`✓ Room code ${state.code} copied`);
             const el = $('lobbyRoomCode');
             el.textContent = 'COPIED!';
             if (codeCopyTid) clearTimeout(codeCopyTid);
@@ -3163,6 +3675,9 @@
         const joinUrl = `${lanOrigin}/play?room=${state.code}`;
         const hostUrl = `${lanOrigin}/host?room=${state.code}`;
         applyJoinPrivacy();
+        if ($('mobileRoomCode')) $('mobileRoomCode').textContent = state.code;
+        if ($('mobileRoomWrap')) $('mobileRoomWrap').style.display = state.code ? '' : 'none';
+        if ($('playOnDevice')) $('playOnDevice').href = `${lanOrigin}/play?room=${encodeURIComponent(state.code)}`;
         if ($('drawerHostUrl')) $('drawerHostUrl').textContent = hostUrl;
         if ($('drawerRoomCode')) $('drawerRoomCode').textContent = state.code;
         if ($('drawerHostPin')) $('drawerHostPin').textContent = state.hostPin || '----';
@@ -3671,8 +4186,8 @@
         });
         const blue = state.players.filter(p => p.team === 0);
         const gold = state.players.filter(p => p.team === 1);
-        $('lobbyBlueCount').textContent = `${blue.length} player${blue.length === 1 ? '' : 's'}`;
-        $('lobbyGoldCount').textContent = `${gold.length} player${gold.length === 1 ? '' : 's'}`;
+        $('lobbyBlueCount').textContent = blue.length > 5 ? `${blue.length}` : `${blue.length} / 5`;
+        $('lobbyGoldCount').textContent = gold.length > 5 ? `${gold.length}` : `${gold.length} / 5`;
 
         const renderRoster = (list, el, emptyMsg) => {
           const sig = JSON.stringify(list.map(p => [p.id, p.name, p.avatar, p.photo, p.isVip, p.ready, p.connected]));
@@ -3686,7 +4201,7 @@
           if (emptySlot) emptySlot.remove();
 
           const existingById = new Map();
-          el.querySelectorAll('.player-row[data-pid]').forEach(node => existingById.set(node.dataset.pid, node));
+          el.querySelectorAll('.v8-person[data-pid]').forEach(node => existingById.set(node.dataset.pid, node));
           const keepIds = new Set(list.map(p => p.id));
           existingById.forEach((node, id) => { if (!keepIds.has(id)) node.remove(); });
 
@@ -3695,64 +4210,72 @@
             const rowKey = `${p.name}|${p.avatar}|${p.photo || ''}|${p.isVip ? 1 : 0}|${p.ready ? 1 : 0}|${p.connected ? 1 : 0}`;
             if (!row) {
               row = document.createElement('div');
-              row.className = 'player-row';
+              row.className = 'v8-person';
               row.dataset.pid = p.id;
               const avDiv = document.createElement('div');
-              avDiv.className = 'p-av';
+              avDiv.className = 'v8-avatar';
+              const infoDiv = document.createElement('div');
+              infoDiv.className = 'v8-p-info';
               const nameDiv = document.createElement('div');
-              nameDiv.className = 'p-name';
-              const badgesSpan = document.createElement('span');
-              badgesSpan.className = 'p-badges';
-              badgesSpan.style.cssText = 'display:inline-flex;align-items:center;gap:6px;flex-shrink:0';
-              const swap = document.createElement('button');
-              swap.className = 'swap-btn';
-              swap.textContent = '⇄ Swap';
-              swap.onclick = () => sendHost('swap_player_team', { playerId: p.id });
-              row.append(avDiv, nameDiv, badgesSpan, swap);
+              nameDiv.className = 'v8-person-name';
+              const subDiv = document.createElement('div');
+              subDiv.className = 'v8-person-sub';
+              infoDiv.append(nameDiv, subDiv);
+              const statusWrap = document.createElement('div');
+              statusWrap.className = 'v8-status-wrap';
+              row.append(avDiv, infoDiv, statusWrap);
             }
             if (row.dataset.rkey !== rowKey) {
               row.dataset.rkey = rowKey;
-              const avDiv = row.querySelector('.p-av');
+              const avDiv = row.querySelector('.v8-avatar');
               const avKey = p.photo || p.avatar || '';
               if (avDiv.dataset.avkey !== avKey) {
                 avDiv.dataset.avkey = avKey;
-                avDiv.innerHTML = p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" />` : esc(p.avatar);
+                avDiv.innerHTML = p.photo
+                  ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async" />`
+                  : esc(p.avatar || '😎');
               }
-              row.querySelector('.p-name').textContent = p.name;
-              row.querySelector('.p-badges').innerHTML = `
-                ${p.isVip ? '<span class="vip-pill">CAPTAIN</span>' : ''}
-                ${p.ready ? '<span style="background:rgba(34,229,139,0.22);border:1px solid var(--green);color:#86efac;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900">✓ READY</span>' : '<span style="font-size:11px;color:var(--muted);font-weight:700">waiting</span>'}
-                ${!p.connected ? '<span style="font-size:11px;color:#fda4af">offline</span>' : ''}
+              row.querySelector('.v8-person-name').innerHTML = `${esc(p.name)}${p.isVip ? '<span class="v8-crown" aria-label="Team Captain">♛</span>' : ''}`;
+              row.querySelector('.v8-person-sub').textContent = p.isVip ? 'TEAM CAPTAIN' : 'PLAYER';
+              row.querySelector('.v8-status-wrap').innerHTML = `
+                ${!p.connected ? '<span class="v8-offline">offline</span>' : ''}
+                <span class="${p.ready ? 'v8-ready' : 'v8-waiting'}">${p.ready ? '✓ READY' : 'WAITING'}</span>
               `;
             }
             const curAtIdx = el.children[idx];
             if (curAtIdx !== row) el.insertBefore(row, curAtIdx || null);
           });
         };
-        renderRoster(blue, $('lobbyBlueRoster'), 'Scan the QR code or open /play on your phone to join Team Blue!');
-        renderRoster(gold, $('lobbyGoldRoster'), 'Join Team Gold from your phone!');
+        renderRoster(blue, $('lobbyBlueRoster'), 'Scan the QR code to join Team Blue');
+        renderRoster(gold, $('lobbyGoldRoster'), 'Scan the QR code to join Team Gold');
 
-        $('lobbyRoundsSelect').value = String(state.settings.roundCount);
+        if ($('lobbyRoundsSelect')) $('lobbyRoundsSelect').value = String(state.settings.roundCount);
         const curNsfwMode = state.settings.nsfwMode || (state.settings.enableNsfw ? 'mix' : 'off');
         if ($('lobbyNsfwSelect')) $('lobbyNsfwSelect').value = curNsfwMode;
         if ($('lobbySipWrap')) $('lobbySipWrap').style.display = curNsfwMode !== 'off' ? 'flex' : 'none';
         if ($('lobbySipCheck')) $('lobbySipCheck').checked = !!state.settings.sipOnStrike;
 
-        const btn = $('lobbyStartBtn');
         const livePlayers = state.players.filter(p => p.connected && (p.team === 0 || p.team === 1));
+        const totalLive = livePlayers.length;
         const readyCount = livePlayers.filter(p => p.ready).length;
-        const allReady = livePlayers.length > 0 && readyCount === livePlayers.length;
-        btn.disabled = true;
-        btn.style.cursor = 'default';
-        btn.style.opacity = allReady ? '1' : '0.78';
-        btn.style.background = allReady ? 'linear-gradient(180deg, #22e58b, #0c8a52)' : '';
-        btn.style.borderColor = allReady ? '#bbf7d0' : '';
-        btn.style.color = allReady ? '#022c19' : '';
-        btn.textContent = livePlayers.length === 0
-          ? 'WAITING FOR PLAYERS...'
-          : allReady
-            ? `✅ ALL ${readyCount}/${livePlayers.length} READY — HOST CAN START!`
-            : `⏳ ${readyCount} / ${livePlayers.length} PLAYERS READY`;
+        const remaining = Math.max(0, totalLive - readyCount);
+        const allReady = totalLive > 0 && remaining === 0;
+        const pct = totalLive > 0 ? Math.round((readyCount / totalLive) * 100) : 0;
+
+        if ($('lobbyReadyNumber')) $('lobbyReadyNumber').textContent = `${readyCount} / ${totalLive}`;
+        if ($('lobbyProgressFill')) $('lobbyProgressFill').style.width = `${pct}%`;
+        if ($('lobbyFootTitle')) {
+          $('lobbyFootTitle').textContent = totalLive === 0
+            ? 'WAITING FOR PLAYERS'
+            : (allReady ? 'EVERYONE IS READY' : 'ALMOST SHOWTIME');
+        }
+        if ($('lobbyFootHint')) {
+          $('lobbyFootHint').textContent = totalLive === 0
+            ? 'Scan the QR code to join'
+            : (allReady
+              ? 'Everyone is ready for the host!'
+              : `${remaining} player${remaining === 1 ? '' : 's'} left to ready up`);
+        }
       }
 
       function renderBoard() {
@@ -4329,11 +4852,11 @@
       }
 
       $('remakeLobbyBtn').onclick = () => remakeLobby();
-      $('lobbyStartBtn').onclick = () => { audio.unlock().then(refreshAudioBtn); sendHost('start_game'); };
+      if ($('lobbyStartBtn')) $('lobbyStartBtn').onclick = () => { audio.unlock().then(refreshAudioBtn); sendHost('start_game'); };
       $('skipIntroTvBtn').onclick = () => sendHost('skip_intro');
-      $('lobbyRoundsSelect').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
-      $('lobbyNsfwSelect').onchange = e => sendHost('update_settings', { settings: { nsfwMode: e.target.value } });
-      $('lobbySipCheck').onchange = e => sendHost('update_settings', { settings: { sipOnStrike: e.target.checked } });
+      if ($('lobbyRoundsSelect')) $('lobbyRoundsSelect').onchange = e => sendHost('update_settings', { settings: { roundCount: Number(e.target.value) } });
+      if ($('lobbyNsfwSelect')) $('lobbyNsfwSelect').onchange = e => sendHost('update_settings', { settings: { nsfwMode: e.target.value } });
+      if ($('lobbySipCheck')) $('lobbySipCheck').onchange = e => sendHost('update_settings', { settings: { sipOnStrike: e.target.checked } });
 
       $('boardNextBtn').onclick = () => sendHost('next_round');
       $('fmActionBtn').onclick = () => {
