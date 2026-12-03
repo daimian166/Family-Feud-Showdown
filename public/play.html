@@ -1964,6 +1964,243 @@
       padding-bottom: calc(92px + env(safe-area-inset-bottom));
     }
 
+    /* Backstage Pass — Refined Player Lobby */
+    .bp-top-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 2px 0;
+    }
+    .bp-top-status.hidden { display: none; }
+    .bp-top-label {
+      color: #e1c992;
+      font-size: 10.5px;
+      font-weight: 850;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .bp-pill {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 100px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+      letter-spacing: 0.035em;
+    }
+    .bp-pill.gold { color: #ffde9c; border: 1px solid rgba(255, 212, 113, 0.46); background: rgba(240, 186, 77, 0.12); }
+    .bp-pill.blue { color: #c4d8ff; border: 1px solid rgba(138, 178, 255, 0.4); background: rgba(77, 125, 218, 0.17); }
+    .bp-pill.green { color: #a6f6cd; border: 1px solid rgba(92, 226, 166, 0.48); background: rgba(52, 183, 132, 0.15); }
+
+    .bp-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1px solid rgba(244, 194, 89, 0.44);
+      background: linear-gradient(165deg, rgba(19, 32, 66, 0.96), rgba(7, 20, 49, 0.97));
+      box-shadow: 0 12px 27px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr);
+      grid-template-areas:
+        'stage stage'
+        'avatar name'
+        'avatar team'
+        'headline headline'
+        'subtitle subtitle'
+        'actions actions'
+        'tray tray'
+        'ready ready'
+        'count count'
+        'progress progress'
+        'leave leave';
+      align-items: center;
+      column-gap: 12px;
+      text-align: left;
+      padding: 14px 18px 15px;
+    }
+    .bp-card::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -110px;
+      transform: translateX(-50%);
+      width: 300px;
+      height: 250px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(241, 187, 85, 0.19), transparent 70%);
+      pointer-events: none;
+    }
+    .bp-card > * { position: relative; }
+    .bp-eyebrow {
+      grid-area: stage;
+      justify-self: start;
+      margin-bottom: 15px;
+      color: #ffdc92;
+      font-size: 10.5px;
+      letter-spacing: 0.13em;
+      font-weight: 850;
+      text-transform: uppercase;
+    }
+    .bp-avatar {
+      grid-area: avatar;
+      width: 79px;
+      height: 79px;
+      border-radius: 50%;
+      border: 2px solid rgba(251, 199, 104, 0.9);
+      background: #132451;
+      display: grid;
+      place-items: center;
+      margin: 0 0 8px;
+      font-size: 39px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 0 0 8px rgba(251, 209, 102, 0.07), 0 0 28px rgba(254, 195, 84, 0.25);
+    }
+    .bp-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+    .bp-name {
+      grid-area: name;
+      align-self: end;
+      margin: 0 0 3px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.13;
+      color: #f9fbff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bp-name .bp-crown { font-size: 20px; vertical-align: 2px; }
+    .bp-teamline {
+      grid-area: team;
+      align-self: start;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      flex-wrap: wrap;
+      color: #f8d385;
+      font-size: 10px;
+      font-weight: 850;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .bp-teamline .bp-pill { font-size: 9px; padding: 4px 7px; }
+    .bp-headline {
+      grid-area: headline;
+      margin: 20px 0 7px;
+      font-size: 23px;
+      font-weight: 850;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      color: #ffe1a1;
+    }
+    .bp-subtitle {
+      grid-area: subtitle;
+      margin: 0 0 8px;
+      color: #b2c5e8;
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: left;
+    }
+    .bp-actions {
+      grid-area: actions;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 13px 0;
+    }
+    .bp-actions button {
+      min-height: 44px;
+      border: 1px solid rgba(146, 174, 222, 0.31);
+      border-radius: 11px;
+      color: #ebf2ff;
+      background: rgba(21, 39, 78, 0.8);
+      font-size: 12px;
+      font-weight: 750;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+      touch-action: manipulation;
+    }
+    .bp-actions button:active { transform: scale(0.97); }
+    .bp-tray { grid-area: tray; margin-bottom: 10px; }
+    .bp-tray.hidden { display: none; }
+    .bp-ready-btn {
+      grid-area: ready;
+      width: 100%;
+      min-height: 57px;
+      border-radius: 12px;
+      border: 1px solid #b9ffe0;
+      color: #092a1c;
+      background: linear-gradient(120deg, #86e2b5, #54b98c);
+      font-size: 16px;
+      font-weight: 850;
+      letter-spacing: 0.02em;
+      box-shadow: 0 5px 0 rgba(26, 105, 69, 0.32), 0 10px 22px rgba(0, 0, 0, 0.14);
+      cursor: pointer;
+      transition: transform 0.17s, background 0.18s, box-shadow 0.18s;
+      touch-action: manipulation;
+    }
+    .bp-ready-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(26, 105, 69, 0.32); }
+    .bp-ready-btn.is-ready {
+      border-color: rgba(132, 255, 202, 0.55);
+      color: #d3ffeb;
+      background: linear-gradient(135deg, #154f48, #146a4d);
+      box-shadow: none;
+    }
+    .bp-ready-bottom {
+      grid-area: count;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #acc6e5;
+      margin: 13px 0 0;
+      text-align: center;
+    }
+    .bp-ready-bottom strong { color: #ffe6a6; }
+    .bp-readiness-track {
+      grid-area: progress;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(175, 201, 249, 0.13);
+      overflow: hidden;
+      margin-top: 9px;
+    }
+    .bp-readiness-track > i {
+      display: block;
+      background: linear-gradient(90deg, #57cda5, #f7cb69);
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+    .bp-leave {
+      grid-area: leave;
+      width: 100%;
+      display: block;
+      border: 0;
+      background: transparent;
+      color: #a4b6d5;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 13px 0 2px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .bp-leave:hover { color: #ffb4be; }
+    @media (max-width: 350px) {
+      .bp-card { grid-template-columns: 75px minmax(0, 1fr); column-gap: 8px; padding-inline: 13px; }
+      .bp-avatar { width: 68px; height: 68px; font-size: 32px; }
+      .bp-name { font-size: 24px; }
+      .bp-actions button { font-size: 11px; }
+    }
+
     /* Player Identity & Round/Phase Strip */
     .v8-player-strip {
       display: flex;
@@ -2900,6 +3137,12 @@
 
     <!-- CONTROLLER -->
     <section id="controllerSection" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+      <!-- Backstage Pass Lobby Status Row (shown only in LOBBY for team players) -->
+      <div class="bp-top-status hidden" id="bpTopStatus">
+        <span class="bp-top-label">PLAYER LOBBY <span aria-hidden="true">·</span> PRE-SHOW</span>
+        <div class="bp-pill blue" id="bpPhasePill">WAITING TO START</div>
+      </div>
+
       <!-- v8 Player Identity + Round/Phase Pills -->
       <div class="v8-player-strip hidden" id="v8PlayerStrip">
         <div class="v8-identity">
@@ -4768,9 +5011,21 @@
         const ph = state.phase;
         const showOrder = !isSpec && ['FACEOFF', 'ROUND_INTRO', 'PLAY_OR_PASS', 'MAIN_ROUND', 'STEAL', 'ROUND_END'].includes(ph);
 
-        // 1) Player Identity & Round/Phase Strip
+        // 1) Player Identity & Round/Phase Strip (Backstage status row in LOBBY)
+        const bpStatus = $('bpTopStatus');
+        const showBackstageStatus = !isSpec && ph === 'LOBBY';
+        if (bpStatus) {
+          bpStatus.classList.toggle('hidden', !showBackstageStatus);
+          if (showBackstageStatus) {
+            const bpPill = $('bpPhasePill');
+            if (bpPill) {
+              bpPill.textContent = viewer.ready ? 'READY ✓' : 'WAITING TO START';
+              bpPill.className = 'bp-pill ' + (viewer.ready ? 'green' : 'blue');
+            }
+          }
+        }
         if (strip) {
-          strip.classList.remove('hidden');
+          strip.classList.toggle('hidden', showBackstageStatus);
           const avEl = $('v8MyAvatar');
           if (avEl) {
             const ft = fireTier(viewer);
@@ -5157,30 +5412,44 @@
           if (!p.photo) selectedPhoto = '';
           const livePlayers = state.players.filter(pl => pl.connected);
           const readyCount = livePlayers.filter(pl => pl.ready).length;
-          const allReady = livePlayers.length > 0 && readyCount === livePlayers.length;
-          const card = document.createElement('div');
-          card.className = `card ${teamClass}`;
+          const totalCount = livePlayers.length;
+          const allReady = totalCount > 0 && readyCount === totalCount;
+          const pct = totalCount > 0 ? Math.round((readyCount / totalCount) * 100) : 0;
+          const card = document.createElement('section');
+          card.className = 'bp-card';
+          card.setAttribute('aria-label', 'Your player lobby and ready status');
           const avatarInner = p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" />` : esc(p.avatar);
+          const teamName = state.teamNames[p.team] || (p.team === 0 ? 'TEAM BLUE' : 'TEAM GOLD');
+          const stageLabel = p.ready ? 'YOU ARE READY' : 'YOUR BACKSTAGE PASS';
+          const headline = p.ready ? 'All dressed up. Now we wait.' : 'The spotlight is warming up.';
+          const subtitle = p.ready
+            ? 'You’ve checked in. The host will kick things off when it’s showtime.'
+            : 'Pick your look, rep your team, and let everyone know you’re ready.';
+          const readyCopy = allReady
+            ? `<strong>${readyCount} of ${totalCount} ready</strong> · Everyone is set — waiting for the host!`
+            : (p.ready
+              ? `<strong>${readyCount} of ${totalCount} ready</strong> · Waiting for the host to start.`
+              : `<strong>${readyCount} of ${totalCount} ready</strong> · Tap Ready when you’re set.`);
           card.innerHTML = `
-            <div style="text-align:center">
-              <div class="lobby-avatar-ring" id="lobbyPhotoTap" title="Tap to upload/take a photo">${avatarInner}</div>
-              <h2 style="margin-top:8px">${esc(p.name)} ${p.isVip ? '👑' : ''}</h2>
-              <div style="font-size:14px;font-weight:800;color:var(--neon-gold)">${esc(state.teamNames[p.team])}</div>
-              <p style="color:${p.ready ? 'var(--green)' : 'var(--muted)'};font-size:13px;font-weight:${p.ready ? '800' : '500'};margin:8px 0 12px">
-                ${p.ready ? '✅ You are Ready to Play!' : (p.isVip ? '👑 Team Captain — customize your team below, then tap Ready!' : 'Set your look & team, then tap Ready when set!')}
-              </p>
+            <div class="bp-eyebrow">${stageLabel}</div>
+            <div class="bp-avatar" id="lobbyPhotoTap" title="Tap to upload/take a photo" role="button" tabindex="0" aria-label="Change your avatar photo">${avatarInner}</div>
+            <h1 class="bp-name">${esc(p.name)}${p.isVip ? ' <span class="bp-crown" aria-label="Team captain">👑</span>' : ''}</h1>
+            <div class="bp-teamline">
+              <span>${esc(teamName)}</span>
+              ${p.isVip ? '<span class="bp-pill gold">CAPTAIN</span>' : ''}
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
-              <button class="btn ghost" id="lobbyChangePhotoBtn" style="font-size:13px;padding:10px 6px">📷 Photo</button>
-              <button class="btn ghost" id="lobbyPickEmojiBtn" style="font-size:13px;padding:10px 6px">😀 Emoji</button>
-              <button class="btn ghost" id="switchTeamBtn" style="font-size:13px;padding:10px 6px">⇄ Team</button>
+            <div class="bp-headline">${headline}</div>
+            <p class="bp-subtitle">${subtitle}</p>
+            <div class="bp-actions">
+              <button type="button" id="lobbyChangePhotoBtn">📷 <span>Photo</span></button>
+              <button type="button" id="lobbyPickEmojiBtn">😄 <span>Emoji</span></button>
+              <button type="button" id="switchTeamBtn">⇄ <span>Team</span></button>
             </div>
-            <div id="lobbyEmojiTray" class="avatar-grid hidden" style="margin-bottom:10px"></div>
-            <button class="btn ${p.ready ? 'ghost' : 'green'}" id="readyToggleBtn">${p.ready ? '✓ Ready! (Tap to Unready)' : '✓ Ready To Play'}</button>
-            <div style="text-align:center;font-size:12px;font-weight:700;color:${allReady ? 'var(--green)' : 'var(--cyan)'};margin-top:8px">
-              ${allReady ? `✅ All ${readyCount}/${livePlayers.length} Ready — Waiting for Host to start!` : `⏳ ${readyCount} / ${livePlayers.length} participants ready`}
-            </div>
-            <button type="button" class="btn ghost" id="leaveLobbyBtn" style="margin-top:10px;font-size:13px;padding:9px;border-color:rgba(255,107,129,0.45);color:#fecdd3">🚪 Leave Game</button>
+            <div id="lobbyEmojiTray" class="avatar-grid bp-tray hidden"></div>
+            <button type="button" id="readyToggleBtn" class="bp-ready-btn${p.ready ? ' is-ready' : ''}">${p.ready ? '✓ &nbsp; READY — TAP TO UNREADY' : '✓ &nbsp; READY TO PLAY'}</button>
+            <div class="bp-ready-bottom">${readyCopy}</div>
+            <div class="bp-readiness-track" aria-label="Players ready progress"><i style="width:${pct}%"></i></div>
+            <button type="button" class="bp-leave" id="leaveLobbyBtn">Leave game</button>
           `;
           root.appendChild(card);
           card.querySelector('#lobbyChangePhotoBtn').onclick = () => { cropTarget = 'player'; $('photoFileInput').click(); };
