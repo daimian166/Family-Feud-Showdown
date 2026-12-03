@@ -2153,6 +2153,131 @@
     }
     .v8-role-note b { color: #fff; }
 
+    /* Embedded Survey Question Panel inside Main Gameplay Card */
+    .v8-q-panel {
+      width: 100%;
+      background: linear-gradient(160deg, rgba(16, 40, 96, 0.92), rgba(9, 24, 62, 0.96));
+      border: 1.5px solid rgba(91, 152, 235, 0.55);
+      border-radius: 14px;
+      padding: 13px 14px;
+      text-align: center;
+      margin: 2px 0;
+    }
+    .v8-q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .v8-q-kicker {
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffd37a;
+    }
+    .v8-q-round {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #a9c6ec;
+      white-space: nowrap;
+    }
+    .v8-q-text {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.32;
+      color: #fff;
+      text-align: center;
+      overflow-wrap: break-word;
+    }
+    .v8-q-revs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(147, 197, 253, 0.18);
+    }
+    .v8-rev-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #1b4ea8, #123478);
+      border: 1px solid #66a6ff;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.2;
+    }
+    .v8-rev-chip .rev-pts {
+      color: #ffd45c;
+      font-weight: 900;
+    }
+
+    /* Prominent v8 Answer Input & Submit Button */
+    .v8-ans-form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      text-align: left;
+      margin-top: 2px;
+    }
+    .v8-ans-label {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #9dc6ff;
+    }
+    .v8-ans-input {
+      width: 100%;
+      min-height: 52px;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 2px solid #78baff;
+      background: #ffffff;
+      color: #0d1d38;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      outline: none;
+    }
+    .v8-ans-input::placeholder { color: #64748b; font-weight: 600; }
+    .v8-ans-input:focus { border-color: #22d3ee; box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.25); }
+    .v8-ans-submit {
+      width: 100%;
+      min-height: 52px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1.5px solid #fff3c0;
+      background: linear-gradient(180deg, #ffe58f, #e5a02a);
+      color: #241600;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+    .v8-ans-submit:active { transform: scale(0.98); }
+    .v8-ans-submit:disabled { opacity: 0.55; cursor: wait; }
+    .v8-ans-submit.blue-submit {
+      background: linear-gradient(180deg, #2572ec, #0a3a9a);
+      border-color: #8fcbff;
+      color: #fff;
+    }
+    .v8-ans-hint {
+      font-size: 11.5px;
+      color: #9cb6dc;
+      text-align: center;
+      line-height: 1.35;
+    }
+
     /* Prominent Full-Width TV GIF Button in Crowd Reactions */
     .tv-gif-btn {
       background: #272347;
@@ -3698,8 +3823,16 @@
       function renderLiveQuestion() {
         const el = $('liveQuestionCard');
         if (!el || !state) return;
+        const p = me();
         const ph = state.phase;
-        const boardPhases = ph === 'FACEOFF' || ph === 'PLAY_OR_PASS' || ph === 'MAIN_ROUND' || ph === 'STEAL' || ph === 'ROUND_END';
+        const embeddedPhases = ph === 'FACEOFF' || ph === 'PLAY_OR_PASS' || ph === 'MAIN_ROUND' || ph === 'STEAL';
+        // Avoid duplicating the survey question when embedded directly inside the main gameplay card
+        if (p && (p.team === 0 || p.team === 1) && embeddedPhases) {
+          el.classList.add('hidden');
+          el.dataset.qkey = '';
+          return;
+        }
+        const boardPhases = embeddedPhases || ph === 'ROUND_END';
         const r = state.round;
         const fm = state.fastMoney;
 
@@ -4083,6 +4216,71 @@
 
       function v8EmojiStage(type, emoji, sparks = ['✨', '⚡', '💫']) {
         return `<div class="emoji-stage ${type}" aria-hidden="true"><span class="spark one">${sparks[0]}</span><span class="emoji-actor">${emoji}</span><span class="spark two">${sparks[1]}</span><span class="spark three">${sparks[2]}</span></div>`;
+      }
+
+      function v8QuestionPanelHtml() {
+        const r = state?.round;
+        if (!r || !r.questionRevealed || !r.question) return '';
+        const allAnswers = Array.isArray(r.answers) ? r.answers : [];
+        const revealed = allAnswers
+          .map((a, idx) => ({ ...a, rank: idx + 1 }))
+          .filter(a => a.revealed && a.text);
+        const revHtml = revealed.length
+          ? `<div class="v8-q-revs">${revealed.map(a => `<span class="v8-rev-chip">#${a.rank} ${esc(a.text)} <span class="rev-pts">${a.points} pts</span></span>`).join('')}</div>`
+          : '';
+        const roundLbl = `ROUND ${state.roundIndex + 1}/${state.totalRounds}` + (r.multiplier > 1 ? ` · ${r.multiplier}×` : '');
+        return `
+          <div class="v8-q-panel">
+            <div class="v8-q-head">
+              <span class="v8-q-kicker">❓ SURVEY QUESTION</span>
+              <span class="v8-q-round">${esc(roundLbl)}</span>
+            </div>
+            <div class="v8-q-text">${esc(r.question)}</div>
+            ${revHtml}
+          </div>`;
+      }
+
+      function renderV8AnswerForm(container, { label = 'YOUR ANSWER', placeholder = 'Type your answer...', btnText = 'Submit Answer →', blueBtn = false, showRevealedHint = true, onSubmit }) {
+        const form = document.createElement('form');
+        form.className = 'v8-ans-form';
+        const r = state?.round;
+        const revealedNames = showRevealedHint && r && Array.isArray(r.answers)
+          ? r.answers.filter(a => a.revealed && a.text).map(a => a.text)
+          : [];
+        const hintHtml = revealedNames.length
+          ? `<div class="v8-ans-hint">Already revealed: ${esc(revealedNames.join(', '))}. Try something else.</div>`
+          : '';
+        form.innerHTML = `
+          ${label ? `<label class="v8-ans-label" for="ansInput">${esc(label)}</label>` : ''}
+          <input class="v8-ans-input" id="ansInput" maxlength="90" autocomplete="off" placeholder="${esc(placeholder)}" required />
+          <button class="v8-ans-submit ${blueBtn ? 'blue-submit' : ''}" type="submit" id="v8SubmitBtn">${esc(btnText)}</button>
+          ${hintHtml}
+        `;
+        let submittedOnce = false;
+        form.onsubmit = e => {
+          e.preventDefault();
+          if (submittedOnce) return;
+          const inp = form.querySelector('#ansInput');
+          const txt = inp.value.trim();
+          if (!txt) return;
+          submittedOnce = true;
+          const sb = form.querySelector('#v8SubmitBtn');
+          if (sb) { sb.disabled = true; sb.textContent = 'Sending…'; }
+          if (navigator.vibrate) navigator.vibrate(25);
+          onSubmit(txt);
+          inp.value = '';
+          if (blueBtn) {
+            // Suggestion form stays reusable after a short guard
+            setTimeout(() => {
+              submittedOnce = false;
+              if (sb) { sb.disabled = false; sb.textContent = btnText; }
+            }, 600);
+          }
+        };
+        container.appendChild(form);
+        if (!window.matchMedia('(pointer: coarse)').matches) {
+          setTimeout(() => form.querySelector('#ansInput')?.focus(), 50);
+        }
       }
 
       function v8PhaseShort(ph) {
@@ -4605,6 +4803,7 @@
             ${hideGuessText
               ? `<p><strong>${esc(pg.playerName)}</strong> locked in an answer!</p>`
               : `<p style="font-size:20px;font-weight:800;color:#ffe08a">“${esc(pg.text)}”</p>`}
+            ${v8QuestionPanelHtml()}
             <div class="v8-waiting-box">
               <strong>Waiting for Host Approval<span class="animated-dots"></span></strong>
               <span>${esc(pg.playerId === p.id ? qSub : `${pg.playerName} answered — waiting for the Host!`)}</span>
@@ -4626,13 +4825,15 @@
                 <div class="v8-eyebrow">BUZZ SENT</div>
                 ${v8EmojiStage('speed', '⚡')}
                 <h1>Checking those reflexes...</h1>
-                <p>Waiting for server buzzer confirmation.</p>`;
+                <p>Waiting for server buzzer confirmation.</p>
+                ${v8QuestionPanelHtml()}`;
               root.appendChild(card);
             } else {
               card.innerHTML = `
                 <div class="v8-eyebrow">⚡ FACE-OFF · BUZZERS OPEN</div>
                 <h1>It’s buzzer time.</h1>
                 <p>Quick thumbs, questionable answers. Let’s go.</p>
+                ${v8QuestionPanelHtml()}
                 <div class="buzzer-ring" style="margin:6px auto"><button type="button" class="buzzer-btn" id="buzzBtn" aria-label="Buzz in">BUZZ IN</button></div>
                 <p style="font-size:12px">Tap once. The server decides who buzzed first.</p>`;
               root.appendChild(card);
@@ -4663,11 +4864,14 @@
               <div class="v8-eyebrow" style="color:#73f4b6">${isRebound ? 'REBOUND · YOUR CHANCE' : 'YOU BUZZED FIRST!'}</div>
               ${v8EmojiStage('speed', isRebound ? '😈' : '⚡')}
               <h1>${esc(qHead)}</h1>
-              <p>${esc(qSub)}</p>`;
-            const formWrap = document.createElement('div');
-            formWrap.style.width = '100%';
-            renderAnswerForm(formWrap, '', 'Type your answer...', txt => send({ type: 'submit_answer', text: txt }));
-            card.appendChild(formWrap);
+              <p>${esc(qSub)}</p>
+              ${v8QuestionPanelHtml()}`;
+            renderV8AnswerForm(card, {
+              label: 'YOUR ANSWER',
+              placeholder: 'Type your answer...',
+              btnText: 'Submit Answer →',
+              onSubmit: txt => send({ type: 'submit_answer', text: txt })
+            });
             root.appendChild(card);
           } else {
             const active = playerById(state.activePlayerId);
@@ -4684,6 +4888,7 @@
                   ${v8EmojiStage('turtle', '🐢', ['💨', '⌛', '💤'])}
                   <h1>${esc(qHead)}</h1>
                   <p>${esc(qSub)}</p>
+                  ${v8QuestionPanelHtml()}
                   <div class="v8-waiting-box">
                     <strong>Don’t go anywhere<span class="animated-dots"></span></strong>
                     <span>If ${esc(active.name)} fumbles, you’re up next.</span>
@@ -4695,15 +4900,17 @@
                 card.innerHTML = `
                   <div class="v8-eyebrow">⚡ FACE-OFF · BUZZED IN</div>
                   <div style="margin:4px 0">${actAv}</div>
-                  <h1>${esc(active.name)} is up!</h1>
-                  <p>${p.team === active.team ? 'Your teammate smoked ’em on the buzzer — manifest #1 on the board!' : 'Manifesting a giant red [X] from the sidelines...'}</p>`;
+                  <h1>${esc(active.name)}'s Turn</h1>
+                  <p>${p.team === active.team ? 'Your teammate smoked ’em on the buzzer — manifest #1 on the board!' : 'Manifesting a giant red [X] from the sidelines...'}</p>
+                  ${v8QuestionPanelHtml()}`;
               }
             } else {
               card.innerHTML = `
                 <div class="v8-eyebrow">⚡ FACE-OFF SHOWDOWN</div>
                 ${v8EmojiStage('eyes', '👀')}
                 <h1>Hands on buzzers...</h1>
-                <p>Waiting to see who smashes the buzzer first!</p>`;
+                <p>Waiting to see who smashes the buzzer first!</p>
+                ${v8QuestionPanelHtml()}`;
             }
             root.appendChild(card);
           }
@@ -4727,6 +4934,7 @@
               ${v8EmojiStage('celebrate', '🏆', ['✨', '👑', '⭐'])}
               <h1>Nice buzz. Big decision.</h1>
               <p>You won the Face-Off for <b>${esc(state.teamNames[wTeam])}</b>. Keep the question or hand it over?</p>
+              ${v8QuestionPanelHtml()}
               <div class="choice-grid" role="group" aria-label="Choose Play or Pass">
                 <button type="button" id="playBtn" class="choice play" ${playOrPassPending ? 'disabled' : ''}>
                   <span class="choice-icon">▶</span>
@@ -4757,6 +4965,7 @@
               <div class="v8-eyebrow" style="color:#f5ce6b">PLAY OR PASS</div>
               ${v8EmojiStage(p.team === wTeam ? 'celebrate' : 'eyes', p.team === wTeam ? '🏆' : '👀')}
               <h1>${decider ? `${esc(decider.name)} won the Face-Off!` : `${esc(state.teamNames[wTeam])} won!`}</h1>
+              ${v8QuestionPanelHtml()}
               <div class="v8-waiting-box">
                 <strong>Waiting for ${decider ? esc(decider.name) : 'the winner'}’s decision<span class="animated-dots"></span></strong>
                 <span>Choosing whether ${esc(state.teamNames[wTeam])} will PLAY or PASS.</span>
@@ -4773,13 +4982,17 @@
 
           if (state.activePlayerId === p.id) {
             card.innerHTML = `
-              <div class="v8-eyebrow" style="color:#73f4b6">🎯 YOUR TURN · ${esc(state.teamNames[state.controlTeam].toUpperCase())}</div>
-              <h1>Survey says...</h1>
-              <p>Keep the streak alive! ${state.strikes}/3 strikes.</p>`;
-            const formWrap = document.createElement('div');
-            formWrap.style.width = '100%';
-            renderAnswerForm(formWrap, '', 'Type your answer...', txt => send({ type: 'submit_answer', text: txt }));
-            card.appendChild(formWrap);
+              <div class="v8-eyebrow" style="color:#73f4b6">${esc(state.teamNames[state.controlTeam].toUpperCase())} · YOUR TURN!</div>
+              ${v8EmojiStage('speed', '🔥', ['✨', '⚡', '💫'])}
+              <h1>${esc(p.name)}, you’re up!</h1>
+              <p>Think fast. Your team is counting on you. (${state.strikes}/3 strikes)</p>
+              ${v8QuestionPanelHtml()}`;
+            renderV8AnswerForm(card, {
+              label: 'YOUR ANSWER',
+              placeholder: 'Type your answer...',
+              btnText: 'Submit Answer →',
+              onSubmit: txt => send({ type: 'submit_answer', text: txt })
+            });
           } else {
             const isOnDeck = state.onDeckPlayerId === p.id;
             const onDeckHtml = isOnDeck
@@ -4790,8 +5003,13 @@
               ${onDeckHtml}
               <div class="v8-eyebrow">${esc(state.teamNames[state.controlTeam].toUpperCase())} · MAIN ROUND · ${state.strikes}/3 STRIKES</div>
               <div style="margin:2px 0">${actAv}</div>
-              <h1>${active ? `${esc(active.name)} is up.` : 'Next up...'}</h1>
-              <p>${isOnDeck ? 'Think fast — the spotlight hits you next!' : (p.team === state.controlTeam ? 'No pressure, just everyone watching.' : 'Watch for three strikes and a steal opportunity — Team Huddle is open below!')}</p>`;
+              <h1>${active ? `${esc(active.name)}’s Turn` : 'Next up...'}</h1>
+              <p>${isOnDeck ? 'Think fast — the spotlight hits you next!' : (p.team === state.controlTeam ? 'No pressure, just everyone watching.' : 'Root for strikes. Your comeback arc might be loading...')}</p>
+              ${v8QuestionPanelHtml()}
+              <div class="v8-waiting-box">
+                <strong>${active ? `Waiting for ${esc(active.name)}` : 'Waiting for answer'}<span class="animated-dots"></span></strong>
+                <span>${p.team === state.controlTeam ? 'Get your next answer ready!' : 'Team Huddle is open below to plan a steal.'}</span>
+              </div>`;
           }
           root.appendChild(card);
           return;
@@ -4818,19 +5036,23 @@
               ${v8EmojiStage('steal', '🦹')}
               <h1>${esc(qHead)}</h1>
               <p>${esc(qSub)} Huddle chat is open below.</p>
+              ${v8QuestionPanelHtml()}
               <div class="v8-waiting-box">
                 <strong>Talk it out, then lock in.</strong>
                 <span>${roleNote}</span>
               </div>`;
 
-            const formWrap = document.createElement('div');
-            formWrap.style.width = '100%';
             if (isDecider) {
-              renderAnswerForm(formWrap, '', 'Final steal answer...', txt => send({ type: 'submit_answer', text: txt }));
+              renderV8AnswerForm(card, {
+                label: 'FINAL STEAL ANSWER',
+                placeholder: 'Final steal answer...',
+                btnText: 'Submit Final Answer →',
+                onSubmit: txt => send({ type: 'submit_answer', text: txt })
+              });
               const mates = (state.players || []).filter(m => m.team === stealTeam && m.id !== p.id && m.connected);
               if (mates.length && !state.pendingGuess) {
                 const passBox = document.createElement('div');
-                passBox.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);text-align:left';
+                passBox.style.cssText = 'width:100%;margin-top:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);text-align:left';
                 passBox.innerHTML = '<label class="lbl" style="margin-top:0;margin-bottom:6px">👑 Pass Steal Decider</label>';
                 const btnRow = document.createElement('div');
                 btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
@@ -4843,12 +5065,12 @@
                   btnRow.appendChild(b);
                 });
                 passBox.appendChild(btnRow);
-                formWrap.appendChild(passBox);
+                card.appendChild(passBox);
               }
               if (state.stealSuggestions.length) {
                 const sugBox = document.createElement('div');
-                sugBox.style.textAlign = 'left';
-                sugBox.innerHTML = '<label class="lbl" style="margin-top:14px">Teammate Ideas (Tap to Fill)</label>';
+                sugBox.style.cssText = 'width:100%;text-align:left';
+                sugBox.innerHTML = '<label class="lbl" style="margin-top:10px">Teammate Ideas (Tap to Fill)</label>';
                 state.stealSuggestions.slice(-5).reverse().forEach(s => {
                   const chip = document.createElement('div');
                   chip.className = 'suggest-item';
@@ -4856,21 +5078,28 @@
                   chip.onclick = () => { const inp = card.querySelector('#ansInput'); if (inp) { inp.value = s.text; inp.focus(); } };
                   sugBox.appendChild(chip);
                 });
-                formWrap.appendChild(sugBox);
+                card.appendChild(sugBox);
               }
             } else {
-              renderAnswerForm(formWrap, '', `Suggest an answer to ${cap ? cap.name : 'Decider'}...`, txt => {
-                send({ type: 'steal_suggest', text: txt });
-                showToast(`Sent idea to ${cap ? cap.name : 'your decider'}!`);
+              renderV8AnswerForm(card, {
+                label: `SUGGEST TO ${cap ? cap.name.toUpperCase() : 'DECIDER'}`,
+                placeholder: `Suggest an answer to ${cap ? cap.name : 'Decider'}...`,
+                btnText: 'Send Idea →',
+                blueBtn: true,
+                showRevealedHint: false,
+                onSubmit: txt => {
+                  send({ type: 'steal_suggest', text: txt });
+                  showToast(`Sent idea to ${cap ? cap.name : 'your decider'}!`);
+                }
               });
             }
-            card.appendChild(formWrap);
           } else {
             card.innerHTML = `
               <div class="v8-eyebrow" style="color:#f6cf74">${esc(state.teamNames[stealTeam].toUpperCase())} · STEAL OPPORTUNITY</div>
               ${v8EmojiStage('eyes', '👀')}
               <h1>${esc(state.teamNames[stealTeam])} is plotting...</h1>
               <p>${cap ? `${esc(cap.name)} is the steal decider for ${esc(state.teamNames[stealTeam])}.` : ''} Your team lost control.</p>
+              ${v8QuestionPanelHtml()}
               <div class="v8-waiting-box">
                 <strong>Hold onto your points.</strong>
                 <span>Hoping for a miss...</span>
