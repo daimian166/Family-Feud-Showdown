@@ -1478,14 +1478,17 @@ function sendToPlayer(room, playerId, obj) {
 
 function resetToLobby(room) {
   stopTimers(room);
+  broadcastFX(room, 'music_stop');
   room.phase = 'LOBBY';
   room.lastActivityAt = Date.now();
   room.scores = [0, 0];
+  room.bank = 0;
   room.strikes = 0;
   room.roundIndex = 0;
   room.rounds = pickBalancedRounds(room.deck, room.settings.roundCount, room.usedQuestions, room.settings.nsfwMode || room.settings.enableNsfw);
   room.controlTeam = null;
   room.activePlayerId = null;
+  room.faceoff = { pair: [], buzzedPlayerId: null, buzzedTeam: null, firstAnswer: null, secondChancePlayerId: null, secondAnswer: null, winnerTeam: null, winnerPlayerId: null };
   room.lastGuess = null;
   room.pendingGuess = null;
   room.fastMoney = null;
@@ -1496,6 +1499,7 @@ function resetToLobby(room) {
   room.players.forEach(p => {
     p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0, streak: 0, bestStreak: 0 };
     p.ready = false;
+    p.lastWingGifAt = 0;
     // Clear session-only headshots so each new game re-asks players for a fresh photo
     p.photoBuf = null;
     p.photoMime = '';

@@ -1503,14 +1503,17 @@ export class GameRoom extends DurableObject {
 
   async resetToLobby() {
     await this.clearTimers();
+    this.broadcastFX('music_stop');
     this.room.phase = 'LOBBY';
     this.room.lastActivityAt = Date.now();
     this.room.scores = [0, 0];
+    this.room.bank = 0;
     this.room.strikes = 0;
     this.room.roundIndex = 0;
     this.room.rounds = pickBalancedRounds(this.room.deck, this.room.settings.roundCount, this.room.usedQuestions, this.room.settings.nsfwMode || this.room.settings.enableNsfw);
     this.room.controlTeam = null;
     this.room.activePlayerId = null;
+    this.room.faceoff = { pair: [], buzzedPlayerId: null, buzzedTeam: null, firstAnswer: null, secondChancePlayerId: null, secondAnswer: null, winnerTeam: null, winnerPlayerId: null };
     this.room.lastGuess = null;
     this.room.pendingGuess = null;
     this.room.fastMoney = null;
@@ -1523,6 +1526,7 @@ export class GameRoom extends DurableObject {
     this.room.players.forEach(p => {
       p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0, streak: 0, bestStreak: 0 };
       p.ready = false;
+      p.lastWingGifAt = 0;
       p.hasPhoto = false;
       p.photoVer = (p.photoVer || 0) + 1;
       if (p.team !== 0 && p.team !== 1) {
