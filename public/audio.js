@@ -13,6 +13,19 @@
     fm_reveal: '/sounds/' + encodeURIComponent('fast-money-reveal.mp3')
   };
 
+  // Measured active-RMS loudness normalization (~ -21.5 dBFS target across all cues)
+  const SOUND_GAINS = {
+    intro: 1.0,
+    bed: 0.85,
+    win: 1.0,
+    buzz: 0.97,
+    correct: 0.52,
+    wrong: 1.0,
+    fm_ding: 0.98,
+    fm_duplicate: 0.27,
+    fm_reveal: 1.0
+  };
+
   class ShowAudio {
     constructor() {
       let savedMute = false;
@@ -68,11 +81,16 @@
       return Promise.resolve(true);
     }
 
+    effectiveVolume(key) {
+      const gain = SOUND_GAINS[key] ?? 1.0;
+      return Math.max(0, Math.min(1, this.volume * gain));
+    }
+
     setVolume(val) {
       this.volume = Math.max(0, Math.min(1, val));
       try { localStorage.setItem('ss_tv_vol', String(this.volume)); } catch {}
-      if (this.musicPlayer) this.musicPlayer.volume = this.volume;
-      for (const p of this.activeEffects) p.volume = this.volume;
+      if (this.musicPlayer) this.musicPlayer.volume = this.effectiveVolume(this.musicMode);
+      for (const p of this.activeEffects) p.volume = this.effectiveVolume(p._soundKey);
     }
 
     setMuted(m) {
@@ -122,7 +140,7 @@
       }
       this.musicPlayer.src = SOUND_URLS[key];
       this.musicPlayer.loop = loop;
-      this.musicPlayer.volume = this.volume;
+      this.musicPlayer.volume = this.effectiveVolume(key);
       this.musicMode = key;
       if (this.onStatus) this.onStatus(true);
       this.musicPlayer.play().catch(() => {
@@ -207,7 +225,8 @@
       if (!url) return;
       // Clone/instantiate so overlapping buzzers, dings, and strikes play cleanly over background music
       const player = new Audio(url);
-      player.volume = this.volume;
+      player._soundKey = lookupKind;
+      player.volume = this.effectiveVolume(lookupKind);
       this.activeEffects.add(player);
       const cleanup = () => this.activeEffects.delete(player);
       const onErr = () => {
