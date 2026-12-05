@@ -986,6 +986,49 @@
     @media(max-width:390px){.login-hero{padding-top:44px;padding-bottom:26px}}
     .login-submit:disabled { opacity: .78; cursor: wait; }
 
+    /* Slim segmented toggle for Host Soundboard (Game Cues vs Fun SFX) */
+    .sfx-seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      margin-bottom: 12px;
+      border-radius: 999px;
+      background: rgba(3, 10, 32, 0.88);
+      border: 1px solid rgba(110, 148, 220, 0.28);
+    }
+    .sfx-seg-btn {
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #8ea9d4;
+      font: 800 12px 'Plus Jakarta Sans', system-ui, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .sfx-seg-btn.active-game {
+      background: linear-gradient(135deg, rgba(246, 203, 103, 0.24), rgba(240, 156, 40, 0.14));
+      border-color: rgba(255, 212, 113, 0.62);
+      color: #ffe4a0;
+    }
+    .sfx-seg-btn.active-fun {
+      background: linear-gradient(135deg, rgba(192, 132, 252, 0.28), rgba(236, 72, 153, 0.2));
+      border-color: rgba(216, 180, 254, 0.65);
+      color: #f5d0fe;
+    }
+    .btn.fun {
+      background: linear-gradient(160deg, #7c3aed, #4c1d95);
+      border-color: rgba(216, 180, 254, 0.65);
+      color: #faf5ff;
+    }
+
     /* Fast Money Host Control — mobile-first containment (prevents iPhone horizontal overflow) */
     #fastMoneyHostCard,
     #fmHostBody {
@@ -1324,9 +1367,9 @@
         <!-- TV Soundboard Remote -->
         <div class="card" id="soundCard" data-mobile-pane="sounds">
           <div class="sec-title"><span>🔊 TV SOUNDBOARD REMOTE</span><span>Plays on TV</span></div>
-          <div class="grid2" style="margin-bottom:10px" role="tablist" aria-label="Soundboard category">
-            <button type="button" class="btn sm" id="sfxTabGame" role="tab" aria-selected="true">🎮 Game Cues</button>
-            <button type="button" class="btn sm ghost" id="sfxTabFun" role="tab" aria-selected="false">🎭 Fun SFX</button>
+          <div class="sfx-seg" role="tablist" aria-label="Soundboard category">
+            <button type="button" class="sfx-seg-btn active-game" id="sfxTabGame" role="tab" aria-selected="true">🎮 Game Cues</button>
+            <button type="button" class="sfx-seg-btn" id="sfxTabFun" role="tab" aria-selected="false">🎭 Fun SFX</button>
           </div>
           <div id="sfxPaneGame">
             <div class="grid4">
@@ -1344,9 +1387,9 @@
           </div>
           <div id="sfxPaneFun" class="hidden">
             <div class="grid2" style="gap:8px">
-              <button type="button" class="btn sm gold" data-sfx="courage_crisis">😱 Courage Crisis</button>
-              <button type="button" class="btn sm" data-sfx="courage_bald">👴 Courage Bald</button>
-              <button type="button" class="btn sm" data-sfx="courage_gibberish">🗣️ Courage Gibberish</button>
+              <button type="button" class="btn sm fun" data-sfx="courage_crisis">😱 Courage Crisis</button>
+              <button type="button" class="btn sm fun" data-sfx="courage_bald">👴 Courage Bald</button>
+              <button type="button" class="btn sm fun" data-sfx="courage_gibberish">🗣️ Courage Gibberish</button>
               <button type="button" class="btn sm ghost" data-sfx="sfx_stop">■ Stop SFX</button>
             </div>
           </div>
@@ -2492,8 +2535,8 @@
         const isFun = tab === 'fun';
         $('sfxPaneGame')?.classList.toggle('hidden', isFun);
         $('sfxPaneFun')?.classList.toggle('hidden', !isFun);
-        $('sfxTabGame')?.classList.toggle('ghost', isFun);
-        $('sfxTabFun')?.classList.toggle('ghost', !isFun);
+        $('sfxTabGame')?.classList.toggle('active-game', !isFun);
+        $('sfxTabFun')?.classList.toggle('active-fun', isFun);
         $('sfxTabGame')?.setAttribute('aria-selected', String(!isFun));
         $('sfxTabFun')?.setAttribute('aria-selected', String(isFun));
       };
