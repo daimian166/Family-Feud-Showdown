@@ -5705,9 +5705,10 @@
         $('fastMoneyView').classList.toggle('active', isFM);
         $('gameOverView').classList.toggle('active', isOver);
 
-        // Show Options & Remake Lobby buttons ONLY on the starting Lobby screen; auto-close drawer once show starts
+        // Show Options, Join Room & Remake Lobby buttons ONLY on the starting Lobby screen; auto-close drawer once show starts
         $('openHostDrawerBtn').style.display = isLobby ? 'inline-flex' : 'none';
         $('remakeLobbyBtn').style.display = isLobby ? 'inline-flex' : 'none';
+        if ($('joinRoomBtn')) $('joinRoomBtn').style.display = isLobby ? 'inline-flex' : 'none';
         const activeNsfwMode = state.settings?.nsfwMode || (state.settings?.enableNsfw ? 'mix' : 'off');
         document.body.classList.toggle('after-dark', activeNsfwMode !== 'off');
         if ($('nsfwHudBadge')) {
