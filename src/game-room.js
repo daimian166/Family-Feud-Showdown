@@ -885,7 +885,7 @@ export class GameRoom extends DurableObject {
       tileIndex: null,
       timestamp: Date.now()
     };
-    if (player?.stats) player.stats.streak = 0;
+    if (player?.stats) { player.stats.streak = 0; player.stats.misses = (player.stats.misses || 0) + 1; }
     this.broadcastFX('wrong', { strikes: 1 });
 
     const otherId = this.room.faceoff.pair.find(id => id && id !== player.id) || null;
@@ -1021,7 +1021,7 @@ export class GameRoom extends DurableObject {
       tileIndex: null,
       timestamp: Date.now()
     };
-    if (player?.stats) player.stats.streak = 0;
+    if (player?.stats) { player.stats.streak = 0; player.stats.misses = (player.stats.misses || 0) + 1; }
     this.broadcastFX('wrong', { strikes: this.room.strikes });
 
     if (this.room.strikes >= 3) {
@@ -1092,7 +1092,7 @@ export class GameRoom extends DurableObject {
         tileIndex: null,
         timestamp: Date.now()
       };
-      if (player?.stats) player.stats.streak = 0;
+      if (player?.stats) { player.stats.streak = 0; player.stats.misses = (player.stats.misses || 0) + 1; }
       this.broadcastFX('wrong', { strikes: 1 });
       await this.awardRound(this.room.controlTeam);
     }
@@ -1455,6 +1455,7 @@ export class GameRoom extends DurableObject {
       if (guessPlayer) {
         guessPlayer.stats.correct++;
         guessPlayer.stats.points += pts;
+        guessPlayer.stats.misses = Math.max(0, (guessPlayer.stats.misses || 0) - 1);
         guessPlayer.stats.streak = (guessPlayer.stats.streak || 0) + 1;
         guessPlayer.stats.bestStreak = Math.max(guessPlayer.stats.bestStreak || 0, guessPlayer.stats.streak);
       }
@@ -1524,7 +1525,7 @@ export class GameRoom extends DurableObject {
     this.room.teamHasPhoto = [false, false];
     this.room.teamPhotoVer = [tv0 + 1, tv1 + 1];
     this.room.players.forEach(p => {
-      p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0, streak: 0, bestStreak: 0 };
+      p.stats = { points: 0, correct: 0, misses: 0, buzzWins: 0, stealWins: 0, fmPoints: 0, streak: 0, bestStreak: 0 };
       p.ready = false;
       p.lastWingGifAt = 0;
       p.hasPhoto = false;
@@ -1553,7 +1554,7 @@ export class GameRoom extends DurableObject {
         this.room.turnCursor = [0, 0];
         this.room.faceoffCursor = [0, 0];
         this.room.players.forEach(p => {
-          p.stats = { points: 0, correct: 0, buzzWins: 0, stealWins: 0, fmPoints: 0, streak: 0, bestStreak: 0 };
+          p.stats = { points: 0, correct: 0, misses: 0, buzzWins: 0, stealWins: 0, fmPoints: 0, streak: 0, bestStreak: 0 };
         });
         if (msg.skipIntro) await this.startRound(0);
         else await this.startShowIntro();
