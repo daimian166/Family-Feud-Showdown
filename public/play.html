@@ -4921,6 +4921,7 @@
 
       function canShowTeamChat(p) {
         if (!state || !p || (p.team !== 0 && p.team !== 1)) return false;
+        if (state.phase === 'LOBBY') return true;
         if (state.phase === 'MAIN_ROUND') return state.controlTeam !== null && p.team !== state.controlTeam;
         if (state.phase === 'STEAL') return state.controlTeam !== null && p.team !== state.controlTeam;
         if (state.phase === 'PLAY_OR_PASS') return state.faceoff && state.faceoff.winnerTeam !== null && p.team !== state.faceoff.winnerTeam;
@@ -4952,7 +4953,8 @@
         const badge = $('teamChatBadge');
         if (badge) {
           const tName = state.teamNames?.[p.team] || (p.team === 0 ? 'Team Blue' : 'Team Gold');
-          if (isLiveSteal) badge.textContent = `● HUDDLE OPEN`;
+          if (isLiveSteal) badge.textContent = `HUDDLE OPEN`;
+          else if (state.phase === 'LOBBY') badge.textContent = `Lobby • ${tName}`;
           else if (state.phase === 'MAIN_ROUND') badge.textContent = `Plan Steal • ${tName}`;
           else badge.textContent = `Private • ${tName}`;
         }

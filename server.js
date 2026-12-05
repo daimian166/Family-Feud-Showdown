@@ -642,6 +642,7 @@ function isFastMoneyPlayingPlayer(room, playerId) {
 function canTeamUseChat(room, player) {
   const team = player?.team;
   if (!room || (team !== 0 && team !== 1)) return false;
+  if (room.phase === 'LOBBY') return true;
   if (room.phase === 'MAIN_ROUND') return room.controlTeam !== null && team !== room.controlTeam;
   if (room.phase === 'STEAL') return true;
   if (room.phase === 'PLAY_OR_PASS') return room.faceoff && room.faceoff.winnerTeam !== null && team !== room.faceoff.winnerTeam;

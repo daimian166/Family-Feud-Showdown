@@ -585,6 +585,7 @@ export class GameRoom extends DurableObject {
     const r = this.room;
     const team = player?.team;
     if (!r || (team !== 0 && team !== 1)) return false;
+    if (r.phase === 'LOBBY') return true;
     if (r.phase === 'MAIN_ROUND') return r.controlTeam !== null && team !== r.controlTeam;
     if (r.phase === 'STEAL') return true;
     if (r.phase === 'PLAY_OR_PASS') return r.faceoff && r.faceoff.winnerTeam !== null && team !== r.faceoff.winnerTeam;
