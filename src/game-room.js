@@ -1822,12 +1822,16 @@ export class GameRoom extends DurableObject {
         break;
       }
       case 'add_strike': {
-        this.room.strikes = Math.min(3, this.room.strikes + 1);
-        this.broadcastFX('wrong', { strikes: this.room.strikes });
-        if (this.room.phase === 'MAIN_ROUND' && this.room.strikes >= 3) {
-          await this.enterStealPhase();
+        if (this.room.phase === 'MAIN_ROUND') {
+          this.room.strikes = Math.min(3, this.room.strikes + 1);
+          this.broadcastFX('wrong', { strikes: this.room.strikes });
+          if (this.room.strikes >= 3) {
+            await this.enterStealPhase();
+          } else {
+            this.broadcastState();
+          }
         } else {
-          this.broadcastState();
+          this.broadcastFX('wrong', { strikes: 1 });
         }
         break;
       }

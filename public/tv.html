@@ -900,9 +900,42 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 14px;
       margin-bottom: 8px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+    }
+
+    .compact-strikes {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      padding: 4px 15px;
+      border: 1.5px solid #d85b75;
+      border-radius: 99px;
+      background: linear-gradient(180deg, #471c38, #25152c);
+      color: #ffb6c0;
+      font-size: clamp(12px, 1vw, 15px);
+      line-height: 1.2;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      box-shadow: inset 0 1px 0 rgba(255, 142, 174, 0.16), 0 0 12px rgba(189, 52, 66, 0.16);
+    }
+
+    .compact-strikes.visible {
+      display: inline-flex;
+    }
+
+    .compact-strikes .strike-crosses {
+      font-family: Arial, 'Liberation Sans', sans-serif;
+      white-space: nowrap;
+      letter-spacing: 3px;
+      font-size: clamp(18px, 1.5vw, 24px);
+      font-weight: 900;
+      line-height: 1;
+      color: #ff465d;
+      text-shadow: 0 0 8px rgba(255, 37, 64, 0.55);
     }
 
     .round-tag {
@@ -1442,25 +1475,140 @@
       }
     }
 
-    /* Footer Spotlight Bar */
+    /* Unified Full-Width Bottom Announcer Bar (Clean Strike UI v3) */
     .stage-footer {
       margin-top: 6px;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: clamp(14px, 1.5vw, 24px);
-      padding: clamp(10px, 1.1vh, 16px) clamp(20px, 2vw, 32px);
-      border-radius: 18px;
-      background: rgba(4, 14, 48, 0.92);
-      border: 2.5px solid #3c7be0;
-      min-height: clamp(72px, 8.5vh, 112px);
-    }
-
-    .turn-spot {
       display: flex;
       align-items: center;
-      gap: clamp(12px, 1.2vw, 18px);
+      justify-content: space-between;
+      gap: clamp(14px, 1.5vw, 24px);
+      padding: clamp(10px, 1.1vh, 14px) clamp(18px, 1.8vw, 28px);
+      border-radius: 16px;
+      background: linear-gradient(90deg, #07132f, #0c1c48);
+      border: 2px solid #476caf;
+      min-height: clamp(76px, 8.8vh, 102px);
+      box-shadow: 0 -6px 22px rgba(2, 8, 37, 0.65);
+      transition: border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .stage-footer.event-wrong {
+      border-color: #c35463;
+      background: linear-gradient(90deg, #321627 0%, #28152b 36%, #0a1736 100%);
+    }
+
+    .stage-footer.event-steal {
+      border-color: #e9b25d;
+      background: linear-gradient(90deg, #42220f 0%, #301c19 38%, #091631 100%);
+    }
+
+    .stage-footer.event-buzz {
+      border-color: #67e8f9;
+      background: linear-gradient(90deg, #0e3e5e 0%, #102a68 42%, #081638 100%);
+    }
+
+    .stage-footer.event-hit {
+      border-color: #5eead4;
+      background: linear-gradient(90deg, #093d33 0%, #0b2d47 42%, #071534 100%);
+    }
+
+    .stage-footer.event-fire {
+      border-color: #fde047;
+      background: linear-gradient(90deg, #5e2409 0%, #441c1a 42%, #0a1636 100%);
+    }
+
+    .stage-footer.event-host {
+      border-color: #fef08a;
+      background: linear-gradient(90deg, #632b0d 0%, #56163a 42%, #0c183c 100%);
+    }
+
+    .announcer {
+      flex: 1;
       min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: clamp(14px, 1.4vw, 20px);
+    }
+
+    .announcer-portrait {
+      width: clamp(52px, 4.4vw, 68px);
+      height: clamp(52px, 4.4vw, 68px);
+      flex: 0 0 auto;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #0a1741;
+      border: 2px solid #7bc7ff;
+      display: grid;
+      place-items: center;
+      font-size: clamp(26px, 2.3vw, 38px);
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.52);
+    }
+
+    .announcer-portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .stage-footer.event-wrong .announcer-portrait { border-color: #ff6b7d; }
+    .stage-footer.event-steal .announcer-portrait { border-color: #ffdb8b; }
+    .stage-footer.event-buzz .announcer-portrait { border-color: #67e8f9; }
+    .stage-footer.event-hit .announcer-portrait { border-color: #6ee7b7; }
+    .stage-footer.event-fire .announcer-portrait { border-color: #fde047; }
+    .stage-footer.event-host .announcer-portrait { border-color: #fef08a; }
+
+    .announcer-copy {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      text-align: left;
+    }
+
+    .announcer-label {
+      font-size: clamp(11px, 0.85vw, 14px);
+      line-height: 1.08;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #99d6ff;
+    }
+
+    .stage-footer.event-wrong .announcer-label { color: #ffb4bc; }
+    .stage-footer.event-steal .announcer-label { color: #ffd88b; }
+    .stage-footer.event-buzz .announcer-label { color: #67e8f9; }
+    .stage-footer.event-hit .announcer-label { color: #6ee7b7; }
+    .stage-footer.event-fire .announcer-label { color: #fde047; }
+    .stage-footer.event-host .announcer-label { color: #fef08a; }
+
+    .announcer-headline {
+      font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+      font-size: clamp(21px, 2vw, 32px);
+      font-weight: 900;
+      line-height: 1.08;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .announcer-detail {
+      font-size: clamp(13px, 1vw, 16px);
+      color: #b9c8e3;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-footer.pop .announcer-copy {
+      animation: announcerPop 0.38s cubic-bezier(0.22, 1.24, 0.36, 1);
+    }
+
+    @keyframes announcerPop {
+      0% { transform: translateX(12px); opacity: 0.45; }
+      100% { transform: translateX(0); opacity: 1; }
     }
 
     .score-pop {
@@ -1470,159 +1618,35 @@
     }
 
     @keyframes scorePopAnim {
-      0% {
-        transform: scale(1);
-      }
-
-      35% {
-        transform: scale(1.14);
-        color: #ffe066;
-      }
-
-      100% {
-        transform: scale(1);
-      }
+      0% { transform: scale(1); }
+      35% { transform: scale(1.14); color: #ffe066; }
+      100% { transform: scale(1); }
     }
 
-    .turn-av {
-      width: clamp(48px, 4.2vw, 72px);
-      height: clamp(48px, 4.2vw, 72px);
-      border-radius: 50%;
-      overflow: hidden;
-      background: rgba(255, 255, 255, 0.1);
-      border: 2.5px solid #5e96f5;
-      display: grid;
-      place-items: center;
-      font-size: clamp(24px, 2.2vw, 38px);
-      flex-shrink: 0;
-    }
-
-    .turn-av img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .turn-lbl {
-      font-size: clamp(11px, 0.95vw, 16px);
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      color: var(--neon-gold);
-      text-transform: uppercase;
-    }
-
-    .turn-name {
-      font-family: 'Oswald', sans-serif;
-      font-size: clamp(24px, 2.2vw, 38px);
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .strikes-bar {
-      display: flex;
-      gap: clamp(12px, 1.2vw, 20px);
-      align-items: center;
-      justify-content: center;
-      justify-self: center;
-    }
-
-    .strike-box {
-      width: clamp(50px, 4.4vw, 76px);
-      height: clamp(50px, 4.4vw, 76px);
-      border-radius: 12px;
+    /* Fallback floating lower-third for Host Quick Banners on Lobby / Fast Money / Game Over */
+    .tv-lower-third {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(110px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 95;
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-family: 'Oswald', sans-serif;
-      font-size: clamp(28px, 2.6vw, 46px);
-      font-weight: 700;
-      line-height: 1;
-      background: rgba(2, 8, 30, 0.85);
-      border: 3px solid rgba(255, 255, 255, 0.18);
-      color: rgba(255, 255, 255, 0.18);
-      transition: all 0.22s;
+      gap: 14px;
+      padding: 14px 26px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.96), rgba(190, 24, 93, 0.95));
+      border: 2px solid #fef08a;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 34px rgba(250, 204, 21, 0.45);
+      max-width: min(88vw, 820px);
+      transition: transform 0.38s cubic-bezier(0.22, 1.24, 0.36, 1), opacity 0.3s ease;
     }
 
-    .strike-box.active {
-      background: linear-gradient(180deg, #ff334b, #b8061e);
-      border-color: #fff2f4;
-      color: #ffffff;
-      box-shadow: 0 0 22px rgba(255, 37, 64, 0.9);
-      transform: scale(1.08);
-    }
-
-    .footer-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 12px;
-      min-width: 0;
-      width: 100%;
-    }
-
-    .stage-feed {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 16px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, rgba(16, 40, 112, 0.78), rgba(6, 18, 58, 0.88));
-      border: 1.5px solid rgba(96, 165, 250, 0.42);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      overflow: hidden;
-      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .stage-feed.pop {
-      animation: feedPopIn 0.42s cubic-bezier(0.22, 1.26, 0.36, 1);
-    }
-
-    .stage-feed[data-tone="buzz"] {
-      background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(29, 78, 216, 0.92));
-      border-color: #67e8f9;
-      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    }
-
-    .stage-feed[data-tone="hit"] {
-      background: linear-gradient(135deg, rgba(6, 95, 70, 0.92), rgba(4, 120, 87, 0.9));
-      border-color: #6ee7b7;
-      box-shadow: 0 0 22px rgba(16, 185, 129, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-    }
-
-    .stage-feed[data-tone="fire"] {
-      background: linear-gradient(135deg, rgba(194, 65, 12, 0.95), rgba(217, 119, 6, 0.92) 55%, rgba(180, 83, 9, 0.95));
-      border-color: #fde047;
-      box-shadow: 0 0 28px rgba(251, 146, 60, 0.58), inset 0 1px 0 rgba(255, 250, 200, 0.45);
-    }
-
-    .stage-feed[data-tone="steal"] {
-      background: linear-gradient(135deg, rgba(109, 40, 217, 0.95), rgba(162, 28, 175, 0.92));
-      border-color: #f0abfc;
-      box-shadow: 0 0 28px rgba(192, 132, 252, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    }
-
-    .stage-feed[data-tone="strike"] {
-      background: linear-gradient(135deg, rgba(153, 27, 27, 0.94), rgba(127, 29, 29, 0.94));
-      border-color: #fda4af;
-      box-shadow: 0 0 22px rgba(244, 63, 94, 0.45), inset 0 1px 0 rgba(255, 220, 225, 0.25);
-    }
-
-    .stage-feed[data-tone="decision"] {
-      background: linear-gradient(135deg, rgba(30, 64, 175, 0.94), rgba(55, 48, 163, 0.94));
-      border-color: #93c5fd;
-      box-shadow: 0 0 22px rgba(96, 165, 250, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-    }
-
-    .stage-feed[data-tone="host"] {
-      background: linear-gradient(135deg, rgba(217, 119, 6, 0.96), rgba(190, 24, 93, 0.94));
-      border-color: #fef08a;
-      box-shadow: 0 0 30px rgba(250, 204, 21, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    .tv-lower-third.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
     }
 
     .stage-feed-icon {
@@ -1659,38 +1683,6 @@
       line-height: 1.2;
     }
 
-    @keyframes feedPopIn {
-      0% { transform: translateX(18px) scale(0.95); opacity: 0.3; }
-      65% { transform: translateX(-3px) scale(1.02); opacity: 1; }
-      100% { transform: translateX(0) scale(1); opacity: 1; }
-    }
-
-    /* Fallback floating lower-third for Host Quick Banners on Lobby / Fast Money / Game Over */
-    .tv-lower-third {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%) translateY(110px);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 95;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 14px 26px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, rgba(217, 119, 6, 0.96), rgba(190, 24, 93, 0.95));
-      border: 2px solid #fef08a;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 34px rgba(250, 204, 21, 0.45);
-      max-width: min(88vw, 820px);
-      transition: transform 0.38s cubic-bezier(0.22, 1.24, 0.36, 1), opacity 0.3s ease;
-    }
-
-    .tv-lower-third.visible {
-      transform: translateX(-50%) translateY(0);
-      opacity: 1;
-    }
-
     .timer-chip {
       min-width: 80px;
       text-align: center;
@@ -1711,7 +1703,7 @@
       box-shadow: 0 0 18px rgba(255, 37, 64, 0.65);
     }
 
-    /* Authentic Family Feud 3D Glossy Metallic Transparent-Interior Red [X] Overlay Centered on Board */
+    /* Dramatic Single Metallic-Red [X] Overlay Centered on Board (Clean Strike UI v3) */
     .strike-flash {
       position: absolute;
       inset: 0;
@@ -1720,26 +1712,27 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(10px, 1.8vw, 24px);
       padding: 0 14px;
-      transform: scale(0.75);
+      border-radius: inherit;
+      background: radial-gradient(circle at center, rgba(255, 45, 65, 0.42), rgba(0, 5, 20, 0.36) 52%, rgba(0, 5, 20, 0.28) 100%);
+      transform: scale(0.88);
       z-index: 45;
       opacity: 0;
       pointer-events: none;
     }
 
     .strike-flash.flash {
-      animation: strikeStamp 1.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: strikeStamp 1.22s cubic-bezier(0.18, 1.32, 0.42, 1) both;
     }
 
     .strike-x-svg {
-      width: clamp(130px, 19vw, 310px);
+      width: clamp(190px, 22vw, 270px);
       height: auto;
       aspect-ratio: 1 / 1;
-      max-width: 30%;
-      max-height: 82%;
+      max-width: 48%;
+      max-height: 78%;
       flex-shrink: 0;
-      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 16px rgba(255, 18, 36, 0.45));
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.82)) drop-shadow(0 0 18px rgba(255, 39, 61, 0.62));
     }
 
     @keyframes strikeStamp {
@@ -3580,6 +3573,10 @@
             <div class="q-meta-line">
               <span class="round-tag" id="boardRoundMeta">ROUND 1 OF 8</span>
               <span class="phase-tag" id="boardPhasePill">FACE-OFF</span>
+              <span class="compact-strikes" id="boardStrikesPill" aria-label="Strike count">
+                <span class="strike-word">STRIKES</span>
+                <span class="strike-crosses" id="boardStrikeCrosses" aria-hidden="true">✕</span>
+              </span>
             </div>
             <div class="q-headline" id="boardQuestion">Loading question...</div>
           </div>
@@ -3617,32 +3614,16 @@
           </div>
         </div>
 
-        <div class="stage-footer">
-          <div class="turn-spot" id="standardTurnSpot">
-            <div class="turn-av" id="turnAvatar">🎤</div>
-            <div style="min-width:0">
-              <div class="turn-lbl" id="turnLabel">CURRENT TURN</div>
-              <div class="turn-name" id="turnName">Waiting...</div>
+        <div class="stage-footer event-wait" id="stageFooter" aria-live="polite">
+          <div class="announcer" id="standardTurnSpot">
+            <div class="announcer-portrait" id="turnAvatar">🎤</div>
+            <div class="announcer-copy">
+              <div class="announcer-label" id="turnLabel">CURRENT TURN</div>
+              <div class="announcer-headline" id="turnName">Waiting...</div>
+              <div class="announcer-detail" id="turnDetail">Get ready for the next survey!</div>
             </div>
           </div>
-
-          <div class="strikes-bar" id="strikesRow">
-            <div class="strike-box">✕</div>
-            <div class="strike-box">✕</div>
-            <div class="strike-box">✕</div>
-          </div>
-
-          <div class="footer-right">
-            <div class="stage-feed" id="stageFeed" data-tone="idle" aria-live="polite">
-              <div class="stage-feed-icon" id="stageFeedIcon">🎙️</div>
-              <div class="stage-feed-body">
-                <div class="stage-feed-label" id="stageFeedLabel">LIVE STUDIO FEED</div>
-                <div class="stage-feed-text" id="stageFeedText">Ready for the next survey!</div>
-              </div>
-            </div>
-            <button class="play-cta" id="boardNextBtn" style="display:none;padding:7px 20px;font-size:16px;flex-shrink:0">Next Round
-              →</button>
-          </div>
+          <button class="play-cta" id="boardNextBtn" style="display:none;padding:7px 20px;font-size:16px;flex-shrink:0">Next Round →</button>
         </div>
       </section>
 
@@ -4272,8 +4253,27 @@
         connectWS(nextCode);
       }
 
+      let lastWrongFxAt = 0;
+      let strike3HoldUntil = 0;
+      let strike3HoldTimer = null;
+
       function handleFX(kind, payload) {
-        if (kind === 'wrong') { flashStrike(payload.strikes || 1); audio.playFX('wrong'); }
+        if (kind === 'wrong') {
+          const now = Date.now();
+          if (now - lastWrongFxAt < 150) return;
+          lastWrongFxAt = now;
+          const sCount = Number(payload?.strikes || 0);
+          if (sCount >= 3 && state && (state.phase === 'MAIN_ROUND' || state.phase === 'STEAL')) {
+            strike3HoldUntil = now + 1240;
+            clearTimeout(strike3HoldTimer);
+            strike3HoldTimer = setTimeout(() => {
+              strike3HoldUntil = 0;
+              if (state) renderBoard();
+            }, 1260);
+          }
+          flashStrike(1);
+          audio.playFX('wrong');
+        }
         else if (kind === 'correct') { glitter.burst(34); audio.playFX('correct'); }
         else if (kind === 'fm_ding') { glitter.burst(24); audio.playFX('fm_ding'); }
         else if (kind === 'fm_duplicate') { audio.playFX('fm_duplicate'); }
@@ -4283,16 +4283,26 @@
           audio.playFX('buzz');
           const bName = payload?.name || payload?.playerName || '';
           if (bName) {
+            const bPl = findPlayer(payload?.playerId);
             const tIdx = payload?.team;
-            const bTeam = (tIdx === 0 || tIdx === 1) && state?.teamNames?.[tIdx] ? ` (${state.teamNames[tIdx]})` : '';
-            pushStageFeed({ icon: '⚡', label: 'BUZZER WINNER', text: `${bName} buzzed in first!${bTeam}`, tone: 'buzz', durationMs: 4500 });
+            const bTeam = (tIdx === 0 || tIdx === 1) && state?.teamNames?.[tIdx] ? state.teamNames[tIdx] : '';
+            pushStageFeed({
+              player: bPl,
+              icon: '⚡',
+              label: bTeam ? `BUZZED IN · ${bTeam}` : 'BUZZER WINNER',
+              headline: `${bName} buzzed in!`,
+              detail: 'Waiting for their answer...',
+              tone: 'buzz',
+              durationMs: 4200
+            });
           }
         }
         else if (kind === 'tv_banner') {
           pushStageFeed({
             icon: payload?.icon || '📢',
             label: payload?.label || 'HOST ANNOUNCEMENT',
-            text: payload?.text || '',
+            headline: payload?.text || '',
+            detail: 'Live from the Host Console',
             tone: payload?.tone || 'host',
             durationMs: Math.max(2000, Math.min(12000, Number(payload?.durationMs) || 5500)),
             global: true
@@ -4367,19 +4377,24 @@
         clearTimeout(el._hideId);
         el.classList.remove('flash');
         el.innerHTML = '';
+        if (strike3HoldUntil) {
+          strike3HoldUntil = 0;
+          clearTimeout(strike3HoldTimer);
+          if (state && $('gameView')?.classList.contains('active')) renderBoard();
+        }
       }
 
-      function flashStrike(count = 1) {
+      function flashStrike() {
         const el = $('strikeFlash');
         if (!el) return;
         clearTimeout(el._hideId);
-        const n = Math.max(1, Math.min(3, Number(count) || 1));
-        el.innerHTML = Array.from({ length: n }, (_, i) => redStrikeSvg(i)).join('');
+        // Clean Strike UI v3: ALWAYS render ONE large metallic-red X per wrong-answer event
+        el.innerHTML = redStrikeSvg(0);
         el.classList.remove('flash');
         void el.offsetWidth;
         el.onanimationend = clearStrikeFlash;
         el.classList.add('flash');
-        el._hideId = setTimeout(clearStrikeFlash, 1320);
+        el._hideId = setTimeout(clearStrikeFlash, 1260);
         const shell = document.querySelector('.tv-shell');
         if (shell) {
           shell.classList.remove('shake');
@@ -4592,24 +4607,51 @@
       let prevBoardPhase = null;
       let prevBoardRound = -1;
 
-      function pushStageFeed({ icon = '🎙️', label = 'LIVE UPDATE', text = '', tone = 'idle', durationMs = 4200, global = false } = {}) {
-        if (!text) return;
-        const feed = $('stageFeed');
-        if (feed) {
-          feed.dataset.tone = tone;
-          $('stageFeedIcon').textContent = icon;
-          $('stageFeedLabel').textContent = label;
-          $('stageFeedText').textContent = text;
-          feed.classList.remove('pop');
-          void feed.offsetWidth;
-          feed.classList.add('pop');
-          clearTimeout(stageFeedTimer);
-          stageFeedActiveUntil = Date.now() + durationMs;
-          stageFeedTimer = setTimeout(() => {
-            stageFeedActiveUntil = 0;
-            renderIdleStageFeed();
-          }, durationMs);
+      function setAnnouncerAvatar(pl, fallbackIcon = '🎤') {
+        const avEl = $('turnAvatar');
+        if (!avEl) return;
+        const ft = pl ? fireTier(pl) : 0;
+        avEl.classList.toggle('on-fire', ft === 1);
+        avEl.classList.toggle('on-blue-fire', ft === 2);
+        avEl.classList.toggle('on-gold-fire', ft === 3);
+        const key = pl ? `p:${pl.id}:${pl.photo || pl.avatar}` : `i:${fallbackIcon}`;
+        if (avEl.dataset.pkey !== key) {
+          avEl.dataset.pkey = key;
+          if (pl) {
+            avEl.innerHTML = pl.photo ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />` : esc(pl.avatar || fallbackIcon);
+          } else {
+            avEl.textContent = fallbackIcon;
+          }
         }
+      }
+
+      function applyFooterEvent({ player = null, icon = '🎤', label = 'STATUS', headline = '', detail = '', tone = 'wait', animate = false } = {}) {
+        const footer = $('stageFooter');
+        if (!footer) return;
+        const toneCls = tone === 'strike' ? 'wrong' : (tone === 'decision' || tone === 'idle' ? 'wait' : tone);
+        footer.className = `stage-footer event-${toneCls}`;
+        setAnnouncerAvatar(player, icon);
+        if ($('turnLabel')) $('turnLabel').textContent = label;
+        if ($('turnName')) $('turnName').textContent = headline;
+        if ($('turnDetail')) $('turnDetail').textContent = detail;
+        if (animate) {
+          footer.classList.remove('pop');
+          void footer.offsetWidth;
+          footer.classList.add('pop');
+        }
+      }
+
+      function pushStageFeed({ player = null, icon = '🎙️', label = 'LIVE UPDATE', headline = '', text = '', detail = '', tone = 'wait', durationMs = 4200, global = false } = {}) {
+        const mainText = headline || text;
+        if (!mainText) return;
+        applyFooterEvent({ player, icon, label, headline: mainText, detail, tone, animate: true });
+        clearTimeout(stageFeedTimer);
+        stageFeedActiveUntil = Date.now() + durationMs;
+        stageFeedTimer = setTimeout(() => {
+          stageFeedActiveUntil = 0;
+          renderIdleStageFeed();
+        }, durationMs);
+
         // If Host sends a quick banner while TV is not on the Game Board, show the matching lower-third overlay
         const onBoard = $('gameView')?.classList.contains('active');
         if (global && !onBoard) {
@@ -4617,7 +4659,7 @@
           if (lt) {
             $('tvLowerThirdIcon').textContent = icon;
             $('tvLowerThirdLabel').textContent = label;
-            $('tvLowerThirdText').textContent = text;
+            $('tvLowerThirdText').textContent = mainText;
             lt.classList.add('visible');
             clearTimeout(lowerThirdTimer);
             lowerThirdTimer = setTimeout(() => lt.classList.remove('visible'), durationMs);
@@ -4627,78 +4669,154 @@
 
       function renderIdleStageFeed() {
         if (!state || Date.now() < stageFeedActiveUntil) return;
-        const feed = $('stageFeed');
-        if (!feed) return;
-        let icon = '🎙️';
-        let label = 'LIVE STUDIO FEED';
-        let text = 'Get ready!';
-        let tone = 'idle';
+        const active = findPlayer(state.activePlayerId);
+        const holdingStrike3 = strike3HoldUntil > Date.now() && state.phase === 'STEAL' && state.strikes >= 3;
 
-        if (state.phase === 'FACEOFF') {
-          const buzzPl = findPlayer(state.faceoff?.buzzedPlayerId);
-          if (buzzPl) {
-            icon = '⚡';
-            label = 'BUZZED IN FIRST';
-            text = `${buzzPl.name} (${state.teamNames[buzzPl.team] || ''}) is answering!`;
-            tone = 'buzz';
-          } else {
-            icon = '🔔';
-            label = 'FACE-OFF';
-            text = 'First to buzz in takes the floor!';
-          }
-        } else if (state.phase === 'PLAY_OR_PASS') {
-          const wt = state.teamNames[state.faceoff?.winnerTeam] || 'Winner';
-          icon = '🤔';
-          label = 'PLAY OR PASS';
-          text = `${wt} is deciding to Play or Pass...`;
-          tone = 'decision';
-        } else if (state.phase === 'PLAY') {
-          const ct = state.teamNames[state.controllingTeam] || 'Team';
-          const left = Math.max(0, 3 - (state.strikes || 0));
-          icon = '🎯';
-          label = `${ct} IN CONTROL`;
-          text = `${state.bank || 0} pts in bank • ${left} strike${left === 1 ? '' : 's'} left`;
-        } else if (state.phase === 'STEAL') {
-          const st = state.teamNames[state.stealTeam] || 'Opponents';
-          icon = '🚨';
-          label = 'STEAL OPPORTUNITY';
-          text = `${st} — one shot to steal ${state.bank || 0} pts!`;
-          tone = 'steal';
-        } else if (state.phase === 'ROUND_END') {
-          icon = '🏁';
-          label = 'ROUND COMPLETE';
-          text = `Bank awarded! Ready for the next round.`;
+        if (holdingStrike3) {
+          const ctrlName = state.teamNames[state.controlTeam] || 'Team';
+          const oppName = state.teamNames[state.controlTeam === 0 ? 1 : 0] || 'Opponents';
+          applyFooterEvent({
+            player: findPlayer(state.lastGuess?.playerId) || active,
+            icon: '❌',
+            label: `STRIKE 3 · ${ctrlName}`,
+            headline: 'Three strikes!',
+            detail: `${oppName} is getting a chance to steal.`,
+            tone: 'wrong'
+          });
+          return;
         }
 
-        feed.dataset.tone = tone;
-        $('stageFeedIcon').textContent = icon;
-        $('stageFeedLabel').textContent = label;
-        $('stageFeedText').textContent = text;
+        if (state.pendingGuess) {
+          const pgPl = findPlayer(state.pendingGuess.playerId) || active;
+          const tName = pgPl && (pgPl.team === 0 || pgPl.team === 1) ? state.teamNames[pgPl.team] : '';
+          applyFooterEvent({
+            player: pgPl,
+            icon: '🎤',
+            label: tName ? `ANSWER SUBMITTED · ${tName}` : 'WAITING FOR HOST',
+            headline: `${pgPl ? pgPl.name : 'Player'} locked in an answer!`,
+            detail: 'Waiting for host approval...',
+            tone: 'wait'
+          });
+          return;
+        }
+
+        if (state.phase === 'FACEOFF') {
+          if (active) {
+            const tName = state.teamNames[active.team] || '';
+            applyFooterEvent({
+              player: active,
+              icon: '⚡',
+              label: `BUZZED IN · ${tName}`,
+              headline: `${active.name} is answering...`,
+              detail: 'Waiting for the host to judge the answer.',
+              tone: 'buzz'
+            });
+          } else {
+            applyFooterEvent({
+              player: null,
+              icon: '🔔',
+              label: 'FACE-OFF BUZZER',
+              headline: 'Hands on your buzzers!',
+              detail: 'First to buzz in takes the floor.',
+              tone: 'wait'
+            });
+          }
+        } else if (state.phase === 'PLAY_OR_PASS') {
+          const wt = state.teamNames[state.faceoff?.winnerTeam] || 'Winners';
+          applyFooterEvent({
+            player: active,
+            icon: '🤔',
+            label: `PLAY OR PASS · ${wt}`,
+            headline: `${wt} won the Face-Off!`,
+            detail: 'Deciding whether to Play or Pass the board...',
+            tone: 'wait'
+          });
+        } else if (state.phase === 'MAIN_ROUND') {
+          const ct = state.teamNames[state.controlTeam] || 'Team';
+          const left = Math.max(0, 3 - (state.strikes || 0));
+          applyFooterEvent({
+            player: active,
+            icon: '🎤',
+            label: `${ct} TURN`,
+            headline: active ? `${active.name} is answering...` : `${ct} controls the board!`,
+            detail: `${state.bank || 0} pts in bank • ${left} strike${left === 1 ? '' : 's'} left`,
+            tone: 'wait'
+          });
+        } else if (state.phase === 'STEAL') {
+          const stIdx = state.controlTeam === 0 ? 1 : 0;
+          const stName = state.teamNames[stIdx] || 'Opponents';
+          applyFooterEvent({
+            player: active,
+            icon: '🚨',
+            label: `STEAL CHANCE · ${stName}`,
+            headline: `${stName} has a chance to steal!`,
+            detail: `One answer to take the ${state.bank || 0} pt bank.`,
+            tone: 'steal'
+          });
+        } else if (state.phase === 'ROUND_END') {
+          const r = state.round;
+          const winT = r?.awardedTo;
+          const winName = (winT === 0 || winT === 1) ? state.teamNames[winT] : '';
+          applyFooterEvent({
+            player: null,
+            icon: '🏆',
+            label: 'ROUND OVER',
+            headline: winName ? `${winName} takes +${r.awardedPoints} pts!` : 'Round complete!',
+            detail: 'Waiting for Host to advance to the next round...',
+            tone: 'hit'
+          });
+        } else {
+          applyFooterEvent({
+            player: null,
+            icon: '🎤',
+            label: 'STATUS',
+            headline: 'Get ready!',
+            detail: 'Waiting for the next survey...',
+            tone: 'wait'
+          });
+        }
       }
 
       function showGuessBanner() {
         const banner = $('guessBanner');
         if (banner) banner.classList.remove('visible');
-        const pg = state.pendingGuess;
-        if (pg) return;
+        if (state.pendingGuess) {
+          stageFeedActiveUntil = 0;
+          renderIdleStageFeed();
+          return;
+        }
 
-        // Track key phase transitions for live bottom-bar announcements
+        // Track key phase transitions for unified bottom announcer
         if (state.phase !== prevBoardPhase || state.roundIndex !== prevBoardRound) {
           const oldPhase = prevBoardPhase;
           prevBoardPhase = state.phase;
           prevBoardRound = state.roundIndex;
 
-          if (oldPhase === 'PLAY_OR_PASS' && state.phase === 'PLAY') {
+          if (oldPhase === 'PLAY_OR_PASS' && state.phase === 'MAIN_ROUND') {
             const winT = state.faceoff?.winnerTeam;
-            const ctrlT = state.controllingTeam;
+            const ctrlT = state.controlTeam;
+            const active = findPlayer(state.activePlayerId);
             if (winT === ctrlT) {
-              pushStageFeed({ icon: '💪', label: 'PLAY OR PASS', text: `${state.teamNames[ctrlT]} chose to PLAY!`, tone: 'decision', durationMs: 4200 });
+              pushStageFeed({
+                player: active,
+                icon: '💪',
+                label: 'PLAY OR PASS',
+                headline: `${state.teamNames[ctrlT]} chose to PLAY!`,
+                detail: active ? `${active.name} is up first.` : 'Board control locked in.',
+                tone: 'wait',
+                durationMs: 3600
+              });
             } else if (ctrlT === 0 || ctrlT === 1) {
-              pushStageFeed({ icon: '😏', label: 'PLAY OR PASS', text: `${state.teamNames[winT] || 'Winners'} PASSED to ${state.teamNames[ctrlT]}!`, tone: 'decision', durationMs: 4200 });
+              pushStageFeed({
+                player: active,
+                icon: '😏',
+                label: 'PLAY OR PASS',
+                headline: `${state.teamNames[winT] || 'Winners'} PASSED to ${state.teamNames[ctrlT]}!`,
+                detail: active ? `${active.name} is up first.` : 'Your problem now!',
+                tone: 'wait',
+                durationMs: 3800
+              });
             }
-          } else if (state.phase === 'STEAL' && oldPhase === 'PLAY') {
-            const st = state.teamNames[state.stealTeam] || 'Opponents';
-            pushStageFeed({ icon: '🚨', label: '3 STRIKES · STEAL TIME!', text: `${st} can steal ${state.bank || 0} pts!`, tone: 'steal', durationMs: 5000 });
           } else if (state.phase === 'FACEOFF' && oldPhase !== 'FACEOFF') {
             stageFeedActiveUntil = 0;
             renderIdleStageFeed();
@@ -4711,56 +4829,87 @@
           return;
         }
         lastGuessSeenAt = g.timestamp;
+        const gPl = findPlayer(g.playerId);
+        const gTeam = gPl && (gPl.team === 0 || gPl.team === 1) ? state.teamNames[gPl.team] : '';
+        const oppTeam = gPl && (gPl.team === 0 || gPl.team === 1) ? state.teamNames[gPl.team === 0 ? 1 : 0] : 'The other team';
 
         if (g.outcome === 'steal_fail') {
           const sip = state.settings?.sipOnStrike ? ' • 🍻 TAKE A SIP!' : ' — bank stays safe!';
           pushStageFeed({
+            player: gPl,
             icon: '🛡️',
-            label: 'STEAL BLOCKED!',
-            text: `${g.playerName} missed${sip}`,
-            tone: 'strike',
-            durationMs: 4800
+            label: gTeam ? `STEAL BLOCKED · ${gTeam}` : 'STEAL BLOCKED!',
+            headline: `${g.playerName} whiffed the steal!`,
+            detail: `${state.teamNames[state.controlTeam] || 'Defending team'} keeps the bank${sip}`,
+            tone: 'wrong',
+            durationMs: 4600
           });
           return;
         }
         if (g.outcome === 'miss') {
-          const sNum = state.strikes || 1;
-          const sip = state.settings?.sipOnStrike ? ' • 🍻 TAKE A SIP!' : '';
+          const sip = state.settings?.sipOnStrike ? ' 🍻 TAKE A SIP!' : '';
+          if (state.phase === 'FACEOFF') {
+            const active = findPlayer(state.activePlayerId);
+            pushStageFeed({
+              player: gPl,
+              icon: '❌',
+              label: gTeam ? `FACE-OFF MISS · ${gTeam}` : 'FACE-OFF MISS',
+              headline: `${g.playerName} missed the board!`,
+              detail: active && active.id !== g.playerId ? `${active.name} gets the rebound.${sip}` : `Rebound opportunity!${sip}`,
+              tone: 'wrong',
+              durationMs: 3600
+            });
+            return;
+          }
+          const sNum = Math.min(3, Math.max(1, state.strikes || 1));
+          const headline = sNum === 1 ? `${g.playerName} whiffed!` : (sNum === 2 ? `That’s two strikes!` : `Three strikes!`);
+          const detail = sNum === 1
+            ? `Two more and ${oppTeam} gets a chance to steal.${sip}`
+            : (sNum === 2
+              ? `One more wrong answer and ${oppTeam} can steal.${sip}`
+              : `${oppTeam} is getting a chance to steal.${sip}`);
           pushStageFeed({
+            player: gPl,
             icon: '❌',
-            label: `STRIKE ${sNum}`,
-            text: `${g.playerName} whiffed!${sip}`,
-            tone: 'strike',
-            durationMs: 3800
+            label: gTeam ? `STRIKE ${sNum} · ${gTeam}` : `STRIKE ${sNum}`,
+            headline,
+            detail,
+            tone: 'wrong',
+            durationMs: sNum === 3 ? 1300 : 3800
           });
           return;
         }
 
-        const pl = findPlayer(g.playerId);
-        const streak = pl?.streak || 0;
+        const streak = gPl?.streak || 0;
         if (g.outcome === 'steal_hit') {
           pushStageFeed({
+            player: gPl,
             icon: '🚨',
-            label: 'GRAND THEFT POINTS!',
-            text: `${g.playerName} steals +${g.points} pts! ("${g.text}")`,
+            label: gTeam ? `GRAND THEFT POINTS · ${gTeam}` : 'GRAND THEFT POINTS!',
+            headline: `${g.playerName} steals +${g.points} pts!`,
+            detail: `Survey says: "${g.text}"`,
             tone: 'steal',
-            durationMs: 5200
+            durationMs: 5000
           });
         } else if (streak >= 3) {
           pushStageFeed({
+            player: gPl,
             icon: '🔥',
             label: `ON FIRE · ${streak} IN A ROW!`,
-            text: `${g.playerName} nails "${g.text}" (+${g.points} pts)`,
+            headline: `${g.playerName}: "${g.text}" (+${g.points} pts)`,
+            detail: 'Somebody call the fire department!',
             tone: 'fire',
-            durationMs: 4800
+            durationMs: 4600
           });
         } else {
           pushStageFeed({
+            player: gPl,
             icon: '✅',
-            label: 'SURVEY SAYS',
-            text: `${g.playerName}: "${g.text}" (+${g.points} pts)`,
+            label: gTeam ? `SURVEY SAYS · ${gTeam}` : 'SURVEY SAYS',
+            headline: `${g.playerName}: "${g.text}" (+${g.points} pts)`,
+            detail: `${state.bank || 0} pts in the round bank.`,
             tone: 'hit',
-            durationMs: 4200
+            durationMs: 3800
           });
         }
       }
@@ -4944,6 +5093,10 @@
         }
 
         const pill = $('boardPhasePill');
+        const strikesPill = $('boardStrikesPill');
+        const strikeCrosses = $('boardStrikeCrosses');
+        const holdingStrike3 = strike3HoldUntil > Date.now() && state.phase === 'STEAL' && state.strikes >= 3;
+
         pill.className = 'phase-tag';
         if (state.phase === 'FACEOFF') {
           const p0 = findPlayer(state.faceoff.pair[0]);
@@ -4951,14 +5104,24 @@
           pill.textContent = `⚡ Face-Off: ${p0 ? p0.name : '—'} vs ${p1 ? p1.name : '—'}`;
         } else if (state.phase === 'PLAY_OR_PASS') {
           pill.textContent = `🏆 ${state.teamNames[state.faceoff.winnerTeam]} Won Face-Off`;
-        } else if (state.phase === 'MAIN_ROUND') {
-          pill.textContent = `✦ ${state.teamNames[state.controlTeam]} Playing`;
+        } else if (state.phase === 'MAIN_ROUND' || holdingStrike3) {
+          pill.textContent = 'MAIN ROUND';
         } else if (state.phase === 'STEAL') {
           const st = state.controlTeam === 0 ? 1 : 0;
           pill.classList.add('steal');
           pill.textContent = `🔥 ${state.teamNames[st]} Chance To Steal!`;
         } else if (state.phase === 'ROUND_END') {
           pill.textContent = r.awardedTo !== null ? `🏆 ${state.teamNames[r.awardedTo]} +${r.awardedPoints} pts!` : 'Round Complete';
+        }
+
+        if (strikesPill && strikeCrosses) {
+          const showStrikes = (state.phase === 'MAIN_ROUND' || holdingStrike3) && (state.strikes || 0) > 0;
+          const sCount = Math.min(3, Math.max(0, Number(state.strikes) || 0));
+          strikesPill.classList.toggle('visible', showStrikes);
+          if (showStrikes) {
+            strikeCrosses.textContent = '✕'.repeat(sCount);
+            strikesPill.setAttribute('aria-label', `${sCount} of 3 strikes`);
+          }
         }
 
         const board = $('answerBoard');
@@ -5067,35 +5230,6 @@
         };
         renderWingSide(0);
         renderWingSide(1);
-
-        const activeFt = active ? fireTier(active) : 0;
-        turnAvEl.classList.toggle('on-fire', activeFt === 1);
-        turnAvEl.classList.toggle('on-blue-fire', activeFt === 2);
-        turnAvEl.classList.toggle('on-gold-fire', activeFt === 3);
-
-        if (state.phase === 'FACEOFF' && !active) {
-          if (turnAvEl.dataset.pkey !== 'bell') { turnAvEl.dataset.pkey = 'bell'; turnAvEl.textContent = '🔔'; }
-          $('turnLabel').textContent = 'FACE-OFF BUZZER';
-          $('turnName').textContent = 'Tap BUZZ IN on your phone!';
-        } else if (active) {
-          const key = `${active.id}:${active.photo || active.avatar}`;
-          if (turnAvEl.dataset.pkey !== key) {
-            turnAvEl.dataset.pkey = key;
-            turnAvEl.innerHTML = active.photo ? `<img src="${active.photo}" alt="${esc(active.name)}" />` : esc(active.avatar);
-          }
-          $('turnLabel').textContent = state.phase === 'STEAL' ? 'STEAL CAPTAIN' : (state.phase === 'FACEOFF' ? 'BUZZED IN' : `${state.teamNames[active.team]} TURN`);
-          $('turnName').textContent = active.name;
-        } else if (state.phase === 'ROUND_END') {
-          if (turnAvEl.dataset.pkey !== 'end') { turnAvEl.dataset.pkey = 'end'; turnAvEl.textContent = '✨'; }
-          $('turnLabel').textContent = 'ROUND OVER';
-          $('turnName').textContent = 'Waiting for Host to advance...';
-        } else {
-          if (turnAvEl.dataset.pkey !== 'mic') { turnAvEl.dataset.pkey = 'mic'; turnAvEl.textContent = '🎤'; }
-          $('turnLabel').textContent = 'STATUS';
-          $('turnName').textContent = 'Get ready!';
-        }
-
-        Array.from($('strikesRow').children).forEach((el, idx) => el.classList.toggle('active', idx < state.strikes));
 
         $('boardNextBtn').style.display = state.phase === 'ROUND_END' ? 'inline-flex' : 'none';
         $('boardNextBtn').textContent = state.roundIndex + 1 < state.totalRounds ? 'Next Round →' : 'Finish Rounds →';
