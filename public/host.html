@@ -1300,14 +1300,23 @@
                 <button type="button" class="btn sm" id="hNextRoundBtn">Next Round →</button>
                 <button type="button" class="btn sm ghost" id="hLobbyBtn">Lobby</button>
               </div>
-              <div class="grid4" style="margin-top:8px">
-                <button type="button" class="btn sm ghost" id="hBMinus">Blue −10</button>
-                <button type="button" class="btn sm ghost" id="hBPlus">Blue +10</button>
-                <button type="button" class="btn sm ghost" id="hGMinus">Gold −10</button>
-                <button type="button" class="btn sm ghost" id="hGPlus">Gold +10</button>
+              <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(120,175,255,0.2)">
+                <div style="font-size:10.5px;font-weight:800;letter-spacing:0.1em;color:var(--muted);text-transform:uppercase;margin-bottom:7px">Adjust Team Score</div>
+                <div style="display:grid;gap:7px">
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) 76px 46px 46px;gap:6px;align-items:center">
+                    <span id="hAdjBlueLbl" style="font-size:12.5px;font-weight:800;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Team Blue</span>
+                    <input type="number" inputmode="numeric" id="hBlueDelta" class="input" value="10" min="1" max="9999" aria-label="Team Blue score adjustment amount" style="padding:7px 8px;font-size:15px;text-align:center;min-height:40px" />
+                    <button type="button" class="btn sm red" id="hBMinus" aria-label="Subtract from Team Blue" style="min-height:40px;padding:6px 0;font-size:18px;line-height:1">−</button>
+                    <button type="button" class="btn sm green" id="hBPlus" aria-label="Add to Team Blue" style="min-height:40px;padding:6px 0;font-size:18px;line-height:1">+</button>
+                  </div>
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) 76px 46px 46px;gap:6px;align-items:center">
+                    <span id="hAdjGoldLbl" style="font-size:12.5px;font-weight:800;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Team Gold</span>
+                    <input type="number" inputmode="numeric" id="hGoldDelta" class="input" value="10" min="1" max="9999" aria-label="Team Gold score adjustment amount" style="padding:7px 8px;font-size:15px;text-align:center;min-height:40px" />
+                    <button type="button" class="btn sm red" id="hGMinus" aria-label="Subtract from Team Gold" style="min-height:40px;padding:6px 0;font-size:18px;line-height:1">−</button>
+                    <button type="button" class="btn sm green" id="hGPlus" aria-label="Add to Team Gold" style="min-height:40px;padding:6px 0;font-size:18px;line-height:1">+</button>
+                  </div>
+                </div>
               </div>
-              <label class="lbl" for="jumpRoundSelect">Jump to Specific Round</label>
-              <select class="input" id="jumpRoundSelect" style="padding:8px 10px;font-size:16px"></select>
             </div>
           </details>
         </div>
@@ -2292,22 +2301,11 @@
           }
         }
 
-        // Award button labels
+        // Award & score-adjust team labels
         $('hAwardBlueBtn').textContent = `Award → ${state.teamNames[0]}`;
         $('hAwardGoldBtn').textContent = `Award → ${state.teamNames[1]}`;
-
-        // Jump round dropdown
-        const sel = $('jumpRoundSelect');
-        if (Array.isArray(state.roundList) && sel.options.length !== state.roundList.length) {
-          sel.innerHTML = '';
-          state.roundList.forEach(rd => {
-            const op = document.createElement('option');
-            op.value = rd.index;
-            op.textContent = `Round ${rd.index + 1} (${rd.multiplier}×): ${rd.question.slice(0, 44)}`;
-            sel.appendChild(op);
-          });
-        }
-        sel.value = String(state.roundIndex);
+        if ($('hAdjBlueLbl')) $('hAdjBlueLbl').textContent = state.teamNames[0];
+        if ($('hAdjGoldLbl')) $('hAdjGoldLbl').textContent = state.teamNames[1];
 
         // Players & Spectators tabs (grouped by Team Blue / Team Gold, 1-row entries + action sheet)
         const activePlayersList = state.players.filter(p => p.team === 0 || p.team === 1);
@@ -2450,20 +2448,14 @@
         }
         sendHost('return_lobby');
       };
-      $('hBMinus').onclick = () => sendHost('adjust_score', { team: 0, delta: -10 });
-      $('hBPlus').onclick = () => sendHost('adjust_score', { team: 0, delta: 10 });
-      $('hGMinus').onclick = () => sendHost('adjust_score', { team: 1, delta: -10 });
-      $('hGPlus').onclick = () => sendHost('adjust_score', { team: 1, delta: 10 });
-      $('jumpRoundSelect').onchange = e => {
-        const idx = Number(e.target.value);
-        if (state && state.phase !== 'LOBBY' && state.phase !== 'GAME_OVER') {
-          if (!confirm(`Jump directly to Round ${idx + 1}?`)) {
-            e.target.value = String(state.roundIndex);
-            return;
-          }
-        }
-        sendHost('jump_round', { roundIndex: idx });
+      const getScoreDelta = inputId => {
+        const raw = Number($(inputId)?.value);
+        return Number.isFinite(raw) && raw > 0 ? Math.min(9999, Math.round(raw)) : 0;
       };
+      $('hBMinus').onclick = () => { const d = getScoreDelta('hBlueDelta'); if (d) sendHost('adjust_score', { team: 0, delta: -d }); };
+      $('hBPlus').onclick = () => { const d = getScoreDelta('hBlueDelta'); if (d) sendHost('adjust_score', { team: 0, delta: d }); };
+      $('hGMinus').onclick = () => { const d = getScoreDelta('hGoldDelta'); if (d) sendHost('adjust_score', { team: 1, delta: -d }); };
+      $('hGPlus').onclick = () => { const d = getScoreDelta('hGoldDelta'); if (d) sendHost('adjust_score', { team: 1, delta: d }); };
 
       document.querySelectorAll('[data-sfx]').forEach(btn => {
         btn.onclick = () => {
