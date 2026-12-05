@@ -2583,6 +2583,89 @@
       .v8-game-card.v8-buzzer-takeover { animation: none !important; }
     }
 
+    /* Fast Money Live Reveal Mirror on Player Phones */
+    .fm-mirror-board {
+      margin-top: 12px;
+      display: grid;
+      gap: 6px;
+      width: 100%;
+    }
+    .fm-mirror-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 6px;
+      padding: 0 2px 2px;
+    }
+    .fm-mirror-col {
+      font-size: 10.5px;
+      font-weight: 850;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #a9c6ec;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fm-mirror-col.gold { color: #ffd886; }
+    .fm-mirror-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 6px;
+    }
+    .fm-mirror-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+      padding: 7px 8px;
+      border-radius: 9px;
+      background: rgba(6, 16, 44, 0.85);
+      border: 1px solid rgba(110, 148, 220, 0.28);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .fm-mirror-cell.active {
+      border-color: #f6cb67;
+      box-shadow: 0 0 0 1px rgba(246, 203, 103, 0.35), 0 0 14px rgba(246, 203, 103, 0.18);
+    }
+    .fm-mirror-ans {
+      font-size: 12px;
+      font-weight: 800;
+      color: #f8fbff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+      text-align: left;
+    }
+    .fm-mirror-ans.empty { color: rgba(169, 198, 236, 0.35); }
+    .fm-mirror-pts {
+      font-family: 'Oswald', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      min-width: 28px;
+      padding: 2px 5px;
+      border-radius: 6px;
+      text-align: center;
+      background: rgba(34, 83, 171, 0.55);
+      color: #ffd875;
+      flex-shrink: 0;
+    }
+    .fm-mirror-pts.pending {
+      background: rgba(255, 255, 255, 0.06);
+      color: #8ea9d4;
+    }
+    .fm-mirror-pts.zero {
+      background: rgba(255, 43, 74, 0.18);
+      color: #fda4af;
+    }
+    .fm-mirror-pts.blank {
+      background: transparent;
+      color: transparent;
+    }
+
     /* Animated Center Gameplay Card */
     .v8-game-card {
       border: 1.5px solid #dcae53;
@@ -6200,23 +6283,57 @@
             }
             root.appendChild(card);
           } else if (state.phase === 'FAST_MONEY_REVEAL') {
+            const p1Obj = playerById(fm.players?.[0]);
+            const p2Obj = playerById(fm.players?.[1]);
+            const col1Lbl = isTie ? state.teamNames[0] : (p1Obj?.name || 'Player 1');
+            const col2Lbl = isTie ? state.teamNames[1] : (p2Obj?.name || 'Player 2');
+            const mirrorRowsHtml = (Array.isArray(fm.prompts) ? fm.prompts : []).map((pr, i) => {
+              const cell = (guess, pts, pending, isActive) => {
+                const ansHtml = guess
+                  ? `<span class="fm-mirror-ans">${esc(guess)}</span>`
+                  : `<span class="fm-mirror-ans empty">Q${i + 1}</span>`;
+                let ptsCls = 'fm-mirror-pts blank';
+                let ptsTxt = '0';
+                if (pending) {
+                  ptsCls = 'fm-mirror-pts pending';
+                  ptsTxt = '…';
+                } else if (pts !== null && pts !== undefined) {
+                  ptsCls = pts === 0 ? 'fm-mirror-pts zero' : 'fm-mirror-pts';
+                  ptsTxt = String(pts);
+                }
+                return `<div class="fm-mirror-cell${isActive ? ' active' : ''}">${ansHtml}<span class="${ptsCls}">${ptsTxt}</span></div>`;
+              };
+              const a1 = fm.activePromptIndex === i && fm.activeSlot === 1;
+              const a2 = fm.activePromptIndex === i && fm.activeSlot === 2;
+              return `<div class="fm-mirror-row">${cell(pr.p1Guess, pr.p1Points, pr.p1Pending, a1)}${cell(pr.p2Guess, pr.p2Points, pr.p2Pending, a2)}</div>`;
+            }).join('');
+
+            const mirrorBoardHtml = `
+              <div class="fm-mirror-board" aria-label="Live Fast Money reveal board">
+                <div class="fm-mirror-head">
+                  <div class="fm-mirror-col">${esc(col1Lbl)}</div>
+                  <div class="fm-mirror-col${isTie ? ' gold' : ''}">${esc(col2Lbl)}</div>
+                </div>
+                ${mirrorRowsHtml}
+              </div>`;
+
             if (isTie) {
               card.innerHTML = `
                 <div style="text-align:center">
-                  <h2>⚡ Tie-Breaker Tally</h2>
-                  <div style="font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;color:var(--neon-gold);margin:6px 0">
+                  <h2 style="margin:0 0 4px">⚡ Tie-Breaker Tally</h2>
+                  <div style="font-family:'Oswald',sans-serif;font-size:26px;font-weight:700;color:var(--neon-gold);margin:4px 0">
                     ${esc(state.teamNames[0])}: ${fm.runningP1Total || 0} &nbsp;—&nbsp; ${esc(state.teamNames[1])}: ${fm.runningP2Total || 0}
                   </div>
-                  <p style="color:var(--muted);margin:0">Watch the TV screen as the Host reveals each answer!</p>
+                  ${mirrorBoardHtml}
                 </div>`;
             } else {
               const running = fm.runningTotal || 0;
               card.innerHTML = `
                 <div style="text-align:center">
-                  <h2>⚡ Fast Money Comeback Tally</h2>
-                  <div style="font-family:'Oswald',sans-serif;font-size:34px;font-weight:700;color:${running >= goalPts ? 'var(--green)' : 'var(--neon-gold)'};margin:4px 0">${running} / ${goalPts}</div>
-                  <p style="font-size:12px;font-weight:800;color:${running >= goalPts ? 'var(--green)' : 'var(--cyan)'};margin:0 0 6px">${running >= goalPts ? `🎉 +${bonusPts} BONUS POINTS EARNED!` : `Hit ${goalPts} pts for a +${bonusPts} pt bonus!`}</p>
-                  <p style="color:var(--muted);margin:0">Watch the TV screen as the Host reveals each answer!</p>
+                  <h2 style="margin:0 0 2px">⚡ Fast Money Tally</h2>
+                  <div style="font-family:'Oswald',sans-serif;font-size:32px;font-weight:700;color:${running >= goalPts ? 'var(--green)' : 'var(--neon-gold)'};margin:2px 0">${running} / ${goalPts}</div>
+                  <p style="font-size:12px;font-weight:800;color:${running >= goalPts ? 'var(--green)' : 'var(--cyan)'};margin:0">${running >= goalPts ? `🎉 +${bonusPts} BONUS POINTS EARNED!` : `Hit ${goalPts} pts for a +${bonusPts} pt bonus!`}</p>
+                  ${mirrorBoardHtml}
                 </div>`;
             }
             root.appendChild(card);
