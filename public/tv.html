@@ -1979,7 +1979,8 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      gap: 14px;
+      gap: clamp(16px, 2.2vh, 26px);
+      padding: 12px 28px 20px;
     }
 
     .winner-headline {
@@ -2576,41 +2577,58 @@
     .device-gate-footnote { font-size: 12px; color: #90a9d1; line-height: 1.4; margin: 18px 0 0; }
 
     .shame-wrap {
-      width: min(100%, 1180px);
-      margin-top: 24px;
-      padding-top: 18px;
-      border-top: 1px solid rgba(251, 113, 133, 0.24);
+      width: min(100%, 1460px);
+      margin-top: clamp(22px, 3.8vh, 46px);
+      margin-bottom: 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 14px;
     }
     .shame-wrap.hidden { display: none; }
     .shame-heading {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 900;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.2em;
       text-transform: uppercase;
       color: #fda4af;
+      opacity: 0;
+      animation: shameHeadIn 0.55s ease 1.85s forwards;
     }
     .shame-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
+      gap: clamp(14px, 1.5vw, 22px);
       width: 100%;
     }
     .shame-box {
       display: flex;
       align-items: center;
-      gap: 11px;
-      padding: 9px 14px;
-      border-radius: 14px;
-      background: linear-gradient(155deg, rgba(60, 14, 34, 0.88), rgba(20, 10, 34, 0.94));
-      border: 1px solid rgba(251, 113, 133, 0.45);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      gap: 13px;
+      padding: 12px 17px;
+      border-radius: 16px;
+      background: linear-gradient(155deg, rgba(64, 15, 36, 0.92), rgba(20, 10, 34, 0.96));
+      border: 1.5px solid rgba(251, 113, 133, 0.52);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
       text-align: left;
-      max-width: 310px;
+      max-width: 345px;
+      opacity: 0;
+      transform: translateY(-48px) scale(0.92) rotate(var(--tilt, -1.2deg));
+      animation: shameDrop 0.68s cubic-bezier(0.22, 1.28, 0.36, 1) var(--delay, 2.2s) forwards;
+    }
+    @keyframes shameHeadIn {
+      0% { opacity: 0; transform: translateY(-10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shameDrop {
+      0% { opacity: 0; transform: translateY(-54px) scale(0.9) rotate(0deg); }
+      65% { opacity: 1; transform: translateY(7px) scale(1.03) rotate(calc(var(--tilt, -1.2deg) * 1.4)); }
+      82% { transform: translateY(-3px) scale(0.99) rotate(calc(var(--tilt, -1.2deg) * 0.7)); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(var(--tilt, -1.2deg)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .shame-heading, .shame-box { animation: none !important; opacity: 1 !important; transform: none !important; }
     }
     .shame-av {
       width: 46px;
@@ -4831,7 +4849,7 @@
             </div>`;
         });
 
-        // Hall of Shame / Friendly Roast Accolades
+        // Hall of Shame / Friendly Roast Accolades (prioritize losing team!)
         const shameWrap = $('shameWrap');
         const shameGrid = $('shameGrid');
         if (shameWrap && shameGrid) {
@@ -4844,8 +4862,11 @@
             roasts.push({ pl, badge, quip });
           };
 
-          // 1) Strike Magnet (most misses, >= 1)
-          const strikeMagnet = allPlayers
+          const losingPlayers = winTeam !== null ? allPlayers.filter(p => p.team !== winTeam) : allPlayers;
+          const roastPool = losingPlayers.length ? losingPlayers : allPlayers;
+
+          // 1) Strike Magnet (most misses across roastPool, >= 2; fallback to anyone with >= 3 misses)
+          const strikeMagnet = roastPool
             .slice()
             .sort((a, b) => (b.stats?.misses || 0) - (a.stats?.misses || 0) || (a.stats?.points || 0) - (b.stats?.points || 0))[0];
           if (strikeMagnet && (strikeMagnet.stats?.misses || 0) >= 2) {
@@ -4853,8 +4874,8 @@
             addRoast(strikeMagnet, `❌ STRIKE MAGNET (${m} X’s)`, 'Personally keeping the red buzzer employed.');
           }
 
-          // 2) Cardio Only (0 correct answers)
-          const zeroHitters = allPlayers
+          // 2) Cardio Only (0 correct answers on losing team)
+          const zeroHitters = roastPool
             .filter(pl => (pl.stats?.correct || 0) === 0 && (pl.stats?.fmPoints || 0) === 0)
             .sort((a, b) => (b.stats?.misses || 0) - (a.stats?.misses || 0));
           zeroHitters.slice(0, 2).forEach((pl, idx) => {
@@ -4865,11 +4886,11 @@
             );
           });
 
-          // 3) Team Anchor (lowest points on the losing team, or lowest overall if tied)
-          const losePool = (winTeam !== null ? allPlayers.filter(p => p.team !== winTeam) : allPlayers)
+          // 3) Team Anchor (lowest points on the losing team)
+          const loseSorted = roastPool
             .slice()
             .sort((a, b) => (a.stats?.points || 0) - (b.stats?.points || 0) || (b.stats?.misses || 0) - (a.stats?.misses || 0));
-          const anchor = losePool.find(pl => !usedIds.has(pl.id));
+          const anchor = loseSorted.find(pl => !usedIds.has(pl.id));
           if (anchor && allPlayers.length >= 2) {
             const pts = anchor.stats?.points || 0;
             const ms = anchor.stats?.misses || 0;
@@ -4880,22 +4901,25 @@
             );
           }
 
-          // 4) All Thumbs, No Buzz (0 buzz wins + at least 1 miss)
-          const slowThumb = allPlayers.find(pl => !usedIds.has(pl.id) && (pl.stats?.buzzWins || 0) === 0 && (pl.stats?.misses || 0) >= 1);
+          // 4) Buffering Reflexes (0 buzz wins + at least 1 miss)
+          const slowThumb = roastPool.find(pl => !usedIds.has(pl.id) && (pl.stats?.buzzWins || 0) === 0 && (pl.stats?.misses || 0) >= 1);
           if (slowThumb) {
-            addRoast(slowThumb, '🐢 BUFFFERING REFLEXES'.replace('FFF', 'FF'), 'Still looking for the red buzzer.');
+            addRoast(slowThumb, '🐢 BUFFERING REFLEXES', 'Still looking for the red buzzer.');
           }
 
           // 5) Fallback moral support for losing team if still empty
-          if (!roasts.length && winTeam !== null && losePool.length) {
-            addRoast(losePool[0], '🫡 MORAL SUPPORT', 'A valiant effort. Tell yourself that on the ride home.');
+          if (!roasts.length && loseSorted.length) {
+            addRoast(loseSorted[0], '🫡 MORAL SUPPORT', 'A valiant effort. Tell yourself that on the ride home.');
           }
 
           shameWrap.classList.toggle('hidden', roasts.length === 0);
-          roasts.forEach(({ pl, badge, quip }) => {
+          const tilts = ['-1.4deg', '1.2deg', '-0.9deg', '1.4deg'];
+          roasts.forEach(({ pl, badge, quip }, idx) => {
             const av = pl.photo ? `<img src="${pl.photo}" alt="${esc(pl.name)}" />` : esc(pl.avatar || '💀');
+            const delay = (2.15 + idx * 0.35).toFixed(2) + 's';
+            const tilt = tilts[idx % tilts.length];
             shameGrid.innerHTML += `
-              <div class="shame-box">
+              <div class="shame-box" style="--delay:${delay};--tilt:${tilt}">
                 <div class="shame-av">${av}</div>
                 <div style="min-width:0">
                   <div class="shame-pill">${esc(badge)}</div>
