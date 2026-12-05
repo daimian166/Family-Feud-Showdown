@@ -2584,8 +2584,109 @@
     }
 
     /* Fast Money Live Reveal Mirror on Player Phones */
+    .v8-game-card.fm-win-glow {
+      border-color: #4ade80;
+      box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.25), 0 10px 32px rgba(16, 185, 129, 0.22);
+    }
+    .v8-game-card.fm-ouch-glow {
+      border-color: rgba(251, 113, 133, 0.72);
+      box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.2), 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .fm-mirror-score-wrap {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: linear-gradient(160deg, rgba(16, 40, 96, 0.88), rgba(8, 20, 52, 0.94));
+      border: 1px solid rgba(110, 148, 220, 0.36);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .fm-mirror-big {
+      font-family: 'Oswald', sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.03em;
+      color: #ffd36f;
+    }
+    .fm-mirror-big.won { color: #5ef2a8; text-shadow: 0 0 18px rgba(34, 229, 139, 0.35); }
+    .fm-mirror-big.lost { color: #fda4af; }
+    .fm-mirror-tie-scores {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .fm-mirror-tie-side {
+      text-align: center;
+      min-width: 0;
+    }
+    .fm-mirror-tie-side small {
+      display: block;
+      font-size: 10px;
+      font-weight: 850;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #9bc4f7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fm-mirror-tie-side.gold small { color: #ffd886; }
+    .fm-mirror-tie-side strong {
+      font-family: 'Oswald', sans-serif;
+      font-size: 30px;
+      line-height: 1.1;
+      color: #fff;
+    }
+    .fm-mirror-tie-side.lead strong { color: #5ef2a8; }
+    .fm-mirror-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: 0.05em;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(103, 232, 249, 0.42);
+      color: #bae6fd;
+    }
+    .fm-mirror-pill.won {
+      background: rgba(34, 229, 139, 0.18);
+      border-color: rgba(74, 222, 128, 0.65);
+      color: #a7f3d0;
+    }
+    .fm-mirror-pill.lost {
+      background: rgba(255, 43, 74, 0.18);
+      border-color: rgba(251, 113, 133, 0.62);
+      color: #fecdd3;
+    }
+    .fm-mirror-prog {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(3, 10, 32, 0.85);
+      border: 1px solid rgba(110, 148, 220, 0.28);
+      overflow: hidden;
+    }
+    .fm-mirror-prog > i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #ffd36f);
+      transition: width 0.35s ease;
+    }
+    .fm-mirror-prog.won > i {
+      background: linear-gradient(90deg, #22c55e, #6ee7b7);
+    }
     .fm-mirror-board {
-      margin-top: 12px;
+      margin-top: 4px;
       display: grid;
       gap: 6px;
       width: 100%;
@@ -2619,15 +2720,15 @@
       justify-content: space-between;
       gap: 6px;
       min-width: 0;
-      padding: 7px 8px;
-      border-radius: 9px;
-      background: rgba(6, 16, 44, 0.85);
-      border: 1px solid rgba(110, 148, 220, 0.28);
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(14, 33, 78, 0.92), rgba(7, 18, 48, 0.95));
+      border: 1px solid rgba(110, 148, 220, 0.3);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .fm-mirror-cell.active {
       border-color: #f6cb67;
-      box-shadow: 0 0 0 1px rgba(246, 203, 103, 0.35), 0 0 14px rgba(246, 203, 103, 0.18);
+      box-shadow: 0 0 0 1px rgba(246, 203, 103, 0.4), 0 0 16px rgba(246, 203, 103, 0.22);
     }
     .fm-mirror-ans {
       font-size: 12px;
@@ -2645,24 +2746,28 @@
       font-family: 'Oswald', sans-serif;
       font-size: 13.5px;
       font-weight: 700;
-      min-width: 28px;
-      padding: 2px 5px;
+      min-width: 30px;
+      padding: 2px 6px;
       border-radius: 6px;
       text-align: center;
-      background: rgba(34, 83, 171, 0.55);
-      color: #ffd875;
+      background: linear-gradient(180deg, #255bc2, #153982);
+      border: 1px solid rgba(147, 197, 253, 0.4);
+      color: #ffe07d;
       flex-shrink: 0;
     }
     .fm-mirror-pts.pending {
       background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(147, 197, 253, 0.16);
       color: #8ea9d4;
     }
     .fm-mirror-pts.zero {
-      background: rgba(255, 43, 74, 0.18);
+      background: rgba(255, 43, 74, 0.2);
+      border-color: rgba(251, 113, 133, 0.45);
       color: #fda4af;
     }
     .fm-mirror-pts.blank {
       background: transparent;
+      border-color: transparent;
       color: transparent;
     }
 
@@ -6283,10 +6388,15 @@
             }
             root.appendChild(card);
           } else if (state.phase === 'FAST_MONEY_REVEAL') {
+            card.className = 'v8-game-card';
+            const step = fm.revealStep || 0;
+            const maxSteps = fm.maxRevealSteps || ((fm.prompts?.length || 5) * 5);
+            const revealDone = step >= maxSteps;
             const p1Obj = playerById(fm.players?.[0]);
             const p2Obj = playerById(fm.players?.[1]);
             const col1Lbl = isTie ? state.teamNames[0] : (p1Obj?.name || 'Player 1');
             const col2Lbl = isTie ? state.teamNames[1] : (p2Obj?.name || 'Player 2');
+
             const mirrorRowsHtml = (Array.isArray(fm.prompts) ? fm.prompts : []).map((pr, i) => {
               const cell = (guess, pts, pending, isActive) => {
                 const ansHtml = guess
@@ -6318,23 +6428,115 @@
               </div>`;
 
             if (isTie) {
+              const p1Run = fm.runningP1Total || 0;
+              const p2Run = fm.runningP2Total || 0;
+              const myRun = p.team === 0 ? p1Run : p2Run;
+              const oppRun = p.team === 0 ? p2Run : p1Run;
+              let pool;
+              if (revealDone) {
+                if (myRun > oppRun) {
+                  card.classList.add('fm-win-glow');
+                  pool = [
+                    ['celebrate', '🏆', ['🎉', '✨', '👑'], 'TIE-BREAKER CHAMPS!', 'Ice in your veins. Clutch when it mattered most.'],
+                    ['celebrate', '🥳', ['🎊', '✨', '⭐'], 'YOU TOOK THE CROWN!', 'Overtime pressure? Never heard of it.']
+                  ];
+                } else if (myRun < oppRun) {
+                  card.classList.add('fm-ouch-glow');
+                  pool = [
+                    ['turtle', '💀', ['💨', '😢', '🪦'], 'Well… that’s unfortunate.', 'So close to glory, yet here we are.'],
+                    ['turtle', '😬', ['💦', '🫠', '💫'], 'Heartbreak hotel.', 'A valiant effort — tell yourself that on the ride home.'],
+                    ['eyes', '🫡', ['💨', '😭', '✨'], 'Tough break, bestie.', 'At least you kept it dramatic until the very end.']
+                  ];
+                } else {
+                  pool = [['steal', '🤯', ['⚡', '✨', '❓'], 'STILL DEADLOCKED?!', 'You two teams literally share one brain cell.']];
+                }
+              } else {
+                pool = [
+                  ['speed', '⚡', ['🔥', '✨', '💫'], 'Sudden Death Tally', 'Every single point decides the night.'],
+                  ['eyes', '👀', ['✨', '⚡', '💫'], 'Down to the wire…', 'No blinking — watch those numbers roll in.']
+                ];
+              }
+              const [fAnim, fEmoji, fSparks, fHead, fSub] = v8Pick('fm_tie_' + (revealDone ? (myRun > oppRun ? 'w' : myRun < oppRun ? 'l' : 't') : 'live'), pool, p.id);
               card.innerHTML = `
-                <div style="text-align:center">
-                  <h2 style="margin:0 0 4px">⚡ Tie-Breaker Tally</h2>
-                  <div style="font-family:'Oswald',sans-serif;font-size:26px;font-weight:700;color:var(--neon-gold);margin:4px 0">
-                    ${esc(state.teamNames[0])}: ${fm.runningP1Total || 0} &nbsp;—&nbsp; ${esc(state.teamNames[1])}: ${fm.runningP2Total || 0}
+                <div class="v8-eyebrow">⚡ TIE-BREAKER TALLY</div>
+                ${v8EmojiStage(fAnim, fEmoji, fSparks)}
+                <h1>${esc(fHead)}</h1>
+                <p>${esc(fSub)}</p>
+                <div class="fm-mirror-score-wrap">
+                  <div class="fm-mirror-tie-scores">
+                    <div class="fm-mirror-tie-side${p1Run > p2Run ? ' lead' : ''}"><small>${esc(state.teamNames[0])}</small><strong>${p1Run}</strong></div>
+                    <span style="font-size:12px;font-weight:900;color:#7e95be">VS</span>
+                    <div class="fm-mirror-tie-side gold${p2Run > p1Run ? ' lead' : ''}"><small>${esc(state.teamNames[1])}</small><strong>${p2Run}</strong></div>
                   </div>
-                  ${mirrorBoardHtml}
-                </div>`;
+                </div>
+                ${mirrorBoardHtml}`;
             } else {
               const running = fm.runningTotal || 0;
+              const pct = Math.min(100, Math.round((running / Math.max(1, goalPts)) * 100));
+              const wonBonus = running >= goalPts;
+              const isMyFmTeam = p.team === fm.team;
+              const fmTeamName = state.teamNames[fm.team] || 'Comeback Team';
+              let pool;
+              if (wonBonus) {
+                if (isMyFmTeam) {
+                  card.classList.add('fm-win-glow');
+                  pool = [
+                    ['celebrate', '🥳', ['🎉', '✨', '🏆'], 'COMEBACK COMPLETE!', `You actually pulled it off! +${bonusPts} bonus points locked in.`],
+                    ['celebrate', '🔥', ['⚡', '✨', '👑'], '200+ ON THE BOARD!', 'Main character energy. Absolutely unstoppable.']
+                  ];
+                } else {
+                  card.classList.add('fm-ouch-glow');
+                  pool = [
+                    ['turtle', '😬', ['💦', '🫣', '💫'], 'Uh oh… they cooked.', `Well, that’s unfortunate. ${fmTeamName} just snagged +${bonusPts} pts.`],
+                    ['eyes', '😱', ['🔥', '💦', '⚡'], 'Plot twist: they did it.', 'Maybe start warming up your excuses now.'],
+                    ['turtle', '🫠', ['💦', '😅', '💨'], 'Sweating yet?', `Because ${fmTeamName} just blew past ${goalPts}. Ouch.`]
+                  ];
+                }
+              } else if (revealDone) {
+                if (isMyFmTeam) {
+                  card.classList.add('fm-ouch-glow');
+                  pool = [
+                    ['turtle', '💀', ['💨', '🫠', '😢'], 'Well, that’s unfortunate.', `Fell ${goalPts - running} pts short. At least you gave it a shot!`],
+                    ['turtle', '😬', ['💦', '📉', '💫'], 'Math was NOT on your side.', 'A valiant effort. Tell yourself that on the ride home.'],
+                    ['eyes', '🫡', ['💨', '😅', '✨'], 'So close… yet so tragic.', 'The comeback arc has been officially cancelled.']
+                  ];
+                } else {
+                  card.classList.add('fm-win-glow');
+                  pool = [
+                    ['celebrate', '😎', ['✨', '👑', '🎉'], 'Crisis averted.', 'They tried their best. Bless their hearts.'],
+                    ['celebrate', '🍿', ['✨', '😌', '⭐'], 'Safe and sound.', `${fmTeamName} came up short — thanks for the cardio!`]
+                  ];
+                }
+              } else {
+                if (isMyFmTeam) {
+                  pool = [
+                    ['eyes', '🤞', ['✨', '⚡', '💫'], 'Hold your breath…', 'Manifest those big survey numbers right now.'],
+                    ['speed', '⚡', ['🔥', '✨', '💫'], 'Comeback loading…', `Need ${Math.max(0, goalPts - running)} more points for the +${bonusPts} bonus!`]
+                  ];
+                } else {
+                  pool = [
+                    ['eyes', '🍿', ['✨', '👀', '💫'], 'Grab the popcorn…', 'Rooting for zeros is technically a valid strategy.'],
+                    ['turtle', '😬', ['💦', '👀', '💫'], 'No jinxing it…', `Let’s see if ${fmTeamName} can actually hit ${goalPts}.`]
+                  ];
+                }
+              }
+              const tag = wonBonus ? (isMyFmTeam ? 'w' : 'ow') : (revealDone ? (isMyFmTeam ? 'l' : 'ol') : (isMyFmTeam ? 'p' : 'op'));
+              const [fAnim, fEmoji, fSparks, fHead, fSub] = v8Pick('fm_cb_' + tag, pool, p.id);
+              const pillCls = wonBonus ? 'fm-mirror-pill won' : (revealDone ? 'fm-mirror-pill lost' : 'fm-mirror-pill');
+              const pillTxt = wonBonus
+                ? `🎉 +${bonusPts} BONUS POINTS EARNED!`
+                : (revealDone ? `✕ FELL ${goalPts - running} PTS SHORT` : `NEED ${Math.max(0, goalPts - running)} MORE FOR +${bonusPts} BONUS`);
               card.innerHTML = `
-                <div style="text-align:center">
-                  <h2 style="margin:0 0 2px">⚡ Fast Money Tally</h2>
-                  <div style="font-family:'Oswald',sans-serif;font-size:32px;font-weight:700;color:${running >= goalPts ? 'var(--green)' : 'var(--neon-gold)'};margin:2px 0">${running} / ${goalPts}</div>
-                  <p style="font-size:12px;font-weight:800;color:${running >= goalPts ? 'var(--green)' : 'var(--cyan)'};margin:0">${running >= goalPts ? `🎉 +${bonusPts} BONUS POINTS EARNED!` : `Hit ${goalPts} pts for a +${bonusPts} pt bonus!`}</p>
-                  ${mirrorBoardHtml}
-                </div>`;
+                <div class="v8-eyebrow">⚡ FAST MONEY COMEBACK TALLY</div>
+                ${v8EmojiStage(fAnim, fEmoji, fSparks)}
+                <h1>${esc(fHead)}</h1>
+                <p>${esc(fSub)}</p>
+                <div class="fm-mirror-score-wrap">
+                  <div class="fm-mirror-big${wonBonus ? ' won' : (revealDone ? ' lost' : '')}">${running} / ${goalPts}</div>
+                  <div class="fm-mirror-prog${wonBonus ? ' won' : ''}"><i style="width:${pct}%"></i></div>
+                  <div class="${pillCls}">${pillTxt}</div>
+                </div>
+                ${mirrorBoardHtml}`;
             }
             root.appendChild(card);
           }
