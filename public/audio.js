@@ -32,6 +32,9 @@
     courage_gibberish: 1.0
   };
 
+  // Fun SFX clips play exclusively (one at a time — starting a new one stops any currently playing Fun SFX)
+  const FUN_SFX_KEYS = new Set(['courage_crisis', 'courage_bald', 'courage_gibberish']);
+
   class ShowAudio {
     constructor() {
       let savedMute = false;
@@ -51,6 +54,7 @@
       this.musicMode = null;
       this.musicStopTimer = null;
       this.activeEffects = new Set();
+      this.funSfxPlayer = null;
       this.preloaded = {};
       this.onStatus = null;
 
@@ -111,7 +115,17 @@
       }
     }
 
+    stopFunSfx() {
+      if (this.funSfxPlayer) {
+        this.funSfxPlayer.pause();
+        try { this.funSfxPlayer.currentTime = 0; } catch {}
+        this.activeEffects.delete(this.funSfxPlayer);
+        this.funSfxPlayer = null;
+      }
+    }
+
     stopEffects() {
+      this.funSfxPlayer = null;
       for (const p of this.activeEffects) {
         p.pause();
         try { p.currentTime = 0; } catch {}
@@ -229,12 +243,19 @@
       const lookupKind = kind === 'fm_zero' ? 'wrong' : kind;
       const url = SOUND_URLS[lookupKind];
       if (!url) return;
-      // Clone/instantiate so overlapping buzzers, dings, and strikes play cleanly over background music
+      const isFunSfx = FUN_SFX_KEYS.has(lookupKind);
+      if (isFunSfx) this.stopFunSfx();
+      // Clone/instantiate so overlapping game cues (buzzers/dings/strikes) play cleanly over background music;
+      // Fun SFX clips are exclusive so only one plays at a time.
       const player = new Audio(url);
       player._soundKey = lookupKind;
       player.volume = this.effectiveVolume(lookupKind);
       this.activeEffects.add(player);
-      const cleanup = () => this.activeEffects.delete(player);
+      if (isFunSfx) this.funSfxPlayer = player;
+      const cleanup = () => {
+        this.activeEffects.delete(player);
+        if (this.funSfxPlayer === player) this.funSfxPlayer = null;
+      };
       const onErr = () => {
         cleanup();
         if (lookupKind === 'fm_reveal') this.playFastMoneyRevealSynth();
