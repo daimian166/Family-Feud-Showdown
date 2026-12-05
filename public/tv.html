@@ -1995,17 +1995,123 @@
 
     .mvp-row {
       display: flex;
-      gap: 14px;
+      gap: clamp(12px, 1.4vw, 20px);
       flex-wrap: wrap;
       justify-content: center;
+      align-items: flex-end;
+      padding-top: 8px;
+      width: min(100%, 1480px);
+    }
+
+    .mvp-pedestal-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: clamp(188px, 16vw, 242px);
+      opacity: 0;
+      transform: translateY(38px) scale(0.94);
+      animation: pedestalRise 0.68s cubic-bezier(0.22, 1.18, 0.36, 1) var(--delay, 0.1s) forwards;
     }
 
     .mvp-box {
-      background: rgba(5, 16, 56, 0.9);
-      border: 2.5px solid #ff9924;
-      border-radius: 16px;
-      padding: 16px 26px;
-      min-width: 220px;
+      position: relative;
+      width: 100%;
+      background: linear-gradient(165deg, rgba(16, 36, 98, 0.94), rgba(5, 14, 46, 0.97));
+      border: 2px solid rgba(255, 196, 61, 0.72);
+      border-radius: 18px 18px 10px 10px;
+      padding: 14px 16px 13px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 244, 184, 0.28);
+      overflow: hidden;
+    }
+
+    .mvp-pedestal-wrap.rank-1 .mvp-box {
+      border: 2.5px solid #ffd54f;
+      background: linear-gradient(165deg, rgba(36, 56, 132, 0.96), rgba(9, 20, 62, 0.98) 65%, rgba(48, 30, 8, 0.94));
+      box-shadow: 0 0 34px rgba(255, 196, 46, 0.38), 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 248, 196, 0.55);
+    }
+
+    .mvp-pedestal-wrap.rank-1 .mvp-box::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 22%, rgba(255, 245, 185, 0.18) 46%, rgba(255, 255, 255, 0.34) 50%, rgba(255, 245, 185, 0.16) 54%, transparent 78%);
+      transform: translateX(-140%);
+      animation: pedestalSheen 4.2s ease-in-out 1.1s infinite;
+      pointer-events: none;
+    }
+
+    .mvp-pedestal-wrap.rank-2 .mvp-box {
+      border-color: rgba(186, 230, 253, 0.78);
+      box-shadow: 0 0 22px rgba(125, 211, 252, 0.22), 0 14px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    .mvp-pedestal-wrap.rank-3 .mvp-box {
+      border-color: rgba(251, 146, 60, 0.78);
+      box-shadow: 0 0 20px rgba(251, 146, 60, 0.2), 0 14px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    .mvp-quip {
+      font-size: 11.5px;
+      color: #cfe0ff;
+      line-height: 1.3;
+      margin-top: 6px;
+      font-style: italic;
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mvp-plinth {
+      width: 92%;
+      height: var(--plinth-h, 16px);
+      margin-top: -2px;
+      border-radius: 0 0 12px 12px;
+      background: linear-gradient(180deg, #b45309, #78350f 65%, #451a03);
+      border: 1.5px solid rgba(253, 224, 71, 0.55);
+      border-top: none;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.52), inset 0 2px 4px rgba(255, 245, 180, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #fef3c7;
+      text-transform: uppercase;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+
+    .mvp-pedestal-wrap.rank-1 .mvp-plinth {
+      background: linear-gradient(180deg, #facc15, #ca8a04 58%, #854d0e);
+      border-color: #fef08a;
+      color: #2e1600;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      box-shadow: 0 12px 28px rgba(250, 204, 21, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+    }
+
+    .mvp-pedestal-wrap.rank-2 .mvp-plinth {
+      background: linear-gradient(180deg, #cbd5e1, #64748b 62%, #334155);
+      border-color: #e2e8f0;
+      color: #0f172a;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .mvp-pedestal-wrap.rank-3 .mvp-plinth {
+      background: linear-gradient(180deg, #fb923c, #c2410c 62%, #7c2d12);
+      border-color: #fed7aa;
+      color: #fff7ed;
+    }
+
+    @keyframes pedestalRise {
+      0% { opacity: 0; transform: translateY(42px) scale(0.92); }
+      70% { opacity: 1; transform: translateY(-4px) scale(1.015); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes pedestalSheen {
+      0%, 62% { transform: translateX(-140%); }
+      100% { transform: translateX(140%); }
     }
 
     /* Reactions */
@@ -2628,7 +2734,7 @@
       100% { opacity: 1; transform: translateY(0) scale(1) rotate(var(--tilt, -1.2deg)); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .shame-heading, .shame-box { animation: none !important; opacity: 1 !important; transform: none !important; }
+      .shame-heading, .shame-box, .mvp-pedestal-wrap, .mvp-pedestal-wrap.rank-1 .mvp-box::after { animation: none !important; opacity: 1 !important; transform: none !important; }
     }
     .shame-av {
       width: 46px;
@@ -4835,7 +4941,20 @@
         const fmId = topBy(p => p.stats?.fmPoints || 0);
 
         const displayList = roster.length ? roster : allPlayers;
-        displayList.forEach(pl => {
+        const champQuipsZero = [
+          'Showed up for the free trophy.',
+          'Unbeaten vibes. Zero sweat broken.',
+          'Victory secured via pure moral support.'
+        ];
+        const champQuipsScored = [
+          'Clutch team player when it mattered.',
+          'Came, saw, left with the glory.',
+          'Certified survey board crusher.'
+        ];
+        let zeroIdx = 0;
+        let scoredIdx = 0;
+
+        displayList.forEach((pl, idx) => {
           const badges = [];
           if (pl.id === mvpId) badges.push('🏆 MVP • TOP SCORER');
           if (pl.id === buzzerId) badges.push('⚡ FASTEST BUZZER');
@@ -4853,15 +4972,45 @@
           const subStats = [`${pts} pts`, `${hits} hit${hits === 1 ? '' : 's'}`];
           if (buzzes > 0) subStats.push(`${buzzes} buzz${buzzes === 1 ? '' : 'es'}`);
 
-          const badgesHtml = badges.map(b => `<div style="display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid rgba(125,211,252,0.45);font-size:11px;font-weight:800;letter-spacing:0.08em;color:var(--cyan);margin:2px">${b}</div>`).join('');
+          let hypeQuip = '';
+          if (pl.id === mvpId) {
+            hypeQuip = pts > 0 ? 'Back hurts from carrying this entire team.' : 'Won the crown on pure aura alone.';
+          } else if (pl.id === fmId) {
+            hypeQuip = 'Ice in their veins when the clock hit red.';
+          } else if (pl.id === stealId) {
+            hypeQuip = 'Robbed the other team in broad daylight.';
+          } else if (pl.id === buzzerId) {
+            hypeQuip = 'Thumb faster than stadium Wi-Fi.';
+          } else if (pl.id === sweeperId) {
+            hypeQuip = 'Basically wrote the survey themselves.';
+          } else if (pl.isVip) {
+            hypeQuip = (pts === 0 && hits === 0)
+              ? 'Delegated the scoring like a true executive.'
+              : 'Led the squad straight to the trophy.';
+          } else if (pts === 0 && hits === 0) {
+            hypeQuip = champQuipsZero[zeroIdx++ % champQuipsZero.length];
+          } else {
+            hypeQuip = champQuipsScored[scoredIdx++ % champQuipsScored.length];
+          }
+
+          const rankCls = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : 'rank-champ'));
+          const plinthH = idx === 0 ? '30px' : (idx === 1 ? '22px' : (idx === 2 ? '17px' : '14px'));
+          const plinthLabel = idx === 0 ? '★ 1ST · MVP ★' : (idx === 1 ? '2ND PLACE' : (idx === 2 ? '3RD PLACE' : 'CHAMPION'));
+          const delay = (0.08 + idx * 0.12).toFixed(2) + 's';
+
+          const badgesHtml = badges.slice(0, 2).map(b => `<div style="display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid rgba(125,211,252,0.45);font-size:10.5px;font-weight:800;letter-spacing:0.07em;color:var(--cyan);margin:2px">${b}</div>`).join('');
 
           mvpGrid.innerHTML += `
-            <div class="mvp-box">
-              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-bottom:6px">${badgesHtml}</div>
-              <div class="mvp-photo ${fireClass(pl, true)}">${av}</div>
-              <div style="font-size:21px;font-weight:800;margin:4px 0 2px">${esc(pl.name)}</div>
-              <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px">${esc(state.teamNames[pl.team] || '')}</div>
-              <div style="font-size:15px;color:var(--neon-gold);font-weight:800">${subStats.join(' • ')}</div>
+            <div class="mvp-pedestal-wrap ${rankCls}" style="--delay:${delay};--plinth-h:${plinthH}">
+              <div class="mvp-box">
+                <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-bottom:6px">${badgesHtml}</div>
+                <div class="mvp-photo ${fireClass(pl, true)}">${av}</div>
+                <div style="font-size:20px;font-weight:800;margin:4px 0 2px">${esc(pl.name)}</div>
+                <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px">${esc(state.teamNames[pl.team] || '')}</div>
+                <div style="font-size:14.5px;color:var(--neon-gold);font-weight:800">${subStats.join(' • ')}</div>
+                <div class="mvp-quip">“${esc(hypeQuip)}”</div>
+              </div>
+              <div class="mvp-plinth">${plinthLabel}</div>
             </div>`;
         });
 
