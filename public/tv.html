@@ -1559,7 +1559,136 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 12px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .stage-feed {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 40, 112, 0.78), rgba(6, 18, 58, 0.88));
+      border: 1.5px solid rgba(96, 165, 250, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .stage-feed.pop {
+      animation: feedPopIn 0.42s cubic-bezier(0.22, 1.26, 0.36, 1);
+    }
+
+    .stage-feed[data-tone="buzz"] {
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(29, 78, 216, 0.92));
+      border-color: #67e8f9;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .stage-feed[data-tone="hit"] {
+      background: linear-gradient(135deg, rgba(6, 95, 70, 0.92), rgba(4, 120, 87, 0.9));
+      border-color: #6ee7b7;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .stage-feed[data-tone="fire"] {
+      background: linear-gradient(135deg, rgba(194, 65, 12, 0.95), rgba(217, 119, 6, 0.92) 55%, rgba(180, 83, 9, 0.95));
+      border-color: #fde047;
+      box-shadow: 0 0 28px rgba(251, 146, 60, 0.58), inset 0 1px 0 rgba(255, 250, 200, 0.45);
+    }
+
+    .stage-feed[data-tone="steal"] {
+      background: linear-gradient(135deg, rgba(109, 40, 217, 0.95), rgba(162, 28, 175, 0.92));
+      border-color: #f0abfc;
+      box-shadow: 0 0 28px rgba(192, 132, 252, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .stage-feed[data-tone="strike"] {
+      background: linear-gradient(135deg, rgba(153, 27, 27, 0.94), rgba(127, 29, 29, 0.94));
+      border-color: #fda4af;
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.45), inset 0 1px 0 rgba(255, 220, 225, 0.25);
+    }
+
+    .stage-feed[data-tone="decision"] {
+      background: linear-gradient(135deg, rgba(30, 64, 175, 0.94), rgba(55, 48, 163, 0.94));
+      border-color: #93c5fd;
+      box-shadow: 0 0 22px rgba(96, 165, 250, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .stage-feed[data-tone="host"] {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.96), rgba(190, 24, 93, 0.94));
+      border-color: #fef08a;
+      box-shadow: 0 0 30px rgba(250, 204, 21, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .stage-feed-icon {
+      font-size: clamp(22px, 2vw, 32px);
+      line-height: 1;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+    }
+
+    .stage-feed-body {
+      min-width: 0;
+      text-align: left;
+      flex: 1;
+    }
+
+    .stage-feed-label {
+      font-size: clamp(10px, 0.8vw, 13px);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fde047;
+      line-height: 1.15;
+    }
+
+    .stage-feed-text {
+      font-family: 'Oswald', 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(16px, 1.45vw, 24px);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+
+    @keyframes feedPopIn {
+      0% { transform: translateX(18px) scale(0.95); opacity: 0.3; }
+      65% { transform: translateX(-3px) scale(1.02); opacity: 1; }
+      100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+
+    /* Fallback floating lower-third for Host Quick Banners on Lobby / Fast Money / Game Over */
+    .tv-lower-third {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(110px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 26px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.96), rgba(190, 24, 93, 0.95));
+      border: 2px solid #fef08a;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 34px rgba(250, 204, 21, 0.45);
+      max-width: min(88vw, 820px);
+      transition: transform 0.38s cubic-bezier(0.22, 1.24, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .tv-lower-third.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
     }
 
     .timer-chip {
@@ -3504,7 +3633,14 @@
           </div>
 
           <div class="footer-right">
-            <button class="play-cta" id="boardNextBtn" style="display:none;padding:7px 20px;font-size:16px">Next Round
+            <div class="stage-feed" id="stageFeed" data-tone="idle" aria-live="polite">
+              <div class="stage-feed-icon" id="stageFeedIcon">🎙️</div>
+              <div class="stage-feed-body">
+                <div class="stage-feed-label" id="stageFeedLabel">LIVE STUDIO FEED</div>
+                <div class="stage-feed-text" id="stageFeedText">Ready for the next survey!</div>
+              </div>
+            </div>
+            <button class="play-cta" id="boardNextBtn" style="display:none;padding:7px 20px;font-size:16px;flex-shrink:0">Next Round
               →</button>
           </div>
         </div>
@@ -3562,6 +3698,15 @@
   <div class="guess-toast" id="guessBanner">
     <div class="guess-av" id="guessBannerAv">🎤</div>
     <div class="guess-text" id="guessBannerText"></div>
+  </div>
+
+  <!-- Global Lower-Third Broadcast Banner (used for Host Quick Banners on non-Board views) -->
+  <div class="tv-lower-third" id="tvLowerThird" aria-live="polite">
+    <div class="stage-feed-icon" id="tvLowerThirdIcon">📢</div>
+    <div class="stage-feed-body">
+      <div class="stage-feed-label" id="tvLowerThirdLabel">HOST ANNOUNCEMENT</div>
+      <div class="stage-feed-text" id="tvLowerThirdText"></div>
+    </div>
   </div>
 
   <!-- Round Intro Callout -->
@@ -4134,7 +4279,25 @@
         else if (kind === 'fm_duplicate') { audio.playFX('fm_duplicate'); }
         else if (kind === 'fm_reveal') { audio.playFX('fm_reveal'); }
         else if (kind === 'fm_zero') { audio.playFX('fm_zero'); }
-        else if (kind === 'buzz') { audio.playFX('buzz'); }
+        else if (kind === 'buzz') {
+          audio.playFX('buzz');
+          const bName = payload?.name || payload?.playerName || '';
+          if (bName) {
+            const tIdx = payload?.team;
+            const bTeam = (tIdx === 0 || tIdx === 1) && state?.teamNames?.[tIdx] ? ` (${state.teamNames[tIdx]})` : '';
+            pushStageFeed({ icon: '⚡', label: 'BUZZER WINNER', text: `${bName} buzzed in first!${bTeam}`, tone: 'buzz', durationMs: 4500 });
+          }
+        }
+        else if (kind === 'tv_banner') {
+          pushStageFeed({
+            icon: payload?.icon || '📢',
+            label: payload?.label || 'HOST ANNOUNCEMENT',
+            text: payload?.text || '',
+            tone: payload?.tone || 'host',
+            durationMs: Math.max(2000, Math.min(12000, Number(payload?.durationMs) || 5500)),
+            global: true
+          });
+        }
         else if (kind === 'win') { glitter.burst(65); audio.playFX('win'); }
         else if (kind === 'tick') { audio.playFX('tick'); }
         else if (kind === 'music_intro') { audio.unlock().then(() => audio.playIntro()); }
@@ -4423,41 +4586,183 @@
         }
       }
 
+      let stageFeedTimer = null;
+      let stageFeedActiveUntil = 0;
+      let lowerThirdTimer = null;
+      let prevBoardPhase = null;
+      let prevBoardRound = -1;
+
+      function pushStageFeed({ icon = '🎙️', label = 'LIVE UPDATE', text = '', tone = 'idle', durationMs = 4200, global = false } = {}) {
+        if (!text) return;
+        const feed = $('stageFeed');
+        if (feed) {
+          feed.dataset.tone = tone;
+          $('stageFeedIcon').textContent = icon;
+          $('stageFeedLabel').textContent = label;
+          $('stageFeedText').textContent = text;
+          feed.classList.remove('pop');
+          void feed.offsetWidth;
+          feed.classList.add('pop');
+          clearTimeout(stageFeedTimer);
+          stageFeedActiveUntil = Date.now() + durationMs;
+          stageFeedTimer = setTimeout(() => {
+            stageFeedActiveUntil = 0;
+            renderIdleStageFeed();
+          }, durationMs);
+        }
+        // If Host sends a quick banner while TV is not on the Game Board, show the matching lower-third overlay
+        const onBoard = $('gameView')?.classList.contains('active');
+        if (global && !onBoard) {
+          const lt = $('tvLowerThird');
+          if (lt) {
+            $('tvLowerThirdIcon').textContent = icon;
+            $('tvLowerThirdLabel').textContent = label;
+            $('tvLowerThirdText').textContent = text;
+            lt.classList.add('visible');
+            clearTimeout(lowerThirdTimer);
+            lowerThirdTimer = setTimeout(() => lt.classList.remove('visible'), durationMs);
+          }
+        }
+      }
+
+      function renderIdleStageFeed() {
+        if (!state || Date.now() < stageFeedActiveUntil) return;
+        const feed = $('stageFeed');
+        if (!feed) return;
+        let icon = '🎙️';
+        let label = 'LIVE STUDIO FEED';
+        let text = 'Get ready!';
+        let tone = 'idle';
+
+        if (state.phase === 'FACEOFF') {
+          const buzzPl = findPlayer(state.faceoff?.buzzedPlayerId);
+          if (buzzPl) {
+            icon = '⚡';
+            label = 'BUZZED IN FIRST';
+            text = `${buzzPl.name} (${state.teamNames[buzzPl.team] || ''}) is answering!`;
+            tone = 'buzz';
+          } else {
+            icon = '🔔';
+            label = 'FACE-OFF';
+            text = 'First to buzz in takes the floor!';
+          }
+        } else if (state.phase === 'PLAY_OR_PASS') {
+          const wt = state.teamNames[state.faceoff?.winnerTeam] || 'Winner';
+          icon = '🤔';
+          label = 'PLAY OR PASS';
+          text = `${wt} is deciding to Play or Pass...`;
+          tone = 'decision';
+        } else if (state.phase === 'PLAY') {
+          const ct = state.teamNames[state.controllingTeam] || 'Team';
+          const left = Math.max(0, 3 - (state.strikes || 0));
+          icon = '🎯';
+          label = `${ct} IN CONTROL`;
+          text = `${state.bank || 0} pts in bank • ${left} strike${left === 1 ? '' : 's'} left`;
+        } else if (state.phase === 'STEAL') {
+          const st = state.teamNames[state.stealTeam] || 'Opponents';
+          icon = '🚨';
+          label = 'STEAL OPPORTUNITY';
+          text = `${st} — one shot to steal ${state.bank || 0} pts!`;
+          tone = 'steal';
+        } else if (state.phase === 'ROUND_END') {
+          icon = '🏁';
+          label = 'ROUND COMPLETE';
+          text = `Bank awarded! Ready for the next round.`;
+        }
+
+        feed.dataset.tone = tone;
+        $('stageFeedIcon').textContent = icon;
+        $('stageFeedLabel').textContent = label;
+        $('stageFeedText').textContent = text;
+      }
+
       function showGuessBanner() {
         const banner = $('guessBanner');
+        if (banner) banner.classList.remove('visible');
         const pg = state.pendingGuess;
-        if (pg) {
-          clearTimeout(guessBannerTimeout);
-          // Keep pending "SURVEY SAYS..." typed guesses off the TV so only the Host & answering team see them
-          banner.classList.remove('visible');
-          return;
+        if (pg) return;
+
+        // Track key phase transitions for live bottom-bar announcements
+        if (state.phase !== prevBoardPhase || state.roundIndex !== prevBoardRound) {
+          const oldPhase = prevBoardPhase;
+          prevBoardPhase = state.phase;
+          prevBoardRound = state.roundIndex;
+
+          if (oldPhase === 'PLAY_OR_PASS' && state.phase === 'PLAY') {
+            const winT = state.faceoff?.winnerTeam;
+            const ctrlT = state.controllingTeam;
+            if (winT === ctrlT) {
+              pushStageFeed({ icon: '💪', label: 'PLAY OR PASS', text: `${state.teamNames[ctrlT]} chose to PLAY!`, tone: 'decision', durationMs: 4200 });
+            } else if (ctrlT === 0 || ctrlT === 1) {
+              pushStageFeed({ icon: '😏', label: 'PLAY OR PASS', text: `${state.teamNames[winT] || 'Winners'} PASSED to ${state.teamNames[ctrlT]}!`, tone: 'decision', durationMs: 4200 });
+            }
+          } else if (state.phase === 'STEAL' && oldPhase === 'PLAY') {
+            const st = state.teamNames[state.stealTeam] || 'Opponents';
+            pushStageFeed({ icon: '🚨', label: '3 STRIKES · STEAL TIME!', text: `${st} can steal ${state.bank || 0} pts!`, tone: 'steal', durationMs: 5000 });
+          } else if (state.phase === 'FACEOFF' && oldPhase !== 'FACEOFF') {
+            stageFeedActiveUntil = 0;
+            renderIdleStageFeed();
+          }
         }
+
         const g = state.lastGuess;
         if (!g || g.timestamp === lastGuessSeenAt) {
-          if (banner.classList.contains('visible') && $('guessBannerText').textContent.includes('SURVEY SAYS')) {
-            banner.classList.remove('visible');
-          }
+          renderIdleStageFeed();
           return;
         }
         lastGuessSeenAt = g.timestamp;
-        clearTimeout(guessBannerTimeout);
-        // No toast for misses unless Sip on Strike party rule is active!
-        if (g.outcome === 'miss' || g.outcome === 'steal_fail') {
-          if (state.settings?.sipOnStrike) {
-            banner.className = 'guess-toast visible';
-            renderGuessAvatar(g.playerId, g.playerName);
-            $('guessBannerText').style.whiteSpace = 'pre-line';
-            $('guessBannerText').textContent = `STRIKE! ${g.playerName} whiffed!\n\n🍻 TAKE A SIP!`;
-            guessBannerTimeout = setTimeout(() => banner.classList.remove('visible'), 3400);
-            return;
-          }
-          banner.classList.remove('visible');
+
+        if (g.outcome === 'steal_fail') {
+          const sip = state.settings?.sipOnStrike ? ' • 🍻 TAKE A SIP!' : ' — bank stays safe!';
+          pushStageFeed({
+            icon: '🛡️',
+            label: 'STEAL BLOCKED!',
+            text: `${g.playerName} missed${sip}`,
+            tone: 'strike',
+            durationMs: 4800
+          });
           return;
         }
-        banner.className = 'guess-toast visible hit';
-        renderGuessAvatar(g.playerId, g.playerName);
-        $('guessBannerText').textContent = `${g.playerName}: "${g.text}" (+${g.points} pts)`;
-        guessBannerTimeout = setTimeout(() => banner.classList.remove('visible'), 3600);
+        if (g.outcome === 'miss') {
+          const sNum = state.strikes || 1;
+          const sip = state.settings?.sipOnStrike ? ' • 🍻 TAKE A SIP!' : '';
+          pushStageFeed({
+            icon: '❌',
+            label: `STRIKE ${sNum}`,
+            text: `${g.playerName} whiffed!${sip}`,
+            tone: 'strike',
+            durationMs: 3800
+          });
+          return;
+        }
+
+        const pl = findPlayer(g.playerId);
+        const streak = pl?.streak || 0;
+        if (g.outcome === 'steal_hit') {
+          pushStageFeed({
+            icon: '🚨',
+            label: 'GRAND THEFT POINTS!',
+            text: `${g.playerName} steals +${g.points} pts! ("${g.text}")`,
+            tone: 'steal',
+            durationMs: 5200
+          });
+        } else if (streak >= 3) {
+          pushStageFeed({
+            icon: '🔥',
+            label: `ON FIRE · ${streak} IN A ROW!`,
+            text: `${g.playerName} nails "${g.text}" (+${g.points} pts)`,
+            tone: 'fire',
+            durationMs: 4800
+          });
+        } else {
+          pushStageFeed({
+            icon: '✅',
+            label: 'SURVEY SAYS',
+            text: `${g.playerName}: "${g.text}" (+${g.points} pts)`,
+            tone: 'hit',
+            durationMs: 4200
+          });
+        }
       }
 
       function renderLobby() {

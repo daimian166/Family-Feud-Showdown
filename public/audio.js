@@ -53,6 +53,8 @@
       this.musicPlayer = null;
       this.musicMode = null;
       this.musicStopTimer = null;
+      this.musicDuckFactor = 1.0;
+      this._duckRaf = null;
       this.activeEffects = new Set();
       this.funSfxPlayer = null;
       this.preloaded = {};
@@ -91,15 +93,43 @@
       return Promise.resolve(true);
     }
 
-    effectiveVolume(key) {
+    effectiveVolume(key, isMusic = false) {
       const gain = SOUND_GAINS[key] ?? 1.0;
-      return Math.max(0, Math.min(1, this.volume * gain));
+      const duck = isMusic ? this.musicDuckFactor : 1.0;
+      return Math.max(0, Math.min(1, this.volume * gain * duck));
+    }
+
+    rampMusicDuck(targetFactor, durationMs = 260) {
+      if (this._duckRaf) {
+        cancelAnimationFrame(this._duckRaf);
+        this._duckRaf = null;
+      }
+      const startFactor = this.musicDuckFactor;
+      const clampedTarget = Math.max(0.05, Math.min(1.0, targetFactor));
+      if (Math.abs(startFactor - clampedTarget) < 0.005 || durationMs <= 0) {
+        this.musicDuckFactor = clampedTarget;
+        if (this.musicPlayer) this.musicPlayer.volume = this.effectiveVolume(this.musicMode, true);
+        return;
+      }
+      const startTime = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - startTime) / durationMs);
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        this.musicDuckFactor = startFactor + (clampedTarget - startFactor) * eased;
+        if (this.musicPlayer) this.musicPlayer.volume = this.effectiveVolume(this.musicMode, true);
+        if (t < 1) {
+          this._duckRaf = requestAnimationFrame(step);
+        } else {
+          this._duckRaf = null;
+        }
+      };
+      this._duckRaf = requestAnimationFrame(step);
     }
 
     setVolume(val) {
       this.volume = Math.max(0, Math.min(1, val));
       try { localStorage.setItem('ss_tv_vol', String(this.volume)); } catch {}
-      if (this.musicPlayer) this.musicPlayer.volume = this.effectiveVolume(this.musicMode);
+      if (this.musicPlayer) this.musicPlayer.volume = this.effectiveVolume(this.musicMode, true);
       for (const p of this.activeEffects) p.volume = this.effectiveVolume(p._soundKey);
     }
 
@@ -115,17 +145,19 @@
       }
     }
 
-    stopFunSfx() {
+    stopFunSfx(keepDuck = false) {
       if (this.funSfxPlayer) {
         this.funSfxPlayer.pause();
         try { this.funSfxPlayer.currentTime = 0; } catch {}
         this.activeEffects.delete(this.funSfxPlayer);
         this.funSfxPlayer = null;
       }
+      if (!keepDuck) this.rampMusicDuck(1.0, 460);
     }
 
     stopEffects() {
       this.funSfxPlayer = null;
+      this.rampMusicDuck(1.0, 320);
       for (const p of this.activeEffects) {
         p.pause();
         try { p.currentTime = 0; } catch {}
@@ -160,7 +192,7 @@
       }
       this.musicPlayer.src = SOUND_URLS[key];
       this.musicPlayer.loop = loop;
-      this.musicPlayer.volume = this.effectiveVolume(key);
+      this.musicPlayer.volume = this.effectiveVolume(key, true);
       this.musicMode = key;
       if (this.onStatus) this.onStatus(true);
       this.musicPlayer.play().catch(() => {
@@ -244,9 +276,12 @@
       const url = SOUND_URLS[lookupKind];
       if (!url) return;
       const isFunSfx = FUN_SFX_KEYS.has(lookupKind);
-      if (isFunSfx) this.stopFunSfx();
+      if (isFunSfx) {
+        this.stopFunSfx(true);
+        this.rampMusicDuck(0.2, 160);
+      }
       // Clone/instantiate so overlapping game cues (buzzers/dings/strikes) play cleanly over background music;
-      // Fun SFX clips are exclusive so only one plays at a time.
+      // Fun SFX clips are exclusive so only one plays at a time and smoothly auto-duck background music.
       const player = new Audio(url);
       player._soundKey = lookupKind;
       player.volume = this.effectiveVolume(lookupKind);
@@ -254,7 +289,10 @@
       if (isFunSfx) this.funSfxPlayer = player;
       const cleanup = () => {
         this.activeEffects.delete(player);
-        if (this.funSfxPlayer === player) this.funSfxPlayer = null;
+        if (this.funSfxPlayer === player) {
+          this.funSfxPlayer = null;
+          this.rampMusicDuck(1.0, 480);
+        }
       };
       const onErr = () => {
         cleanup();

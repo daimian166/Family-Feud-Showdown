@@ -2029,6 +2029,18 @@ function handleHostAction(room, msg) {
       }
       break;
     }
+    case 'tv_banner': {
+      const text = String(msg.text || '').trim().slice(0, 90);
+      if (text) {
+        const icon = String(msg.icon || '📢').trim().slice(0, 6) || '📢';
+        const label = String(msg.label || 'HOST ANNOUNCEMENT').trim().slice(0, 32) || 'HOST ANNOUNCEMENT';
+        const allowedTones = ['host', 'fire', 'steal', 'buzz', 'hit', 'strike', 'decision'];
+        const tone = allowedTones.includes(msg.tone) ? msg.tone : 'host';
+        const durationMs = Math.max(2500, Math.min(12000, Number(msg.durationMs) || 5500));
+        broadcastFX(room, 'tv_banner', { icon, label, text, tone, durationMs });
+      }
+      break;
+    }
     case 'return_lobby': {
       resetToLobby(room);
       break;

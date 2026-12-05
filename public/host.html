@@ -1396,6 +1396,22 @@
           <div class="sfx-status" id="sfxStatus" aria-live="polite">Audio cues trigger directly on the TV screen.</div>
         </div>
 
+        <!-- TV Quick Banners (Posts straight to TV bottom ticker) -->
+        <div class="card" id="bannerCard" data-mobile-pane="sounds">
+          <div class="sec-title"><span>📢 TV QUICK BANNERS</span><span>Posts on TV bar</span></div>
+          <div class="grid2" style="gap:7px">
+            <button type="button" class="btn sm gold" data-banner-icon="🍻" data-banner-label="PARTY BREAK" data-banner-tone="host" data-banner-text="DRINK BREAK! Refill your cups!">🍻 Drink Break</button>
+            <button type="button" class="btn sm fun" data-banner-icon="🔥" data-banner-label="STAKES RAISED" data-banner-tone="fire" data-banner-text="DOUBLE POINTS COMING UP NEXT!">🔥 Double Points</button>
+            <button type="button" class="btn sm red" data-banner-icon="🤫" data-banner-label="HOUSE RULES" data-banner-tone="strike" data-banner-text="NO SHOUTING OUT ANSWERS FROM THE COUCH!">🤫 No Shouting</button>
+            <button type="button" class="btn sm" data-banner-icon="⚡" data-banner-label="GET READY" data-banner-tone="buzz" data-banner-text="THUMBS ON THE BUZZER — FACE-OFF TIME!">⚡ Buzzer Ready</button>
+          </div>
+          <div style="display:flex;gap:7px;margin-top:8px">
+            <input class="input" id="tvBannerInput" maxlength="90" placeholder="Custom TV banner message..." style="padding:8px 10px;font-size:13px;flex:1;min-width:0" />
+            <button type="button" class="btn sm gold" id="tvBannerSendBtn" style="flex-shrink:0;padding:8px 14px">Post</button>
+          </div>
+          <div class="sfx-status" id="bannerStatus" aria-live="polite">Flashes in the TV bottom banner for 5.5s.</div>
+        </div>
+
         <!-- Players & Teams Roster Management -->
         <div class="card" id="rosterCard" data-mobile-pane="players">
           <div class="sec-title"><span>👥 PLAYERS &amp; SPECTATORS</span><span id="hPlayerCount">0 joined</span></div>
@@ -1487,6 +1503,46 @@
       let decisionLocked = false;
       let decisionUnlockTid = null;
       let sfxStatusTid = null;
+      let bannerStatusTid = null;
+      const postTvBanner = ({ icon = '📢', label = 'HOST ANNOUNCEMENT', text = '', tone = 'host', durationMs = 5500 }) => {
+        const clean = String(text || '').trim();
+        if (!clean) return;
+        const ok = sendHost('tv_banner', { icon, label, text: clean, tone, durationMs });
+        const st = $('bannerStatus');
+        if (st) {
+          if (bannerStatusTid) clearTimeout(bannerStatusTid);
+          st.style.color = ok ? 'var(--green)' : '#fda4af';
+          st.textContent = ok ? `Posted "${clean}" to TV banner.` : 'Not connected — unable to post banner.';
+          bannerStatusTid = setTimeout(() => {
+            st.style.color = '';
+            st.textContent = 'Flashes in the TV bottom banner for 5.5s.';
+          }, 2600);
+        }
+      };
+      document.querySelectorAll('[data-banner-text]').forEach(btn => {
+        btn.onclick = () => postTvBanner({
+          icon: btn.dataset.bannerIcon || '📢',
+          label: btn.dataset.bannerLabel || 'HOST ANNOUNCEMENT',
+          text: btn.dataset.bannerText,
+          tone: btn.dataset.bannerTone || 'host'
+        });
+      });
+      if ($('tvBannerSendBtn')) {
+        $('tvBannerSendBtn').onclick = () => {
+          const inp = $('tvBannerInput');
+          if (!inp || !inp.value.trim()) return;
+          postTvBanner({ icon: '📢', label: 'HOST ANNOUNCEMENT', text: inp.value.trim(), tone: 'host' });
+          inp.value = '';
+        };
+      }
+      if ($('tvBannerInput')) {
+        $('tvBannerInput').addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            $('tvBannerSendBtn')?.click();
+          }
+        });
+      }
 
       function esc(v) {
         return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
