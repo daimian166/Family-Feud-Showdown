@@ -1321,8 +1321,11 @@
         <!-- Live Round & Scoring Controls -->
         <div class="card" id="liveControlsCard" data-mobile-pane="live">
           <details class="live-more" id="liveMoreDetails" open>
-            <summary class="live-more-summary"><span class="live-more-text"><span>⚙️ More game controls</span><small>Scoring, turns &amp; round management</small></span></summary>
+            <summary class="live-more-summary"><span class="live-more-text"><span>⚙️ More Game Controls</span><small>Scoring, turns &amp; round management</small></span></summary>
             <div class="live-more-body">
+              <div style="margin-bottom:8px">
+                <button type="button" class="btn sm gold" id="hUndoLastBtn" style="width:100%" disabled>↺ Undo Last Action</button>
+              </div>
               <div class="grid3">
                 <button type="button" class="btn sm red" id="hStrikeBtn">✕ Strike</button>
                 <button type="button" class="btn sm ghost" id="hClearStrikeBtn">Clear ✕</button>
@@ -2087,6 +2090,17 @@
           pBtn.onclick = () => sendHost('skip_turn');
         }
 
+        // Reversible 1-step Undo/Redo Last Host Decision button
+        const undoBtn = $('hUndoLastBtn');
+        if (undoBtn) {
+          const uLabel = state.undoActionLabel || '';
+          undoBtn.disabled = !uLabel;
+          undoBtn.style.opacity = uLabel ? '1' : '0.45';
+          undoBtn.textContent = !uLabel
+            ? '↺ Undo Last Action'
+            : (state.undoIsRedo ? `↪ Undo Undo (Restore: ${uLabel})` : `↺ Undo: ${uLabel}`);
+        }
+
         // Force Play/Pass & Reset Buzzer row visibility
         $('forcePlayPassRow').classList.toggle('hidden', state.phase !== 'PLAY_OR_PASS');
         $('resetBuzzerRow').classList.toggle('hidden', !canUndoBuzz);
@@ -2561,6 +2575,7 @@
       };
       $('undoBuzzTopBtn').onclick = () => sendHost('reset_buzzer');
       $('hResetBuzzerBtn').onclick = () => sendHost('reset_buzzer');
+      if ($('hUndoLastBtn')) $('hUndoLastBtn').onclick = () => sendHost('undo_last_action');
       $('pauseTimerBtn').onclick = () => sendHost('toggle_pause_timer');
       $('hStrikeBtn').onclick = () => sendHost('add_strike');
       $('hClearStrikeBtn').onclick = () => sendHost('clear_strikes');

@@ -261,6 +261,7 @@ export class GameRoom extends DurableObject {
       },
       lastGuess: null,
       pendingGuess: null,
+      lastUndoSnapshot: null,
       stealSuggestions: [],
       teamChats: { 0: [], 1: [] },
       timer: {
@@ -491,6 +492,8 @@ export class GameRoom extends DurableObject {
       })(),
       faceoff: room.faceoff,
       lastGuess: room.lastGuess,
+      undoActionLabel: isHost ? (room.lastUndoSnapshot?.label || '') : '',
+      undoIsRedo: isHost ? !!room.lastUndoSnapshot?.isUndo : false,
       pendingGuess: room.pendingGuess
         ? isHost
           ? room.pendingGuess
@@ -761,6 +764,7 @@ export class GameRoom extends DurableObject {
     this.room.activePlayerId = null;
     this.room.lastGuess = null;
     this.room.pendingGuess = null;
+    this.room.lastUndoSnapshot = null;
     this.room.timer = { secondsLeft: 28, totalSeconds: 28, running: true, paused: false };
     this.broadcastFX('music_intro');
     this.broadcastState();
@@ -780,6 +784,7 @@ export class GameRoom extends DurableObject {
     this.room.activePlayerId = null;
     this.room.lastGuess = null;
     this.room.pendingGuess = null;
+    this.room.lastUndoSnapshot = null;
     this.room.stealSuggestions = [];
     const pair = this.assignFaceoffPair();
     this.room.faceoff = {
@@ -1519,6 +1524,7 @@ export class GameRoom extends DurableObject {
     this.room.faceoff = { pair: [], buzzedPlayerId: null, buzzedTeam: null, firstAnswer: null, secondChancePlayerId: null, secondAnswer: null, winnerTeam: null, winnerPlayerId: null };
     this.room.lastGuess = null;
     this.room.pendingGuess = null;
+    this.room.lastUndoSnapshot = null;
     this.room.fastMoney = null;
     this.room.teamChats = { 0: [], 1: [] };
     this.ctx.storage.sql.exec('DELETE FROM player_photos');
@@ -1545,9 +1551,107 @@ export class GameRoom extends DurableObject {
     await this.scheduleLobbyInactivityAlarm();
   }
 
+  captureUndoState() {
+    const room = this.room;
+    return {
+      phase: room.phase,
+      scores: [...(room.scores || [0, 0])],
+      roundIndex: room.roundIndex,
+      strikes: room.strikes,
+      controlTeam: room.controlTeam,
+      activePlayerId: room.activePlayerId,
+      turnCursor: [...(room.turnCursor || [0, 0])],
+      faceoffCursor: [...(room.faceoffCursor || [0, 0])],
+      faceoff: JSON.parse(JSON.stringify(room.faceoff || {})),
+      pendingGuess: room.pendingGuess ? JSON.parse(JSON.stringify(room.pendingGuess)) : null,
+      lastGuess: room.lastGuess ? JSON.parse(JSON.stringify(room.lastGuess)) : null,
+      stealSuggestions: JSON.parse(JSON.stringify(room.stealSuggestions || [])),
+      rounds: (room.rounds || []).map(r => ({
+        revealed: [...(r.revealed || [])],
+        awardedTo: r.awardedTo ?? null,
+        awardedPoints: r.awardedPoints || 0,
+        questionRevealed: !!r.questionRevealed
+      })),
+      playerStats: Object.fromEntries((room.players || []).map(p => [p.id, JSON.parse(JSON.stringify(p.stats || {}))]))
+    };
+  }
+
+  async restoreUndoState(snap) {
+    await this.clearTimers();
+    const room = this.room;
+    room.phase = snap.phase;
+    room.scores = [...snap.scores];
+    room.roundIndex = snap.roundIndex;
+    room.strikes = snap.strikes;
+    room.controlTeam = snap.controlTeam;
+    room.activePlayerId = snap.activePlayerId;
+    room.turnCursor = [...snap.turnCursor];
+    room.faceoffCursor = [...snap.faceoffCursor];
+    room.faceoff = JSON.parse(JSON.stringify(snap.faceoff));
+    room.pendingGuess = snap.pendingGuess ? JSON.parse(JSON.stringify(snap.pendingGuess)) : null;
+    room.lastGuess = snap.lastGuess ? JSON.parse(JSON.stringify(snap.lastGuess)) : null;
+    room.stealSuggestions = JSON.parse(JSON.stringify(snap.stealSuggestions || []));
+    if (Array.isArray(room.rounds) && Array.isArray(snap.rounds)) {
+      snap.rounds.forEach((sr, idx) => {
+        const r = room.rounds[idx];
+        if (!r) return;
+        r.revealed = [...sr.revealed];
+        r.awardedTo = sr.awardedTo;
+        r.awardedPoints = sr.awardedPoints;
+        r.questionRevealed = !!sr.questionRevealed;
+      });
+    }
+    if (snap.playerStats && Array.isArray(room.players)) {
+      room.players.forEach(p => {
+        if (snap.playerStats[p.id]) p.stats = JSON.parse(JSON.stringify(snap.playerStats[p.id]));
+      });
+    }
+  }
+
   async handleHostAction(msg) {
+    const undoableLabels = {
+      judge_approve: 'Approve Answer',
+      judge_wrong: 'Mark Wrong',
+      judge_retry: 'Ask Retry',
+      override_accept: 'Judge Override',
+      add_strike: 'Add Strike',
+      clear_strikes: 'Clear Strikes',
+      skip_turn: 'Skip Turn',
+      award_round: 'Award Round',
+      force_play_or_pass: 'Play / Pass',
+      reset_buzzer: 'Undo Early Buzz',
+      reveal_tile: 'Reveal Tile',
+      reveal_next_missed: 'Reveal Missed',
+      adjust_score: 'Score Adjust',
+      next_round: 'Next Round'
+    };
+    if (undoableLabels[msg.action]) {
+      this.room.lastUndoSnapshot = {
+        label: undoableLabels[msg.action],
+        origLabel: undoableLabels[msg.action],
+        isUndo: false,
+        state: this.captureUndoState()
+      };
+    }
     switch (msg.action) {
+      case 'undo_last_action': {
+        const prev = this.room.lastUndoSnapshot;
+        if (!prev || !prev.state) break;
+        const currentSnap = this.captureUndoState();
+        const nextIsUndo = !prev.isUndo;
+        this.room.lastUndoSnapshot = {
+          label: prev.origLabel,
+          origLabel: prev.origLabel,
+          isUndo: nextIsUndo,
+          state: currentSnap
+        };
+        await this.restoreUndoState(prev.state);
+        await this.saveRoom();
+        this.broadcastState();
+        break;
+      }
       case 'start_game': {
+        this.room.lastUndoSnapshot = null;
         const livePlayers = this.room.players.filter(p => p.connected);
         if (livePlayers.length === 0 || !livePlayers.every(p => p.ready)) return;
         this.room.scores = [0, 0];
