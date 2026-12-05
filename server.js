@@ -229,6 +229,7 @@ function createRoom(requestedCode, requestedPin) {
       faceoffSeconds: 15,
       stealSeconds: 25,
       enableFastMoney: true,
+      maxPerTeam: 5,
       enableNsfw: false,
       nsfwMode: 'off',
       sipOnStrike: false
@@ -1593,6 +1594,9 @@ function handleHostAction(room, msg) {
         if (msg.settings.enableFastMoney !== undefined) {
           room.settings.enableFastMoney = !!msg.settings.enableFastMoney;
         }
+        if (msg.settings.maxPerTeam !== undefined) {
+          room.settings.maxPerTeam = Math.max(1, Math.min(10, Math.round(Number(msg.settings.maxPerTeam) || 5)));
+        }
         if (msg.settings.nsfwMode !== undefined || msg.settings.enableNsfw !== undefined) {
           const nextMode = msg.settings.nsfwMode !== undefined
             ? normalizeNsfwMode(msg.settings.nsfwMode)
@@ -2403,11 +2407,28 @@ wss.on('connection', ws => {
         const parsedPhoto = parsePhoto(msg.photo);
         let team = null;
         if (room.phase === 'LOBBY') {
-          team = msg.team === 0 || msg.team === 1 ? msg.team : null;
-          if (team === null) {
-            const bCount = getTeamPlayers(room, 0).length;
-            const gCount = getTeamPlayers(room, 1).length;
-            team = bCount <= gCount ? 0 : 1;
+          const cap = Math.max(1, Math.min(10, Number(room.settings.maxPerTeam) || 5));
+          const bCount = getTeamPlayers(room, 0).length;
+          const gCount = getTeamPlayers(room, 1).length;
+          const reqTeam = msg.team === 0 || msg.team === 1 ? msg.team : null;
+          if (reqTeam !== null) {
+            const reqCount = reqTeam === 0 ? bCount : gCount;
+            const otherTeam = reqTeam === 0 ? 1 : 0;
+            const otherCount = otherTeam === 0 ? bCount : gCount;
+            if (reqCount >= cap) {
+              if (otherCount < cap) {
+                ws.send(JSON.stringify({ type: 'error', message: `${room.teamNames[reqTeam]} is full (max ${cap} per team). Choose ${room.teamNames[otherTeam]} or Auto.` }));
+                return;
+              }
+              team = null; // Both teams full -> join as spectator
+            } else {
+              team = reqTeam;
+            }
+          } else {
+            if (bCount >= cap && gCount >= cap) team = null;
+            else if (bCount >= cap) team = 1;
+            else if (gCount >= cap) team = 0;
+            else team = bCount <= gCount ? 0 : 1;
           }
         }
         player = {
@@ -2441,8 +2462,11 @@ wss.on('connection', ws => {
             player.photoVer = (player.photoVer || 0) + 1;
           }
         }
-        if ((msg.team === 0 || msg.team === 1) && room.phase === 'LOBBY') {
-          player.team = msg.team;
+        if ((msg.team === 0 || msg.team === 1) && room.phase === 'LOBBY' && msg.team !== player.team) {
+          const cap = Math.max(1, Math.min(10, Number(room.settings.maxPerTeam) || 5));
+          if (getTeamPlayers(room, msg.team).length < cap) {
+            player.team = msg.team;
+          }
         }
         player.connected = true;
         clearFaceoffGrace(room, player.id);
@@ -2518,8 +2542,14 @@ wss.on('connection', ws => {
     }
 
     if (msg.type === 'switch_team' && room.phase === 'LOBBY') {
+      const targetTeam = player.team === 0 ? 1 : 0;
+      const cap = Math.max(1, Math.min(10, Number(room.settings.maxPerTeam) || 5));
+      if (getTeamPlayers(room, targetTeam).length >= cap) {
+        ws.send(JSON.stringify({ type: 'error', message: `${room.teamNames[targetTeam]} is full (max ${cap} per team)!` }));
+        return;
+      }
       player.isVip = false;
-      player.team = player.team === 0 ? 1 : 0;
+      player.team = targetTeam;
       ensureTeamVips(room);
       broadcastState(room);
       return;

@@ -5718,6 +5718,9 @@
             : (p.ready
               ? `<strong>${readyCount} of ${totalCount} ready</strong> · Waiting for the host to start.`
               : `<strong>${readyCount} of ${totalCount} ready</strong> · Tap Ready when you’re set.`);
+          const cap = Math.max(1, Math.min(10, Number(state.settings?.maxPerTeam) || 5));
+          const oppTeam = p.team === 0 ? 1 : 0;
+          const oppFull = state.players.filter(pl => pl.team === oppTeam).length >= cap;
           card.innerHTML = `
             <div class="bp-eyebrow">${stageLabel}</div>
             <div class="bp-avatar" id="lobbyPhotoTap" title="Tap to upload/take a photo" role="button" tabindex="0" aria-label="Change your avatar photo">${avatarInner}</div>
@@ -5731,7 +5734,7 @@
             <div class="bp-actions">
               <button type="button" id="lobbyChangePhotoBtn">📷 <span>Photo</span></button>
               <button type="button" id="lobbyPickEmojiBtn">😄 <span>Emoji</span></button>
-              <button type="button" id="switchTeamBtn">⇄ <span>Team</span></button>
+              <button type="button" id="switchTeamBtn" ${oppFull ? 'disabled title="Other team is full"' : ''}>⇄ <span>${oppFull ? 'Full' : 'Team'}</span></button>
             </div>
             <div id="lobbyEmojiTray" class="avatar-grid bp-tray hidden"></div>
             <button type="button" id="readyToggleBtn" class="bp-ready-btn${p.ready ? ' is-ready' : ''}">${p.ready ? '✓ &nbsp; READY — TAP TO UNREADY' : '✓ &nbsp; READY TO PLAY'}</button>

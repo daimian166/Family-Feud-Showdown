@@ -232,6 +232,7 @@ export class GameRoom extends DurableObject {
         faceoffSeconds: 15,
         stealSeconds: 25,
         enableFastMoney: true,
+        maxPerTeam: 5,
         enableNsfw: false,
         nsfwMode: 'off',
         sipOnStrike: false
@@ -1592,6 +1593,9 @@ export class GameRoom extends DurableObject {
           if (msg.settings.enableFastMoney !== undefined) {
             this.room.settings.enableFastMoney = !!msg.settings.enableFastMoney;
           }
+          if (msg.settings.maxPerTeam !== undefined) {
+            this.room.settings.maxPerTeam = Math.max(1, Math.min(10, Math.round(Number(msg.settings.maxPerTeam) || 5)));
+          }
           if (msg.settings.nsfwMode !== undefined || msg.settings.enableNsfw !== undefined) {
             const nextMode = msg.settings.nsfwMode !== undefined
               ? normalizeNsfwMode(msg.settings.nsfwMode)
@@ -2200,11 +2204,28 @@ export class GameRoom extends DurableObject {
         const avatar = AVATARS.includes(msg.avatar) ? msg.avatar : randomPool[Math.floor(Math.random() * randomPool.length)];
         let team = null;
         if (this.room.phase === 'LOBBY') {
-          team = msg.team === 0 || msg.team === 1 ? msg.team : null;
-          if (team === null) {
-            const bCount = this.getTeamPlayers(0).length;
-            const gCount = this.getTeamPlayers(1).length;
-            team = bCount <= gCount ? 0 : 1;
+          const cap = Math.max(1, Math.min(10, Number(this.room.settings.maxPerTeam) || 5));
+          const bCount = this.getTeamPlayers(0).length;
+          const gCount = this.getTeamPlayers(1).length;
+          const reqTeam = msg.team === 0 || msg.team === 1 ? msg.team : null;
+          if (reqTeam !== null) {
+            const reqCount = reqTeam === 0 ? bCount : gCount;
+            const otherTeam = reqTeam === 0 ? 1 : 0;
+            const otherCount = otherTeam === 0 ? bCount : gCount;
+            if (reqCount >= cap) {
+              if (otherCount < cap) {
+                this.send(ws, { type: 'error', message: `${this.room.teamNames[reqTeam]} is full (max ${cap} per team). Choose ${this.room.teamNames[otherTeam]} or Auto.` });
+                return;
+              }
+              team = null;
+            } else {
+              team = reqTeam;
+            }
+          } else {
+            if (bCount >= cap && gCount >= cap) team = null;
+            else if (bCount >= cap) team = 1;
+            else if (gCount >= cap) team = 0;
+            else team = bCount <= gCount ? 0 : 1;
           }
         }
         const pid = secureHex(6);
@@ -2308,8 +2329,14 @@ export class GameRoom extends DurableObject {
     }
 
     if (msg.type === 'switch_team' && this.room.phase === 'LOBBY') {
+      const targetTeam = player.team === 0 ? 1 : 0;
+      const cap = Math.max(1, Math.min(10, Number(this.room.settings.maxPerTeam) || 5));
+      if (this.getTeamPlayers(targetTeam).length >= cap) {
+        this.send(ws, { type: 'error', message: `${this.room.teamNames[targetTeam]} is full (max ${cap} per team)!` });
+        return;
+      }
       player.isVip = false;
-      player.team = player.team === 0 ? 1 : 0;
+      player.team = targetTeam;
       this.ensureTeamVips();
       this.broadcastState();
       return;

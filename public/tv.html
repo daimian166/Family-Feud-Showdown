@@ -3497,6 +3497,19 @@
         <input class="field" id="hostBlueInput" maxlength="24" />
         <label class="lbl">Team Gold Name</label>
         <input class="field" id="hostGoldInput" maxlength="24" />
+        <label class="lbl" for="hostTeamCapSelect">Max Players Per Team</label>
+        <select class="field" id="hostTeamCapSelect">
+          <option value="1">1 per team</option>
+          <option value="2">2 per team</option>
+          <option value="3">3 per team</option>
+          <option value="4">4 per team</option>
+          <option value="5" selected>5 per team (Default)</option>
+          <option value="6">6 per team</option>
+          <option value="7">7 per team</option>
+          <option value="8">8 per team</option>
+          <option value="9">9 per team</option>
+          <option value="10">10 per team (Max)</option>
+        </select>
         <label class="lbl">Custom Logo</label>
         <input class="field" type="file" id="hostLogoInput" accept="image/*" />
         <button class="hud-btn" id="hostClearLogoBtn" style="margin-top:8px;width:100%;justify-content:center">Remove
@@ -4354,8 +4367,9 @@
         });
         const blue = state.players.filter(p => p.team === 0);
         const gold = state.players.filter(p => p.team === 1);
-        $('lobbyBlueCount').textContent = blue.length > 5 ? `${blue.length}` : `${blue.length} / 5`;
-        $('lobbyGoldCount').textContent = gold.length > 5 ? `${gold.length}` : `${gold.length} / 5`;
+        const cap = Math.max(1, Math.min(10, Number(state.settings?.maxPerTeam) || 5));
+        $('lobbyBlueCount').textContent = `${blue.length} / ${cap}`;
+        $('lobbyGoldCount').textContent = `${gold.length} / ${cap}`;
 
         const renderRoster = (list, el, emptyMsg) => {
           const sig = JSON.stringify(list.map(p => [p.id, p.name, p.avatar, p.photo, p.isVip, p.ready, p.connected]));
@@ -4935,6 +4949,9 @@
         if ($('hostTitleInput') !== document.activeElement) $('hostTitleInput').value = state.title;
         if ($('hostBlueInput') !== document.activeElement) $('hostBlueInput').value = state.teamNames[0];
         if ($('hostGoldInput') !== document.activeElement) $('hostGoldInput').value = state.teamNames[1];
+        if ($('hostTeamCapSelect') && $('hostTeamCapSelect') !== document.activeElement) {
+          $('hostTeamCapSelect').value = String(Math.max(1, Math.min(10, Number(state.settings?.maxPerTeam) || 5)));
+        }
       }
 
       let lastIntroScene = -1;
@@ -5118,6 +5135,7 @@
       $('hostTitleInput').oninput = e => sendHost('update_settings', { title: e.target.value });
       $('hostBlueInput').oninput = e => sendHost('update_settings', { teamNames: [e.target.value, $('hostGoldInput').value] });
       $('hostGoldInput').oninput = e => sendHost('update_settings', { teamNames: [$('hostBlueInput').value, e.target.value] });
+      if ($('hostTeamCapSelect')) $('hostTeamCapSelect').onchange = e => sendHost('update_settings', { settings: { maxPerTeam: Number(e.target.value) } });
 
       $('hostLogoInput').onchange = async e => {
         const f = e.target.files?.[0];
