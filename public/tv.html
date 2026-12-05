@@ -1723,7 +1723,7 @@
     }
 
     .strike-flash.flash {
-      animation: strikeOverlayHold 1.38s ease both;
+      animation: strikeOverlayHold 2.6s ease both;
     }
 
     .strike-x-svg {
@@ -1751,8 +1751,8 @@
 
     @keyframes strikeOverlayHold {
       0% { opacity: 0; }
-      10% { opacity: 1; }
-      82% { opacity: 1; }
+      6% { opacity: 1; }
+      88% { opacity: 1; }
       100% { opacity: 0; }
     }
 
@@ -4265,12 +4265,12 @@
           lastWrongFxAt = now;
           const sCount = Number(payload?.strikes || 1);
           if (sCount >= 3 && state && (state.phase === 'MAIN_ROUND' || state.phase === 'STEAL')) {
-            strike3HoldUntil = now + 1380;
+            strike3HoldUntil = now + 2600;
             clearTimeout(strike3HoldTimer);
             strike3HoldTimer = setTimeout(() => {
               strike3HoldUntil = 0;
               if (state) renderBoard();
-            }, 1420);
+            }, 2650);
           }
           flashStrike(sCount);
           audio.playFX('wrong');
@@ -4397,7 +4397,7 @@
         void el.offsetWidth;
         el.onanimationend = (e) => { if (e.target === el) clearStrikeFlash(); };
         el.classList.add('flash');
-        el._hideId = setTimeout(clearStrikeFlash, 1420);
+        el._hideId = setTimeout(clearStrikeFlash, 2650);
         const shell = document.querySelector('.tv-shell');
         if (shell) {
           shell.classList.remove('shake');
@@ -4878,7 +4878,7 @@
             headline,
             detail,
             tone: 'wrong',
-            durationMs: sNum === 3 ? 1300 : 3800
+            durationMs: sNum === 3 ? 2800 : 3800
           });
           return;
         }
