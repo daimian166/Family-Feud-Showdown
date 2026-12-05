@@ -1703,7 +1703,7 @@
       box-shadow: 0 0 18px rgba(255, 37, 64, 0.65);
     }
 
-    /* Dramatic Single Metallic-Red [X] Overlay Centered on Board (Clean Strike UI v3) */
+    /* Dramatic Metallic-Red [X] Overlay Centered on Board (1 / 2 / 3 Xs matching strike count) */
     .strike-flash {
       position: absolute;
       inset: 0;
@@ -1712,54 +1712,55 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0 14px;
+      gap: clamp(12px, 1.8vw, 24px);
+      padding: 0 18px;
       border-radius: inherit;
+      overflow: hidden;
       background: radial-gradient(circle at center, rgba(255, 45, 65, 0.42), rgba(0, 5, 20, 0.36) 52%, rgba(0, 5, 20, 0.28) 100%);
-      transform: scale(0.88);
       z-index: 45;
       opacity: 0;
       pointer-events: none;
     }
 
     .strike-flash.flash {
-      animation: strikeStamp 1.22s cubic-bezier(0.18, 1.32, 0.42, 1) both;
+      animation: strikeOverlayHold 1.38s ease both;
     }
 
     .strike-x-svg {
-      width: clamp(190px, 22vw, 270px);
+      width: clamp(185px, 22vw, 265px);
       height: auto;
       aspect-ratio: 1 / 1;
       max-width: 48%;
       max-height: 78%;
       flex-shrink: 0;
       filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.82)) drop-shadow(0 0 18px rgba(255, 39, 61, 0.62));
+      animation: strikeXSlam 0.44s cubic-bezier(0.18, 1.38, 0.42, 1) var(--x-delay, 0ms) both;
     }
 
-    @keyframes strikeStamp {
-      0% {
-        opacity: 0;
-        transform: scale(1.55);
-      }
+    .strike-flash[data-count="2"] .strike-x-svg {
+      width: clamp(155px, 18.5vw, 220px);
+      max-width: 42%;
+      max-height: 74%;
+    }
 
-      14% {
-        opacity: 1;
-        transform: scale(0.96);
-      }
+    .strike-flash[data-count="3"] .strike-x-svg {
+      width: clamp(128px, 15vw, 188px);
+      max-width: 30%;
+      max-height: 70%;
+    }
 
-      22% {
-        opacity: 1;
-        transform: scale(1.02);
-      }
+    @keyframes strikeOverlayHold {
+      0% { opacity: 0; }
+      10% { opacity: 1; }
+      82% { opacity: 1; }
+      100% { opacity: 0; }
+    }
 
-      78% {
-        opacity: 1;
-        transform: scale(1);
-      }
-
-      100% {
-        opacity: 0;
-        transform: scale(1.06);
-      }
+    @keyframes strikeXSlam {
+      0% { opacity: 0; transform: scale(1.75) rotate(-6deg); }
+      58% { opacity: 1; transform: scale(0.92) rotate(1.5deg); }
+      82% { opacity: 1; transform: scale(1.04) rotate(-0.5deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
     }
 
     /* Live Player Guess Banner (Picture on Left + "Name: SURVEY SAYS... - \"Answer\"") */
@@ -4262,16 +4263,16 @@
           const now = Date.now();
           if (now - lastWrongFxAt < 150) return;
           lastWrongFxAt = now;
-          const sCount = Number(payload?.strikes || 0);
+          const sCount = Number(payload?.strikes || 1);
           if (sCount >= 3 && state && (state.phase === 'MAIN_ROUND' || state.phase === 'STEAL')) {
-            strike3HoldUntil = now + 1240;
+            strike3HoldUntil = now + 1380;
             clearTimeout(strike3HoldTimer);
             strike3HoldTimer = setTimeout(() => {
               strike3HoldUntil = 0;
               if (state) renderBoard();
-            }, 1260);
+            }, 1420);
           }
-          flashStrike(1);
+          flashStrike(sCount);
           audio.playFX('wrong');
         }
         else if (kind === 'correct') { glitter.burst(34); audio.playFX('correct'); }
@@ -4339,9 +4340,9 @@
         };
       }
 
-      function redStrikeSvg(uid) {
+      function redStrikeSvg(uid, delayMs = 0) {
         return `
-          <svg class="strike-x-svg" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+          <svg class="strike-x-svg" style="--x-delay:${delayMs}ms" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="ffRedMain${uid}" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#ff8a8a"/>
@@ -4384,17 +4385,19 @@
         }
       }
 
-      function flashStrike() {
+      function flashStrike(count = 1) {
         const el = $('strikeFlash');
         if (!el) return;
         clearTimeout(el._hideId);
-        // Clean Strike UI v3: ALWAYS render ONE large metallic-red X per wrong-answer event
-        el.innerHTML = redStrikeSvg(0);
+        // Display 1 / 2 / 3 large metallic-red Xs matching the current strike count (with 95ms stagger)
+        const n = Math.max(1, Math.min(3, Number(count) || 1));
+        el.dataset.count = String(n);
+        el.innerHTML = Array.from({ length: n }, (_, i) => redStrikeSvg(i, i * 95)).join('');
         el.classList.remove('flash');
         void el.offsetWidth;
-        el.onanimationend = clearStrikeFlash;
+        el.onanimationend = (e) => { if (e.target === el) clearStrikeFlash(); };
         el.classList.add('flash');
-        el._hideId = setTimeout(clearStrikeFlash, 1260);
+        el._hideId = setTimeout(clearStrikeFlash, 1420);
         const shell = document.querySelector('.tv-shell');
         if (shell) {
           shell.classList.remove('shake');
