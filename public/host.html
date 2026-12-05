@@ -1324,17 +1324,31 @@
         <!-- TV Soundboard Remote -->
         <div class="card" id="soundCard" data-mobile-pane="sounds">
           <div class="sec-title"><span>🔊 TV SOUNDBOARD REMOTE</span><span>Plays on TV</span></div>
-          <div class="grid4">
-            <button type="button" class="btn sm" data-sfx="buzz">🔔 Buzzer</button>
-            <button type="button" class="btn sm green" data-sfx="correct">✓ Ding</button>
-            <button type="button" class="btn sm red" data-sfx="wrong">✕ Wrong</button>
-            <button type="button" class="btn sm gold" data-sfx="fm_ding">⚡ FM Ding</button>
+          <div class="grid2" style="margin-bottom:10px" role="tablist" aria-label="Soundboard category">
+            <button type="button" class="btn sm" id="sfxTabGame" role="tab" aria-selected="true">🎮 Game Cues</button>
+            <button type="button" class="btn sm ghost" id="sfxTabFun" role="tab" aria-selected="false">🎭 Fun SFX</button>
           </div>
-          <div class="grid4" style="margin-top:7px">
-            <button type="button" class="btn sm ghost" data-sfx="music_intro">♪ Intro</button>
-            <button type="button" class="btn sm ghost" data-sfx="music_bed">▶ Think</button>
-            <button type="button" class="btn sm ghost" data-sfx="music_win">★ Win</button>
-            <button type="button" class="btn sm ghost" data-sfx="music_stop">■ Stop</button>
+          <div id="sfxPaneGame">
+            <div class="grid4">
+              <button type="button" class="btn sm" data-sfx="buzz">🔔 Buzzer</button>
+              <button type="button" class="btn sm green" data-sfx="correct">✓ Ding</button>
+              <button type="button" class="btn sm red" data-sfx="wrong">✕ Wrong</button>
+              <button type="button" class="btn sm gold" data-sfx="fm_ding">⚡ FM Ding</button>
+            </div>
+            <div class="grid4" style="margin-top:7px">
+              <button type="button" class="btn sm ghost" data-sfx="music_intro">♪ Intro</button>
+              <button type="button" class="btn sm ghost" data-sfx="music_bed">▶ Think</button>
+              <button type="button" class="btn sm ghost" data-sfx="music_win">★ Win</button>
+              <button type="button" class="btn sm ghost" data-sfx="music_stop">■ Stop</button>
+            </div>
+          </div>
+          <div id="sfxPaneFun" class="hidden">
+            <div class="grid2" style="gap:8px">
+              <button type="button" class="btn sm gold" data-sfx="courage_crisis">😱 Courage Crisis</button>
+              <button type="button" class="btn sm" data-sfx="courage_bald">👴 Courage Bald</button>
+              <button type="button" class="btn sm" data-sfx="courage_gibberish">🗣️ Courage Gibberish</button>
+              <button type="button" class="btn sm ghost" data-sfx="sfx_stop">■ Stop SFX</button>
+            </div>
           </div>
           <div class="sfx-status" id="sfxStatus" aria-live="polite">Audio cues trigger directly on the TV screen.</div>
         </div>
@@ -2473,6 +2487,18 @@
       $('hBPlus').onclick = () => { const d = getScoreDelta('hBlueDelta'); if (d) sendHost('adjust_score', { team: 0, delta: d }); };
       $('hGMinus').onclick = () => { const d = getScoreDelta('hGoldDelta'); if (d) sendHost('adjust_score', { team: 1, delta: -d }); };
       $('hGPlus').onclick = () => { const d = getScoreDelta('hGoldDelta'); if (d) sendHost('adjust_score', { team: 1, delta: d }); };
+
+      const setSfxTab = tab => {
+        const isFun = tab === 'fun';
+        $('sfxPaneGame')?.classList.toggle('hidden', isFun);
+        $('sfxPaneFun')?.classList.toggle('hidden', !isFun);
+        $('sfxTabGame')?.classList.toggle('ghost', isFun);
+        $('sfxTabFun')?.classList.toggle('ghost', !isFun);
+        $('sfxTabGame')?.setAttribute('aria-selected', String(!isFun));
+        $('sfxTabFun')?.setAttribute('aria-selected', String(isFun));
+      };
+      if ($('sfxTabGame')) $('sfxTabGame').onclick = () => setSfxTab('game');
+      if ($('sfxTabFun')) $('sfxTabFun').onclick = () => setSfxTab('fun');
 
       document.querySelectorAll('[data-sfx]').forEach(btn => {
         btn.onclick = () => {

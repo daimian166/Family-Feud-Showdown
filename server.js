@@ -2023,7 +2023,7 @@ function handleHostAction(room, msg) {
       break;
     }
     case 'play_sfx': {
-      const allowed = ['buzz', 'correct', 'wrong', 'fm_ding', 'fm_reveal', 'fm_zero', 'music_intro', 'music_intro_5s', 'music_bed', 'music_win', 'music_stop'];
+      const allowed = ['buzz', 'correct', 'wrong', 'fm_ding', 'fm_duplicate', 'fm_reveal', 'fm_zero', 'music_intro', 'music_intro_5s', 'music_bed', 'music_win', 'music_stop', 'courage_crisis', 'courage_bald', 'courage_gibberish', 'sfx_stop'];
       if (allowed.includes(msg.sfx)) {
         broadcastFX(room, msg.sfx);
       }

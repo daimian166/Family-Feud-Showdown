@@ -10,7 +10,10 @@
     wrong: '/sounds/' + encodeURIComponent('The Family Feud Wrong Buzzer.mp3'),
     fm_ding: '/sounds/' + encodeURIComponent('Ding Fast Money.mp3'),
     fm_duplicate: '/sounds/' + encodeURIComponent('Try Again.mp3'),
-    fm_reveal: '/sounds/' + encodeURIComponent('fast-money-reveal.mp3')
+    fm_reveal: '/sounds/' + encodeURIComponent('fast-money-reveal.mp3'),
+    courage_crisis: '/sounds/' + encodeURIComponent('courage-crisis-theme_OKGfp4H.mp3'),
+    courage_bald: '/sounds/' + encodeURIComponent('courage-you-sir-are-bald.mp3'),
+    courage_gibberish: '/sounds/' + encodeURIComponent('courage-gibberish.mp3')
   };
 
   // Measured active-RMS loudness normalization (~ -21.5 dBFS target across all cues)
@@ -23,7 +26,10 @@
     wrong: 1.0,
     fm_ding: 0.98,
     fm_duplicate: 0.27,
-    fm_reveal: 1.0
+    fm_reveal: 1.0,
+    courage_crisis: 0.98,
+    courage_bald: 0.73,
+    courage_gibberish: 1.0
   };
 
   class ShowAudio {

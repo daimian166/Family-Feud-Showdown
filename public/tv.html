@@ -4017,6 +4017,8 @@
         else if (kind === 'music_bed') { audio.unlock().then(() => audio.startBed()); }
         else if (kind === 'music_win') { audio.unlock().then(() => audio.playVictory()); }
         else if (kind === 'music_stop') { audio.stopMusic(); }
+        else if (kind === 'sfx_stop') { audio.stopEffects(); }
+        else if (kind === 'courage_crisis' || kind === 'courage_bald' || kind === 'courage_gibberish') { audio.playFX(kind); }
         else if (kind === 'reaction') { spawnReaction(payload); }
         else if (kind === 'wing_gif') { playWingGif(payload); }
       }
