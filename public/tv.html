@@ -3905,6 +3905,7 @@
         if (kind === 'wrong') { flashStrike(payload.strikes || 1); audio.playFX('wrong'); }
         else if (kind === 'correct') { glitter.burst(34); audio.playFX('correct'); }
         else if (kind === 'fm_ding') { glitter.burst(24); audio.playFX('fm_ding'); }
+        else if (kind === 'fm_duplicate') { audio.playFX('fm_duplicate'); }
         else if (kind === 'fm_reveal') { audio.playFX('fm_reveal'); }
         else if (kind === 'fm_zero') { audio.playFX('fm_zero'); }
         else if (kind === 'buzz') { audio.playFX('buzz'); }

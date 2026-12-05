@@ -9,6 +9,7 @@
     correct: '/sounds/' + encodeURIComponent('family-feud-Ding-good-answer.mp3'),
     wrong: '/sounds/' + encodeURIComponent('The Family Feud Wrong Buzzer.mp3'),
     fm_ding: '/sounds/' + encodeURIComponent('Ding Fast Money.mp3'),
+    fm_duplicate: '/sounds/' + encodeURIComponent('Try Again.mp3'),
     fm_reveal: '/sounds/' + encodeURIComponent('fast-money-reveal.mp3')
   };
 
@@ -35,7 +36,7 @@
       this.onStatus = null;
 
       // Preload small SFX eagerly for zero-latency dings/buzzers; lazy-metadata music tracks so initial load is instant
-      const eagerKeys = new Set(['buzz', 'correct', 'wrong', 'fm_ding']);
+      const eagerKeys = new Set(['buzz', 'correct', 'wrong', 'fm_ding', 'fm_duplicate']);
       for (const [key, url] of Object.entries(SOUND_URLS)) {
         const a = new Audio();
         a.preload = eagerKeys.has(key) ? 'auto' : 'metadata';

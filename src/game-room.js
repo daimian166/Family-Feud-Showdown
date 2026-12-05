@@ -1248,7 +1248,7 @@ export class GameRoom extends DurableObject {
         if (slot === 1) fm.p1DuplicateWarning = warn;
         else fm.p2DuplicateWarning = warn;
         fm.duplicateWarning = warn;
-        this.broadcastFX('buzz');
+        this.broadcastFX('fm_duplicate');
         this.broadcastState();
         return;
       }

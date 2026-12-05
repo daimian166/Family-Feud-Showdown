@@ -1205,7 +1205,7 @@ function submitFastMoneyAnswer(room, player, text) {
       if (slot === 1) fm.p1DuplicateWarning = warn;
       else fm.p2DuplicateWarning = warn;
       fm.duplicateWarning = warn;
-      broadcastFX(room, 'buzz');
+      broadcastFX(room, 'fm_duplicate');
       broadcastState(room);
       return;
     }
